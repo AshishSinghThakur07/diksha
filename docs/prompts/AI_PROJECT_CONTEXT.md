@@ -1,0 +1,109 @@
+# AI_PROJECT_CONTEXT
+
+**Version:** 1.1  
+**Created Date:** 2026-09-10  
+**Last Updated:** 2026-09-10  
+**Applicable Modules:** All Modules  
+**Dependencies:** None  
+
+## 1. Project Overview
+**DIKSHA (दीक्षा)** is a multi-tenant coaching center SaaS platform tailored for the Indian education market. It provides a comprehensive solution for managing coaching institutes, from administration and academics to student/parent engagement.
+
+## 2. Architecture Summary
+- **Type**: Single Next.js 14+ Application (App Router)
+- **Deployment**: Vercel (Frontend/API) + Supabase (PostgreSQL, Auth, Storage)
+- **Logical Separation**:
+  - `src/`: Client-side Next.js components, hooks, locales, styles.
+  - `server/`: API handlers, services, repos, server-side utilities.
+  - `shared/`: Cross-boundary types, schemas, constants.
+  - `database/`: Migrations, functions, policies, seeds.
+
+## 3. Technology Stack Table
+| Category | Technology |
+|---|---|
+| Core Framework | Next.js 14+ (App Router), React 18, TypeScript |
+| Styling & UI | Tailwind CSS, Lucide Icons |
+| Database & Backend | Supabase (PostgreSQL, Auth, Storage) |
+| State & Fetching | React Server Components, Server Actions |
+| Validation | Zod |
+| Testing | Vitest (Unit/Integration), Playwright (E2E) |
+| PWA | next-pwa (manifest, service workers) |
+
+## 4. Folder Structure (Tree)
+```text
+/
+├── .github/workflows/   # CI/CD pipelines
+├── database/            # migrations, seeds, functions, policies, documentation
+│   ├── migrations/      # 00001 through 00007 DDL migrations
+│   └── seeds/           # 001_development_seed.sql
+├── docs/                # Architecture, DB, API, modules, prompts
+│   ├── database/        # 12 comprehensive database architecture docs
+│   ├── modules/
+│   │   ├── module-00/   # Master Foundation documentation
+│   │   └── module-02/   # Database architecture audit & verification
+│   └── prompts/         # AI Prompt Systems
+├── public/              # PWA manifest, icons, static assets
+├── scripts/             # dev/build/deploy scripts
+├── server/              # API handlers, services, repositories, middleware, auth
+├── shared/              # types, constants, schemas, validators, utils
+├── src/                 # Next.js App Router, components, hooks, locales
+└── tests/               # unit, integration, api, e2e, security, fixtures
+    └── database/        # SQL verification and RLS scenario tests
+```
+
+## 5. Current State
+- **Completed Modules**:
+  - **Module 00** (Master Foundation & Project Constitution)
+  - **Module 02** (Database Architecture & Multi-Tenant Data Foundation)
+- **Database Tables Provisioned**:
+  - `public.institutes` (Tenant root entity)
+  - `public.branches` (Sub-tenant entity, ON DELETE RESTRICT from institutes)
+  - `public.profiles` (Application profile linked 1:1 to auth.users)
+  - `public.institute_memberships` (Scoping profiles to institutes with roles)
+  - `public.branch_memberships` (Assigning institute members to branches)
+- **Active Functions & Triggers**:
+  - `fn_set_updated_at()`: Trigger for automatic timestamp updating.
+  - `fn_handle_auth_user_created()`: Trigger on auth.users for profile creation.
+  - Helper security routines: `fn_current_profile_id()`, `fn_is_super_admin()`, `fn_has_institute_role()`.
+
+## 6. Active Constraints
+- **Infrastructure**: Free-first policy. No paid infrastructure without explicit justification.
+- **Design**: Mobile-first responsive, 3 UX tiers (Admin, Student/Tutor, Parent).
+- **Security**: Server-side authority, Multi-tenant RLS mandatory, NEVER trust client inputs.
+- **Database**:
+  - All tenant tables must be protected by Row Level Security (RLS).
+  - All foreign keys must be indexed.
+  - Dangerous cascades (`ON DELETE CASCADE` on tenant roots) are strictly prohibited.
+  - Role checks must use approved roles from `shared/constants/roles.ts`.
+
+## 7. Multi-Tenancy & Roles
+**Hierarchy**: Platform → Institute → Branch → Batch (future) → Users  
+**Roles**: `SUPER_ADMIN`, `INSTITUTE_ADMIN`, `BRANCH_ADMIN`, `TUTOR`, `STUDENT`, `PARENT`  
+**Membership Model**: Users have a single profile but can hold multiple scoped memberships with distinct roles.
+
+## 8. Security Rules Summary (Top 10)
+1. RLS (Row Level Security) is mandatory for all tenant tables.
+2. Server-side validation for all requests.
+3. Never trust client-provided roles or IDs.
+4. Protect all API routes with Auth & Role middleware.
+5. All secrets via environment variables.
+6. Tenant ID must be present in every scoped database query.
+7. No hardcoded credentials or passwords in commits.
+8. Validate all inputs against Zod schemas.
+9. Avoid direct database queries from the client; always route through API/Server Actions.
+10. Do not leak internal server errors to the client.
+
+## 9. Coding Standards Summary
+- TypeScript Strict Mode enabled.
+- React Server Components preferred; Client Components only when interactivity is needed (`"use client"`).
+- Component-driven design using functional components and hooks.
+- Standardized UI states: Loading, Empty, Error, Success, Unauthorized, Forbidden, Not Found, Offline.
+
+## 10. Key Documentation Locations
+- Context & Prompts: `docs/prompts/`
+- Architecture Decisions: `docs/decisions/`
+- DB Schema & Architecture: `docs/database/`
+- Module 02 Verification: `docs/modules/module-02/verification.md`
+
+## 11. How to Update This Document
+Update this document whenever fundamental architectural changes, new modules, or structural modifications occur. Increment the version and update the "Last Updated" timestamp.
