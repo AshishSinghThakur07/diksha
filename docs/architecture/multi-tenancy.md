@@ -1,0 +1,79 @@
+# Multi-Tenancy Architecture
+
+DIKSHA is a multi-tenant platform designed to serve multiple coaching institutes from a single codebase and database.
+
+## Tenant Hierarchy Diagram
+
+```mermaid
+flowchart TD
+    Platform["Platform (DIKSHA)"]
+    Institute1["Institute A"]
+    Institute2["Institute B"]
+    Branch1["Branch A1"]
+    Branch2["Branch A2"]
+    Batch1["Batch 1"]
+    Batch2["Batch 2"]
+    Users["Users (Admins, Tutors, Students, Parents)"]
+
+    Platform --> Institute1
+    Platform --> Institute2
+    
+    Institute1 --> Branch1
+    Institute1 --> Branch2
+    
+    Branch1 --> Batch1
+    Branch1 --> Batch2
+    
+    Batch1 --> Users
+```
+
+## Shared Database, Schema-Based Isolation via RLS
+
+- The platform uses a shared PostgreSQL database (Supabase).
+- Data isolation is strictly enforced at the database level using Row Level Security (RLS) policies.
+- Every tenant-scoped table includes an `institute_id` (and often `branch_id`).
+
+## Tenant Context Resolution Flow
+
+1.  **Authentication**: User logs in; JWT contains user ID and role claims.
+2.  **Middleware**: Extracts tenant context (e.g., `institute_id` from URL path or user metadata).
+3.  **Service Layer**: All operations are explicitly scoped by the resolved `institute_id`.
+4.  **Database**: RLS ensures that even if a query is malformed, it cannot access data outside the user's permitted tenant context.
+
+## Institute Isolation
+
+- The primary isolation boundary is the Institute.
+- Every database query for tenant data must include an `institute_id` filter (enforced by RLS).
+- An institute cannot see, modify, or access any data belonging to another institute.
+
+## Branch Isolation within Institutes
+
+- Secondary isolation occurs at the Branch level.
+- Branch Admins can only access data within their assigned branch.
+- Institute Admins can access data across all branches within their institute.
+
+## Cross-Tenant Access Prevention
+
+- Hard boundary enforced by PostgreSQL RLS.
+- API endpoints strictly validate the `institute_id` against the authenticated user's permissions.
+
+## Data Hierarchy Examples
+
+- **Institute**: `institutes` table.
+- **Branch**: `branches` table (`institute_id` foreign key).
+- **Batch**: `batches` table (`branch_id` and `institute_id` foreign keys).
+
+## RLS Policy Patterns
+
+- **Select**: `auth.uid() IN (SELECT user_id FROM institute_members WHERE institute_id = target_table.institute_id)`
+- **Insert/Update/Delete**: Restricted to appropriate roles (e.g., `INSTITUTE_ADMIN`) within the specific `institute_id`.
+
+## Super Admin Cross-Tenant Access Pattern
+
+- `SUPER_ADMIN` roles bypass standard tenant restrictions to manage the platform.
+- Specific RLS policies or bypass mechanisms are implemented securely for this role only.
+
+## Future Considerations
+
+- Tenant-specific UI customization (logos, colors).
+- Data migration strategies for onboarding/offboarding large institutes.
