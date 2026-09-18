@@ -1,8 +1,8 @@
 # AI_PROJECT_CONTEXT
 
-**Version:** 1.1  
+**Version:** 1.2  
 **Created Date:** 2026-09-10  
-**Last Updated:** 2026-09-10  
+**Last Updated:** 2026-09-17  
 **Applicable Modules:** All Modules  
 **Dependencies:** None  
 
@@ -13,8 +13,8 @@
 - **Type**: Single Next.js 14+ Application (App Router)
 - **Deployment**: Vercel (Frontend/API) + Supabase (PostgreSQL, Auth, Storage)
 - **Logical Separation**:
-  - `src/`: Client-side Next.js components, hooks, locales, styles.
-  - `server/`: API handlers, services, repos, server-side utilities.
+  - `src/`: Client-side Next.js components, hooks, locales, styles, Server Actions (`src/actions/`).
+  - `server/`: API handlers, services, repos, server-side utilities, middleware.
   - `shared/`: Cross-boundary types, schemas, constants.
   - `database/`: Migrations, functions, policies, seeds.
 
@@ -22,9 +22,9 @@
 | Category | Technology |
 |---|---|
 | Core Framework | Next.js 14+ (App Router), React 18, TypeScript |
-| Styling & UI | Tailwind CSS, Lucide Icons |
+| Styling & UI | Tailwind CSS |
 | Database & Backend | Supabase (PostgreSQL, Auth, Storage) |
-| State & Fetching | React Server Components, Server Actions |
+| State & Fetching | React Server Components, Server Actions, useFormState |
 | Validation | Zod |
 | Testing | Vitest (Unit/Integration), Playwright (E2E) |
 | PWA | next-pwa (manifest, service workers) |
@@ -40,41 +40,48 @@
 │   ├── database/        # 12 comprehensive database architecture docs
 │   ├── modules/
 │   │   ├── module-00/   # Master Foundation documentation
-│   │   └── module-02/   # Database architecture audit & verification
+│   │   ├── module-02/   # Database architecture audit & verification
+│   │   └── module-03/   # Authentication, session & identity verification
 │   └── prompts/         # AI Prompt Systems
 ├── public/              # PWA manifest, icons, static assets
 ├── scripts/             # dev/build/deploy scripts
 ├── server/              # API handlers, services, repositories, middleware, auth
-├── shared/              # types, constants, schemas, validators, utils
-├── src/                 # Next.js App Router, components, hooks, locales
+├── shared/              # types, constants, schemas (auth, entities), validators, utils
+├── src/                 # Next.js App Router, components, actions, hooks, locales
+│   ├── actions/         # Server Actions (auth, account)
+│   ├── app/             # App Router pages (/auth/*, /account/*)
+│   └── components/      # UI primitives & feature forms
 └── tests/               # unit, integration, api, e2e, security, fixtures
-    └── database/        # SQL verification and RLS scenario tests
 ```
 
 ## 5. Current State
 - **Completed Modules**:
   - **Module 00** (Master Foundation & Project Constitution)
   - **Module 02** (Database Architecture & Multi-Tenant Data Foundation)
+  - **Module 03** (Authentication, Session & Identity Management)
 - **Database Tables Provisioned**:
   - `public.institutes` (Tenant root entity)
   - `public.branches` (Sub-tenant entity, ON DELETE RESTRICT from institutes)
   - `public.profiles` (Application profile linked 1:1 to auth.users)
   - `public.institute_memberships` (Scoping profiles to institutes with roles)
   - `public.branch_memberships` (Assigning institute members to branches)
-- **Active Functions & Triggers**:
-  - `fn_set_updated_at()`: Trigger for automatic timestamp updating.
-  - `fn_handle_auth_user_created()`: Trigger on auth.users for profile creation.
-  - Helper security routines: `fn_current_profile_id()`, `fn_is_super_admin()`, `fn_has_institute_role()`.
+- **Authentication & Identity System (Module 03)**:
+  - Account signup (`/auth/signup`) with Zod validation.
+  - Sign in (`/auth/login`) with sanitized error handling & Open Redirect prevention.
+  - Sign out (`/auth/logout`, `signoutAction`).
+  - Session management via `@supabase/ssr` cookies and Next.js `middleware.ts`.
+  - Password recovery (`/auth/forgot-password`, `/auth/reset-password`).
+  - Email verification landing & PKCE exchange (`/auth/verify-email`, `/auth/callback`).
+  - Protected account & profile management (`/account/profile`, `updateProfileAction`).
 
 ## 6. Active Constraints
 - **Infrastructure**: Free-first policy. No paid infrastructure without explicit justification.
 - **Design**: Mobile-first responsive, 3 UX tiers (Admin, Student/Tutor, Parent).
 - **Security**: Server-side authority, Multi-tenant RLS mandatory, NEVER trust client inputs.
-- **Database**:
-  - All tenant tables must be protected by Row Level Security (RLS).
-  - All foreign keys must be indexed.
-  - Dangerous cascades (`ON DELETE CASCADE` on tenant roots) are strictly prohibited.
-  - Role checks must use approved roles from `shared/constants/roles.ts`.
+- **Authentication Boundaries**:
+  - Authentication identifies "Who are you?"; Authorization determines "What can you do?".
+  - Users receive zero administrative roles merely by signing up.
+  - Passwords managed strictly by Supabase Auth (`auth.users`). No password hashes in application tables.
 
 ## 7. Multi-Tenancy & Roles
 **Hierarchy**: Platform → Institute → Branch → Batch (future) → Users  
@@ -104,6 +111,7 @@
 - Architecture Decisions: `docs/decisions/`
 - DB Schema & Architecture: `docs/database/`
 - Module 02 Verification: `docs/modules/module-02/verification.md`
+- Module 03 Verification: `docs/modules/module-03/verification.md`
 
 ## 11. How to Update This Document
 Update this document whenever fundamental architectural changes, new modules, or structural modifications occur. Increment the version and update the "Last Updated" timestamp.

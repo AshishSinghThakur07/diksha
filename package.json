@@ -1,56 +1,17 @@
-{
+﻿{
   "name": "diksha",
-  "version": "0.1.0",
+  "version": "1.0.0",
+  "description": "DIKSHA — Smart Coaching Management SaaS Platform for India (MERN Stack)",
   "private": true,
-  "description": "DIKSHA - Coaching Center SaaS Platform for India",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint",
-    "lint:fix": "next lint --fix",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "type-check": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test",
-    "db:migrate": "supabase db push",
-    "db:reset": "supabase db reset",
-    "db:seed": "supabase db seed",
-    "db:types": "supabase gen types typescript --local > src/types/database.types.ts"
+    "dev:server": "cd server && npm run dev",
+    "dev:client": "cd client && npm run dev",
+    "install:server": "cd server && npm install",
+    "install:client": "cd client && npm install",
+    "install:all": "npm run install:server && npm run install:client",
+    "audit": "powershell -ExecutionPolicy Bypass -File ./tools/verify-diksha.ps1"
   },
-  "dependencies": {
-    "next": "^14.2.0",
-    "react": "^18.3.0",
-    "react-dom": "^18.3.0",
-    "@supabase/supabase-js": "^2.45.0",
-    "@supabase/ssr": "^0.5.0",
-    "zod": "^3.23.0",
-    "next-pwa": "^5.6.0",
-    "clsx": "^2.1.0",
-    "tailwind-merge": "^2.4.0"
-  },
-  "devDependencies": {
-    "typescript": "^5.5.0",
-    "@types/node": "^20.14.0",
-    "@types/react": "^18.3.0",
-    "@types/react-dom": "^18.3.0",
-    "tailwindcss": "^3.4.0",
-    "postcss": "^8.4.0",
-    "autoprefixer": "^10.4.0",
-    "eslint": "^8.57.0",
-    "eslint-config-next": "^14.2.0",
-    "eslint-config-prettier": "^9.1.0",
-    "eslint-plugin-import": "^2.29.0",
-    "prettier": "^3.3.0",
-    "prettier-plugin-tailwindcss": "^0.6.0",
-    "vitest": "^2.0.0",
-    "@vitejs/plugin-react": "^4.3.0",
-    "@testing-library/react": "^16.0.0",
-    "@testing-library/jest-dom": "^6.4.0",
-    "@playwright/test": "^1.45.0",
-    "supabase": "^1.187.0"
-  }
+  "keywords": ["diksha", "coaching", "saas", "mern", "india"],
+  "author": "Ashish Singh",
+  "license": "MIT"
 }

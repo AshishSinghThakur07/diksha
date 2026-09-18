@@ -1,43 +1,110 @@
-# DIKSHA
+﻿# DIKSHA — Coaching Management Platform
 
-![License](https://img.shields.io/badge/license-MIT-blue)
+> A smart, scalable SaaS platform for coaching institutes in India.
 
-DIKSHA is a Coaching Center SaaS Platform for India, built with Next.js, TypeScript, Tailwind CSS, and Supabase.
+## Tech Stack (MERN)
 
-## Tech Stack
-- Framework: Next.js (App Router)
-- Language: TypeScript
-- Styling: Tailwind CSS
-- Database/Auth: Supabase
-- Testing: Vitest & Playwright
+| Layer | Technology |
+|---|---|
+| Frontend | React 18 + Vite + Tailwind CSS + PWA |
+| Backend | Node.js + Express.js |
+| Database | MongoDB + Mongoose |
+| Auth | JWT (HTTP-only cookies) + bcryptjs |
+| Routing | React Router v6 |
+| HTTP Client | Axios |
+
+## Project Structure
+
+```
+diksha/
+├── client/                  # React + Vite frontend
+│   ├── public/
+│   │   └── manifest.json    # PWA manifest
+│   ├── src/
+│   │   ├── components/      # Reusable UI components
+│   │   ├── context/         # React context (AuthContext)
+│   │   ├── pages/           # Route-level page components
+│   │   ├── services/        # API service layer (Axios)
+│   │   └── utils/           # Utility functions
+│   ├── index.html
+│   └── vite.config.js
+├── server/                  # Express.js REST API
+│   └── src/
+│       ├── config/          # DB connection
+│       ├── controllers/     # Route handlers
+│       ├── middleware/      # Auth + error middleware
+│       ├── models/          # Mongoose models
+│       ├── routes/          # Express routes
+│       └── utils/           # Helpers (JWT, crypto)
+├── docs/                    # Architecture documentation
+└── tools/                   # Development tools & audit scripts
+```
 
 ## Getting Started
 
 ### Prerequisites
-- Node.js 18+
-- Supabase CLI (optional, for local development)
+- Node.js >= 18
+- MongoDB (local or MongoDB Atlas)
 
-### Install
+### Installation
+
 ```bash
-npm install
+# Install server dependencies
+cd server && npm install && cd ..
+
+# Install client dependencies
+cd client && npm install && cd ..
 ```
 
-### Environment Setup
-Copy `.env.example` to `.env.local` and fill in your Supabase keys.
+### Configuration
 
-### Development Server
 ```bash
-npm run dev
+# Server
+cp server/.env.example server/.env
+# Edit server/.env with your MongoDB URI and JWT secret
 ```
 
-## Project Structure
-- `src/`: Client components, app router, hooks, utils
-- `server/`: Server-side business logic
-- `shared/`: Code shared between client and server
-- `database/`: Migrations, seeds, functions, policies
+### Development
 
-## Contributing
-See the docs folder for more information on contributing.
+```bash
+# Start Express API server (port 5000)
+cd server && npm run dev
+
+# Start React Vite client (port 5173) — in a separate terminal
+cd client && npm run dev
+```
+
+### Architecture Audit
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\verify-diksha.ps1
+```
+
+## Roles
+
+| Role | Description |
+|---|---|
+| SUPER_ADMIN | Platform-level admin |
+| INSTITUTE_ADMIN | Institute owner/admin |
+| BRANCH_ADMIN | Branch-level admin |
+| TUTOR | Teacher/faculty |
+| STUDENT | Enrolled student |
+| PARENT | Parent/guardian |
+
+## API Endpoints
+
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| POST | `/api/auth/signup` | Public | Register new user |
+| POST | `/api/auth/login` | Public | Login with email + password |
+| POST | `/api/auth/logout` | Protected | Logout (clear cookie) |
+| GET | `/api/auth/me` | Protected | Get current user |
+| POST | `/api/auth/forgot-password` | Public | Request password reset |
+| POST | `/api/auth/reset-password` | Public | Reset password with token |
+| GET | `/api/account/profile` | Protected | Get profile |
+| PUT | `/api/account/profile` | Protected | Update profile |
+| PUT | `/api/account/change-password` | Protected | Change password |
 
 ## License
-MIT
+
+MIT — Ashish Singh
