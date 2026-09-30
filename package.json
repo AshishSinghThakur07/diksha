@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "diksha",
   "version": "1.0.0",
   "description": "DIKSHA — Smart Coaching Management SaaS Platform for India (MERN Stack)",
@@ -11,7 +11,13 @@
     "install:all": "npm run install:server && npm run install:client",
     "audit": "powershell -ExecutionPolicy Bypass -File ./tools/verify-diksha.ps1"
   },
-  "keywords": ["diksha", "coaching", "saas", "mern", "india"],
+  "keywords": [
+    "diksha",
+    "coaching",
+    "saas",
+    "mern",
+    "india"
+  ],
   "author": "Ashish Singh",
   "license": "MIT"
 }

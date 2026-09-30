@@ -1,9 +1,12 @@
 ﻿// client/src/App.jsx
-// Root component — React Router + Auth Provider + Route definitions
+// Root component — React Router + Auth Provider + Toast Provider + PWA + Route definitions
 
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ToastProvider } from './components/feedback/Toast';
+import { OfflineBanner } from './components/feedback/OfflineBanner';
+import { PwaInstallPrompt } from './components/feedback/PwaInstallPrompt';
 
 // Pages
 import HomePage from './pages/HomePage';
@@ -13,6 +16,7 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import ProfilePage from './pages/ProfilePage';
 import DashboardPage from './pages/DashboardPage';
+import DesignSystemShowcasePage from './pages/DesignSystemShowcasePage';
 
 /**
  * ProtectedRoute — redirects to login if not authenticated
@@ -22,7 +26,7 @@ const ProtectedRoute = ({ children }) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="flex flex-col items-center gap-3">
           <svg
             className="h-8 w-8 animate-spin text-primary-600"
@@ -33,7 +37,7 @@ const ProtectedRoute = ({ children }) => {
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
           </svg>
-          <p className="text-sm text-gray-500">Loading DIKSHA...</p>
+          <p className="text-sm font-medium text-slate-500">Loading DIKSHA...</p>
         </div>
       </div>
     );
@@ -62,57 +66,64 @@ const GuestRoute = ({ children }) => {
  * AppRoutes — defined inside BrowserRouter so hooks work
  */
 const AppRoutes = () => (
-  <Routes>
-    {/* Public */}
-    <Route path="/" element={<HomePage />} />
+  <>
+    <OfflineBanner />
+    <Routes>
+      {/* Public Pages */}
+      <Route path="/" element={<HomePage />} />
+      <Route path="/design-system" element={<DesignSystemShowcasePage />} />
 
-    {/* Guest-only auth routes */}
-    <Route
-      path="/auth/login"
-      element={
-        <GuestRoute>
-          <LoginPage />
-        </GuestRoute>
-      }
-    />
-    <Route
-      path="/auth/signup"
-      element={
-        <GuestRoute>
-          <SignupPage />
-        </GuestRoute>
-      }
-    />
-    <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
-    <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
+      {/* Guest-only auth routes */}
+      <Route
+        path="/auth/login"
+        element={
+          <GuestRoute>
+            <LoginPage />
+          </GuestRoute>
+        }
+      />
+      <Route
+        path="/auth/signup"
+        element={
+          <GuestRoute>
+            <SignupPage />
+          </GuestRoute>
+        }
+      />
+      <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
 
-    {/* Protected routes */}
-    <Route
-      path="/dashboard"
-      element={
-        <ProtectedRoute>
-          <DashboardPage />
-        </ProtectedRoute>
-      }
-    />
-    <Route
-      path="/account/profile"
-      element={
-        <ProtectedRoute>
-          <ProfilePage />
-        </ProtectedRoute>
-      }
-    />
+      {/* Protected routes */}
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute>
+            <DashboardPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/account/profile"
+        element={
+          <ProtectedRoute>
+            <ProfilePage />
+          </ProtectedRoute>
+        }
+      />
 
-    {/* Catch-all — 404 redirect to home */}
-    <Route path="*" element={<Navigate to="/" replace />} />
-  </Routes>
+      {/* Catch-all — 404 redirect to home */}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+    <PwaInstallPrompt />
+  </>
 );
 
 const App = () => (
   <BrowserRouter>
     <AuthProvider>
-      <AppRoutes />
+      <ToastProvider>
+        <AppRoutes />
+      </ToastProvider>
     </AuthProvider>
   </BrowserRouter>
 );

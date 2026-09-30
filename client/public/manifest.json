@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "DIKSHA — Coaching Management",
   "short_name": "DIKSHA",
   "description": "Smart SaaS platform for coaching institutes in India",
@@ -26,6 +26,9 @@
       "purpose": "any maskable"
     }
   ],
-  "categories": ["education", "productivity"],
+  "categories": [
+    "education",
+    "productivity"
+  ],
   "lang": "en-IN"
 }
