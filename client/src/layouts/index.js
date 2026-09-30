@@ -1,3 +1,4 @@
 ﻿// client/src/layouts/index.js
-// Layout components placeholder — expand in future modules
-export {};
+export { PublicLayout } from './PublicLayout';
+export { AuthLayout } from './AuthLayout';
+export { DashboardLayout } from './DashboardLayout';
