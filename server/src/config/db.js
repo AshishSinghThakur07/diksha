@@ -1,16 +1,7 @@
 ﻿// server/src/config/db.js
-// MongoDB connection using Mongoose
+// Backward-compatibility re-export — use database.js going forward
 
-const mongoose = require('mongoose');
-
-const connectDB = async () => {
-  try {
-    const conn = await mongoose.connect(process.env.MONGODB_URI);
-    console.log(`MongoDB Connected: ${conn.connection.host}`);
-  } catch (error) {
-    console.error(`MongoDB Connection Error: ${error.message}`);
-    process.exit(1);
-  }
-};
-
+const { connectDB, disconnectDB } = require('./database');
 module.exports = connectDB;
+module.exports.connectDB = connectDB;
+module.exports.disconnectDB = disconnectDB;
