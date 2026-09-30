@@ -4,16 +4,17 @@
 require('dotenv').config();
 
 const app = require('./app');
-const connectDB = require('./config/db');
+const { connectDB, disconnectDB } = require('./config/database');
 
 const PORT = process.env.PORT || 5000;
 const NODE_ENV = process.env.NODE_ENV || 'development';
 
-// Connect to MongoDB then start server
 const startServer = async () => {
   try {
+    // 1. Connect to MongoDB Atlas first
     await connectDB();
 
+    // 2. Start HTTP server
     const server = app.listen(PORT, () => {
       console.log('');
       console.log('========================================');
@@ -27,24 +28,21 @@ const startServer = async () => {
       console.log('');
     });
 
-    // Graceful shutdown
-    process.on('SIGTERM', () => {
-      console.log('SIGTERM received. Shutting down gracefully...');
-      server.close(() => {
-        console.log('HTTP server closed.');
+    // 3. Graceful shutdown handlers
+    const shutdown = async (signal) => {
+      console.log(`\n[Server] ${signal} received — shutting down gracefully...`);
+      server.close(async () => {
+        await disconnectDB();
+        console.log('[Server] HTTP server closed.');
         process.exit(0);
       });
-    });
+    };
 
-    process.on('SIGINT', () => {
-      console.log('\nSIGINT received. Shutting down gracefully...');
-      server.close(() => {
-        console.log('HTTP server closed.');
-        process.exit(0);
-      });
-    });
+    process.on('SIGTERM', () => shutdown('SIGTERM'));
+    process.on('SIGINT',  () => shutdown('SIGINT'));
+
   } catch (error) {
-    console.error('Failed to start server:', error.message);
+    console.error('[Server] Failed to start:', error.message);
     process.exit(1);
   }
 };
