@@ -1,0 +1,53 @@
+﻿// client/src/components/layout/SidebarNav.jsx
+import React from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { NAVIGATION_CONFIG } from '../../constants/navigation';
+
+/**
+ * Helper to get role navigation with fallback
+ */
+export const getNavigationForRole = (role = 'owner') => {
+  return NAVIGATION_CONFIG[role.toLowerCase()] || NAVIGATION_CONFIG.owner;
+};
+
+/**
+ * Reusable Sidebar Navigation List
+ */
+export const SidebarNav = ({ role = 'owner', onItemClick, className = '' }) => {
+  const location = useLocation();
+  const items = getNavigationForRole(role);
+
+  return (
+    <nav className={`space-y-1 ${className}`}>
+      {items.map((item) => {
+        const isActive = location.pathname === item.path;
+        return (
+          <Link
+            key={item.path}
+            to={item.path}
+            onClick={onItemClick}
+            className={`flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors select-none ${
+              isActive
+                ? 'bg-primary-50 text-primary-700 font-semibold'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <span className={isActive ? 'text-primary-600' : 'text-slate-400'}>
+                {item.icon}
+              </span>
+              <span>{item.label}</span>
+            </div>
+            {item.badge && (
+              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                {item.badge}
+              </span>
+            )}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+};
+
+export default SidebarNav;
