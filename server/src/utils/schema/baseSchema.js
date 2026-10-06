@@ -20,6 +20,7 @@ const STATUS = Object.freeze({
  * Unified role vocabulary for the platform
  */
 const ROLES = Object.freeze({
+  SUPER_ADMIN: 'super_admin',
   OWNER:   'owner',
   ADMIN:   'admin',
   TEACHER: 'teacher',

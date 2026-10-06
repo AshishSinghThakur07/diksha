@@ -6,9 +6,12 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
-    "lint": "eslint src/",
+    "lint": "eslint src scripts",
     "lint:fix": "eslint src/ --fix",
-    "seed": "node seeds/seed.js"
+    "seed": "node seeds/seed.js",
+    "test": "node scripts/run-tests.js",
+    "lint:all": "eslint src scripts ../tests",
+    "migrate": "node scripts/migrate-branches.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -17,10 +20,12 @@
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.5.1"
+    "mongoose": "^8.5.1",
+    "zod": "^4.6.5"
   },
   "devDependencies": {
     "eslint": "^9.7.0",
+    "mongodb-memory-server": "^11.3.0",
     "nodemon": "^3.1.4",
     "prettier": "^3.3.3"
   },

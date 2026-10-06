@@ -116,6 +116,7 @@ const seed = async () => {
       instituteId: inst._id,
       name: `${inst.name} — Main Branch`,
       slug: 'main',
+      code: 'MAIN',
       isHeadOffice: true,
       status: 'active',
     });

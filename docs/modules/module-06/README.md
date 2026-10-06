@@ -40,4 +40,4 @@ cd server && npm run lint
 cd client && npm run build
 ```
 
-The first `npm test` downloads a MongoDB binary (~270 MB, cached under `server/node_modules/.cache`).
+Tests need a `mongod` binary. The runner uses a locally installed MongoDB when it finds one (on `PATH`, under `Program Files/MongoDB/Server/*` on Windows, or the path in `MONGOMS_SYSTEM_BINARY`); otherwise `mongodb-memory-server` downloads one on first run (several hundred MB). Set `TEST_MONGODB_URI` to run against an existing MongoDB instead.

@@ -38,7 +38,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: {
         values: Object.values(ROLES),
-        message: '"{VALUE}" is not a valid role. Allowed: owner, admin, teacher, student, parent.',
+        message: '"{VALUE}" is not a valid role. Allowed: super_admin, owner, admin, teacher, student, parent.',
       },
       required: [true, 'Role is required'],
     },

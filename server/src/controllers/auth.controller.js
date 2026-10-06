@@ -3,7 +3,7 @@
 
 const User = require('../models/User');
 const { generateToken, setTokenCookie, clearTokenCookie } = require('../utils/jwt');
-const { generateResetToken, verifyResetToken } = require('../utils/crypto');
+const { generateResetToken } = require('../utils/crypto');
 
 // Generic error messages to prevent user enumeration
 const GENERIC_AUTH_ERROR = 'Invalid credentials. Please check your email and password.';
@@ -123,6 +123,8 @@ const login = async (req, res, next) => {
           preferredLanguage: user.preferredLanguage,
           avatarUrl: user.avatarUrl,
           isEmailVerified: user.isEmailVerified,
+          role: user.role,
+          instituteId: user.instituteId,
           createdAt: user.createdAt,
         },
       },
@@ -163,6 +165,8 @@ const me = async (req, res, next) => {
           preferredLanguage: user.preferredLanguage,
           avatarUrl: user.avatarUrl,
           isEmailVerified: user.isEmailVerified,
+          role: user.role,
+          instituteId: user.instituteId,
           createdAt: user.createdAt,
           updatedAt: user.updatedAt,
         },

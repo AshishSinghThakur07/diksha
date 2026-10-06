@@ -3,7 +3,6 @@
 // Always scope queries with instituteId for multi-tenant isolation
 
 const User = require('../models/User');
-const { STATUS, ROLES } = require('../utils/schema/baseSchema');
 
 /**
  * Create a user within an institute

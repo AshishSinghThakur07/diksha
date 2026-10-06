@@ -3,6 +3,7 @@
 
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { toCanonicalRole } = require('../authorization/roles');
 
 /**
  * Protect routes — requires valid JWT
@@ -53,15 +54,25 @@ const protect = async (req, res, next) => {
 };
 
 /**
- * Authorize specific roles
- * Usage: authorize('INSTITUTE_ADMIN', 'SUPER_ADMIN')
+ * Authorize specific (canonical) roles — fails closed.
+ * Usage: authorize(ROLES.INSTITUTE_ADMIN, ROLES.SUPER_ADMIN)
+ *
+ * Coarse role gate only. Resource-level decisions (which branch? which action?) belong to
+ * authorization/permissions.js via middleware/access.middleware.js.
+ * NOTE: this used to be a pass-through no-op; a route guarded by it was open to every user.
  */
 const authorize = (...roles) => {
   return (req, res, next) => {
     if (!req.user) {
       return res.status(401).json({ success: false, message: 'Not authenticated.' });
     }
-    // Role check is done at membership level in controllers
+    const role = toCanonicalRole(req.user.role);
+    if (!role || !roles.includes(role)) {
+      return res.status(403).json({
+        success: false,
+        message: 'You do not have permission to perform this action.',
+      });
+    }
     next();
   };
 };

@@ -15,13 +15,28 @@ const notFound = (req, res, next) => {
  * Handles Mongoose validation, duplicate key, CastError, JWT errors, and app errors.
  * Never exposes stack traces or sensitive DB details to clients in production.
  */
+// Express identifies error handlers by their 4-argument signature, so `next` must stay.
+// eslint-disable-next-line no-unused-vars
 const errorHandler = (err, req, res, next) => {
   let statusCode = err.statusCode || err.status || 500;
   let message    = err.message || 'Internal Server Error';
   let errors     = null; // field-level validation errors
+  let code       = null; // stable machine-readable error code (AppError only)
+
+  // ── Operational errors raised by services (AppError) ──────────────────────
+  if (err.isOperational) {
+    errors = err.fieldErrors;
+    code   = err.errorCode;
+  }
+
+  // ── Malformed JSON body ───────────────────────────────────────────────────
+  else if (err.type === 'entity.parse.failed') {
+    statusCode = 400;
+    message = 'Malformed JSON in request body.';
+  }
 
   // ── Mongoose ValidationError ──────────────────────────────────────────────
-  if (err.name === 'ValidationError') {
+  else if (err.name === 'ValidationError') {
     statusCode = 400;
     errors = {};
     Object.values(err.errors).forEach((e) => {
@@ -65,8 +80,16 @@ const errorHandler = (err, req, res, next) => {
     message = 'Database is temporarily unavailable. Please try again shortly.';
   }
 
+  // ── Never leak internals of unexpected failures outside development ───────
+  const isUnexpected = statusCode === 500 && !err.isOperational;
+  if (isUnexpected && process.env.NODE_ENV !== 'development') {
+    message = 'Something went wrong. Please try again.';
+  }
+
   // ── Logging ───────────────────────────────────────────────────────────────
-  if (process.env.NODE_ENV === 'development') {
+  if (process.env.NODE_ENV === 'test') {
+    // keep test output readable
+  } else if (process.env.NODE_ENV === 'development') {
     console.error('[ERROR]', {
       name:    err.name,
       code:    err.code,
@@ -84,6 +107,7 @@ const errorHandler = (err, req, res, next) => {
   const response = {
     success: false,
     message,
+    ...(code && { code }),
     ...(errors && { errors }),
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
   };

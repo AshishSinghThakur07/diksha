@@ -9,7 +9,9 @@
     "install:server": "cd server && npm install",
     "install:client": "cd client && npm install",
     "install:all": "npm run install:server && npm run install:client",
-    "audit": "powershell -ExecutionPolicy Bypass -File ./tools/verify-diksha.ps1"
+    "audit": "powershell -ExecutionPolicy Bypass -File ./tools/verify-diksha.ps1",
+    "test": "cd server && npm test",
+    "lint": "node server/node_modules/eslint/bin/eslint.js server/src server/scripts tests eslint.config.js"
   },
   "keywords": [
     "diksha",
