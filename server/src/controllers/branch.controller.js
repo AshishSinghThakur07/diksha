@@ -27,4 +27,14 @@ const update = handle(async (req, res) => {
   res.status(200).json({ success: true, message: 'Branch updated.', data: { branch } });
 });
 
-module.exports = { list, get, create, update };
+const lifecycle = (action, message) =>
+  handle(async (req, res) => {
+    const branch = await branchService.changeBranchStatus(req.access, action, req.params.branchId, req.body);
+    res.status(200).json({ success: true, message, data: { branch } });
+  });
+
+const activate = lifecycle('activate', 'Branch activated.');
+const suspend  = lifecycle('suspend', 'Branch suspended.');
+const archive  = lifecycle('archive', 'Branch archived.');
+
+module.exports = { list, get, create, update, activate, suspend, archive };

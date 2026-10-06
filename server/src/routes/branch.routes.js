@@ -21,4 +21,9 @@ router.post('/', requirePermission(PERMISSIONS.BRANCH_CREATE), controller.create
 router.get('/:branchId',   requirePermission(PERMISSIONS.BRANCH_READ),   controller.get);
 router.patch('/:branchId', requirePermission(PERMISSIONS.BRANCH_UPDATE), controller.update);
 
+// Lifecycle — institute / platform admins only (the service re-checks per branch and validates the transition)
+router.post('/:branchId/activate', requirePermission(PERMISSIONS.BRANCH_ACTIVATE), controller.activate);
+router.post('/:branchId/suspend',  requirePermission(PERMISSIONS.BRANCH_SUSPEND),  controller.suspend);
+router.post('/:branchId/archive',  requirePermission(PERMISSIONS.BRANCH_ARCHIVE),  controller.archive);
+
 module.exports = router;

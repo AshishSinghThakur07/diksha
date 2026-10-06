@@ -17,9 +17,12 @@ const { PERMISSIONS } = require('../authorization/permissions');
 const { branchScopeFilter } = require('../authorization/accessContext');
 const { toBranchDTO } = require('./branch.dto');
 const { loadScopedBranch, assertAllowed, mapWriteError, isHeadOfficeConflict } = require('./branch.policy');
+const { LIFECYCLE_ACTIONS, canTransition } = require('./branch.lifecycle');
+const { BRANCH_STATUS } = Branch;
 const {
   parse,
   slugify,
+  emptyBodySchema,
   createBranchSchema,
   updateBranchSchema,
   listQuerySchema,
@@ -172,4 +175,54 @@ const updateBranch = async (access, id, body) => {
   return toBranchDTO(updated, access);
 };
 
-module.exports = { listBranches, getBranch, createBranch, updateBranch };
+// ─── lifecycle ────────────────────────────────────────────────────────────────
+/**
+ * Activate / suspend / archive a branch.
+ * @param {'activate'|'suspend'|'archive'} action
+ */
+const changeBranchStatus = async (access, action, id, body) => {
+  const rule = LIFECYCLE_ACTIONS[action];
+  if (!rule) throw AppError.badRequest('Unknown lifecycle action.');
+
+  assertAllowed(access, rule.permission); // role may never perform this action → 403
+  const branch = await loadScopedBranch(access, id);
+  assertAllowed(access, rule.permission, branch);
+  parse(emptyBodySchema, body); // the target state is implied by the action; nothing else is accepted
+
+  if (!canTransition(action, branch.status)) {
+    throw AppError.conflict(`A ${branch.status} branch cannot be ${rule.verb}.`, { code: 'INVALID_TRANSITION' });
+  }
+
+  // An institute must always keep at least one operational branch.
+  if (branch.status === BRANCH_STATUS.ACTIVE) {
+    const anotherActive = await Branch.exists({ _id: { $ne: branch._id }, status: BRANCH_STATUS.ACTIVE })
+      .byTenant(access.instituteId);
+    if (!anotherActive) {
+      throw AppError.conflict(
+        'This is the only active branch of your institute. Activate or create another branch first.',
+        { code: 'LAST_ACTIVE_BRANCH' }
+      );
+    }
+  }
+
+  // The filter pins the status we validated against: a concurrent change makes this match nothing.
+  const updated = await Branch.findOneAndUpdate(
+    { _id: branch._id, status: branch.status },
+    { $set: { status: rule.to, updatedBy: access.userId } },
+    { new: true, runValidators: true }
+  )
+    .byTenant(access.instituteId)
+    .lean();
+  if (!updated) {
+    throw AppError.conflict('This branch was changed by someone else. Reload and try again.', { code: 'STALE_BRANCH' });
+  }
+  return toBranchDTO(updated, access);
+};
+
+module.exports = {
+  listBranches,
+  getBranch,
+  createBranch,
+  updateBranch,
+  changeBranchStatus,
+};

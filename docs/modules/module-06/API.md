@@ -63,6 +63,24 @@ The first branch of an institute becomes its head office. → `201 { data: { bra
 Same fields as create, all optional, at least one required. Nested objects merge field-by-field (sending
 `address.city` does not clear `address.line1`). → `200 { data: { branch } }`
 
+### Lifecycle — `POST /api/branches/:branchId/{activate|suspend|archive}`
+Permissions `branch.activate` / `branch.suspend` / `branch.archive` (institute admins and platform admins only —
+a branch admin can never change a branch's status). The body must be empty: the action implies the target state, and
+`status`, `instituteId` or any other key is rejected with `400`.
+
+| Action | Allowed from | Result |
+| --- | --- | --- |
+| `suspend` | `active` | `suspended` |
+| `archive` | `active`, `suspended` | `archived` |
+| `activate` | `suspended`, `archived` (restore) | `active` |
+
+→ `200 { data: { branch } }`. Any other transition → `409 INVALID_TRANSITION`. The last `active` branch of an
+institute cannot be suspended or archived → `409 LAST_ACTIVE_BRANCH`. A concurrent change → `409 STALE_BRANCH`
+(the update is pinned to the status that was validated, so two racing requests cannot both succeed).
+
+Behaviour by status: see [DATA_MODEL.md](./DATA_MODEL.md#4-lifecycle) and [AUTHORIZATION.md](./AUTHORIZATION.md#4-status-gates).
+Future modules must test `isOperational(branch)` (exported from `server/src/models/Branch.js`) rather than comparing status strings.
+
 ## Errors
 
 | Status | When | Body |

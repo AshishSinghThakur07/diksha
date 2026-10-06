@@ -110,6 +110,9 @@ const updateBranchSchema = z
   })
   .refine(hasAnyValue, 'Provide at least one field to update.');
 
+// Lifecycle actions carry no payload: the action itself implies the target status.
+const emptyBodySchema = z.strictObject({});
+
 const SORTS = ['name', '-name', 'code', '-code', 'createdAt', '-createdAt', 'status', '-status'];
 
 const listQuerySchema = z.object({
@@ -167,6 +170,7 @@ module.exports = {
   parse,
   slugify,
   normalizePhone,
+  emptyBodySchema,
   createBranchSchema,
   updateBranchSchema,
   updateSettingsSchema,

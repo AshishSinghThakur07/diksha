@@ -113,8 +113,12 @@ const decide = (access, permission, branch = null) => {
 
 const can = (access, permission, branch = null) => decide(access, permission, branch).allowed;
 
-/** Every branch permission the caller currently holds on this branch (drives UI affordances). */
-const permissionsOn = (access, branch) => ALL_PERMISSIONS.filter((p) => can(access, p, branch));
+/**
+ * Every permission the caller currently holds ON THIS BRANCH (drives UI affordances).
+ * branch.create is not about a specific branch, so it is never listed here (see permissionsForRole).
+ */
+const permissionsOn = (access, branch) =>
+  ALL_PERMISSIONS.filter((p) => p !== PERMISSIONS.BRANCH_CREATE && can(access, p, branch));
 
 /**
  * Mongo filter fragment restricting a branch query to what the caller may see.
