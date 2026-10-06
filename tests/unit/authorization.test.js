@@ -1,0 +1,206 @@
+// Module 06 / Sprint 03 — authorization core (pure functions, no database).
+// Verifies the role → permission matrix and the deny-by-default decision logic.
+
+const { test, describe } = require('node:test');
+const assert = require('node:assert/strict');
+const { src } = require('../helpers/server');
+
+const { ROLES, toCanonicalRole } = src('authorization/roles');
+const { PERMISSIONS, ALL_PERMISSIONS, roleHasPermission, permissionsForRole } = src('authorization/permissions');
+const { buildAccessContext, decide, can, permissionsOn, branchScopeFilter, REASONS } = src('authorization/accessContext');
+
+const oid = (n) => String(n).padStart(24, '0');
+const INSTITUTE = oid(1);
+const OTHER_INSTITUTE = oid(2);
+const BRANCH_1 = oid(11);
+const BRANCH_2 = oid(12);
+
+const branch = (id, status = 'active', instituteId = INSTITUTE) => ({ _id: id, instituteId, status });
+
+const ctx = (legacyRole, branchIds = [], extra = {}) =>
+  buildAccessContext({
+    user: { _id: oid(99), role: legacyRole },
+    instituteId: INSTITUTE,
+    memberships: branchIds.length
+      ? [{ status: 'active', instituteId: INSTITUTE, role: toCanonicalRole(legacyRole), branchIds, ...extra }]
+      : [],
+  });
+
+describe('role vocabulary', () => {
+  test('legacy roles map to canonical roles', () => {
+    assert.equal(toCanonicalRole('super_admin'), ROLES.SUPER_ADMIN);
+    assert.equal(toCanonicalRole('owner'), ROLES.INSTITUTE_ADMIN);
+    assert.equal(toCanonicalRole('admin'), ROLES.BRANCH_ADMIN);
+    assert.equal(toCanonicalRole('teacher'), ROLES.TUTOR);
+    assert.equal(toCanonicalRole('student'), ROLES.STUDENT);
+    assert.equal(toCanonicalRole('parent'), ROLES.PARENT);
+  });
+
+  test('canonical roles pass through; everything else is null (deny by default)', () => {
+    assert.equal(toCanonicalRole('INSTITUTE_ADMIN'), ROLES.INSTITUTE_ADMIN);
+    for (const bad of ['', 'root', 'ADMIN', 'Owner', 'constructor', '__proto__', 'toString', null, undefined, 1, {}, []]) {
+      assert.equal(toCanonicalRole(bad), null, `role ${String(bad)}`);
+    }
+  });
+});
+
+describe('role → permission matrix', () => {
+  const expected = {
+    [ROLES.SUPER_ADMIN]: ALL_PERMISSIONS,
+    [ROLES.INSTITUTE_ADMIN]: ALL_PERMISSIONS,
+    [ROLES.BRANCH_ADMIN]: [
+      PERMISSIONS.BRANCH_READ,
+      PERMISSIONS.BRANCH_UPDATE,
+      PERMISSIONS.BRANCH_MANAGE_SETTINGS,
+      PERMISSIONS.BRANCH_READ_MEMBERS,
+    ],
+    [ROLES.TUTOR]: [PERMISSIONS.BRANCH_READ],
+    [ROLES.STUDENT]: [PERMISSIONS.BRANCH_READ],
+    [ROLES.PARENT]: [PERMISSIONS.BRANCH_READ],
+  };
+
+  for (const [role, granted] of Object.entries(expected)) {
+    test(`${role} holds exactly its documented permissions`, () => {
+      assert.deepEqual([...permissionsForRole(role)].sort(), [...granted].sort());
+      for (const p of ALL_PERMISSIONS) {
+        assert.equal(roleHasPermission(role, p), granted.includes(p), `${role} ${p}`);
+      }
+    });
+  }
+
+  test('there is no branch.delete permission (branches are archived, never deleted)', () => {
+    assert.ok(!ALL_PERMISSIONS.includes('branch.delete'));
+  });
+
+  test('unknown roles hold nothing', () => {
+    for (const bad of [null, undefined, 'admin', 'constructor', '__proto__', '']) {
+      assert.deepEqual(permissionsForRole(bad), []);
+      assert.equal(roleHasPermission(bad, PERMISSIONS.BRANCH_READ), false);
+    }
+  });
+});
+
+describe('access context', () => {
+  test('institute-wide roles need no branch grants', () => {
+    assert.equal(ctx('owner').isInstituteWide, true);
+    assert.equal(ctx('super_admin').isInstituteWide, true);
+    assert.equal(ctx('super_admin').isPlatformAdmin, true);
+    assert.equal(ctx('owner').isPlatformAdmin, false);
+  });
+
+  test('a branch admin without a membership has no branches at all', () => {
+    const a = ctx('admin');
+    assert.equal(a.branchGrants.size, 0);
+    assert.equal(can(a, PERMISSIONS.BRANCH_READ, branch(BRANCH_1)), false);
+    assert.deepEqual(branchScopeFilter(a), { _id: { $in: [] } });
+  });
+
+  test('grants come only from ACTIVE memberships of this institute with the user’s own role', () => {
+    const user = { _id: oid(99), role: 'admin' };
+    const build = (m) => buildAccessContext({ user, instituteId: INSTITUTE, memberships: [m] });
+    const base = { status: 'active', instituteId: INSTITUTE, role: 'BRANCH_ADMIN', branchIds: [BRANCH_1] };
+
+    assert.equal(build(base).branchGrants.has(BRANCH_1), true);
+    assert.equal(build({ ...base, status: 'suspended' }).branchGrants.size, 0);
+    assert.equal(build({ ...base, status: 'pending' }).branchGrants.size, 0);
+    assert.equal(build({ ...base, instituteId: OTHER_INSTITUTE }).branchGrants.size, 0);
+    // a tampered membership claiming a higher role than the user has grants nothing
+    assert.equal(build({ ...base, role: 'INSTITUTE_ADMIN' }).branchGrants.size, 0);
+    assert.equal(build({ ...base, role: 'TUTOR' }).branchGrants.size, 0);
+    // corrupt ids are ignored rather than crashing queries later
+    assert.equal(build({ ...base, branchIds: ['not-an-id', BRANCH_1] }).branchGrants.size, 1);
+  });
+
+  test('the context is immutable', () => {
+    const a = ctx('admin', [BRANCH_1]);
+    assert.throws(() => {
+      'use strict';
+      a.role = 'SUPER_ADMIN';
+    }, TypeError);
+    assert.equal(a.role, ROLES.BRANCH_ADMIN);
+  });
+
+  test('a missing / role-less caller is denied everything', () => {
+    for (const a of [null, undefined, {}, { role: null }, ctx('nonsense')]) {
+      for (const p of ALL_PERMISSIONS) assert.equal(can(a, p, branch(BRANCH_1)), false);
+    }
+  });
+});
+
+describe('decide()', () => {
+  test('institute admin: everything inside own institute, nothing in another', () => {
+    const a = ctx('owner');
+    for (const p of ALL_PERMISSIONS) assert.equal(can(a, p, branch(BRANCH_1)), true, p);
+    for (const p of ALL_PERMISSIONS) {
+      const d = decide(a, p, branch(BRANCH_1, 'active', OTHER_INSTITUTE));
+      assert.equal(d.allowed, false, p);
+      assert.equal(d.reason, REASONS.OUT_OF_SCOPE);
+    }
+  });
+
+  test('super admin is bound to the institute it is acting on, like everyone else', () => {
+    const a = ctx('super_admin');
+    assert.equal(can(a, PERMISSIONS.BRANCH_UPDATE, branch(BRANCH_1)), true);
+    assert.equal(can(a, PERMISSIONS.BRANCH_UPDATE, branch(BRANCH_1, 'active', OTHER_INSTITUTE)), false);
+  });
+
+  test('branch admin: only own branch, only permitted actions', () => {
+    const a = ctx('admin', [BRANCH_1]);
+    assert.equal(can(a, PERMISSIONS.BRANCH_READ, branch(BRANCH_1)), true);
+    assert.equal(can(a, PERMISSIONS.BRANCH_UPDATE, branch(BRANCH_1)), true);
+    assert.equal(can(a, PERMISSIONS.BRANCH_MANAGE_SETTINGS, branch(BRANCH_1)), true);
+    assert.equal(can(a, PERMISSIONS.BRANCH_READ_MEMBERS, branch(BRANCH_1)), true);
+
+    for (const p of [PERMISSIONS.BRANCH_CREATE, PERMISSIONS.BRANCH_ACTIVATE, PERMISSIONS.BRANCH_SUSPEND,
+      PERMISSIONS.BRANCH_ARCHIVE, PERMISSIONS.BRANCH_MANAGE_MEMBERS]) {
+      assert.equal(decide(a, p, branch(BRANCH_1)).reason, REASONS.NO_PERMISSION, p);
+    }
+    // another branch of the SAME institute
+    for (const p of ALL_PERMISSIONS) {
+      assert.equal(can(a, p, branch(BRANCH_2)), false, `other branch ${p}`);
+    }
+  });
+
+  test('tutor / student / parent can read their own branch and nothing else', () => {
+    for (const legacy of ['teacher', 'student', 'parent']) {
+      const a = ctx(legacy, [BRANCH_1]);
+      assert.deepEqual(permissionsOn(a, branch(BRANCH_1)), [PERMISSIONS.BRANCH_READ], legacy);
+      assert.deepEqual(permissionsOn(a, branch(BRANCH_2)), [], legacy);
+    }
+  });
+
+  test('status gate: suspended → only institute-wide roles may write; archived → nobody', () => {
+    const owner = ctx('owner');
+    const admin = ctx('admin', [BRANCH_1]);
+    const write = [PERMISSIONS.BRANCH_UPDATE, PERMISSIONS.BRANCH_MANAGE_SETTINGS, PERMISSIONS.BRANCH_MANAGE_MEMBERS];
+
+    for (const p of write) {
+      assert.equal(can(owner, p, branch(BRANCH_1, 'suspended')), true, `owner suspended ${p}`);
+      assert.equal(can(owner, p, branch(BRANCH_1, 'archived')), false, `owner archived ${p}`);
+    }
+    assert.equal(decide(admin, PERMISSIONS.BRANCH_UPDATE, branch(BRANCH_1, 'suspended')).reason, REASONS.BRANCH_SUSPENDED);
+    assert.equal(decide(admin, PERMISSIONS.BRANCH_UPDATE, branch(BRANCH_1, 'archived')).reason, REASONS.BRANCH_ARCHIVED);
+    // reads stay available in every status
+    for (const status of ['active', 'suspended', 'archived']) {
+      assert.equal(can(admin, PERMISSIONS.BRANCH_READ, branch(BRANCH_1, status)), true, status);
+    }
+    // an unknown status is treated as read-only
+    assert.equal(can(owner, PERMISSIONS.BRANCH_UPDATE, branch(BRANCH_1, 'weird')), false);
+  });
+
+  test('lifecycle permissions are not blocked by the status gate (transition rules live in the lifecycle module)', () => {
+    const owner = ctx('owner');
+    for (const status of ['active', 'suspended', 'archived']) {
+      for (const p of [PERMISSIONS.BRANCH_ACTIVATE, PERMISSIONS.BRANCH_SUSPEND, PERMISSIONS.BRANCH_ARCHIVE]) {
+        assert.equal(can(owner, p, branch(BRANCH_1, status)), true, `${p} on ${status}`);
+      }
+    }
+  });
+});
+
+describe('branchScopeFilter()', () => {
+  test('institute-wide roles: no extra restriction; others: only granted branches', () => {
+    assert.deepEqual(branchScopeFilter(ctx('owner')), {});
+    assert.deepEqual(branchScopeFilter(ctx('admin', [BRANCH_1, BRANCH_2])), { _id: { $in: [BRANCH_1, BRANCH_2] } });
+  });
+});

@@ -1,0 +1,24 @@
+// server/src/routes/branch.routes.js
+// Branch REST API — mounted at /api/branches
+//
+//   protect          authentication (JWT)
+//   resolveAccess    institute + branch scope from the AUTHENTICATED user (never from the request)
+//   requirePermission  coarse role gate; the service makes the fine-grained, per-branch decision
+
+const express = require('express');
+const { protect } = require('../middleware/auth.middleware');
+const { resolveAccess, requirePermission } = require('../middleware/access.middleware');
+const { PERMISSIONS } = require('../authorization/permissions');
+const controller = require('../controllers/branch.controller');
+
+const router = express.Router();
+
+router.use(protect, resolveAccess);
+
+router.get('/',  requirePermission(PERMISSIONS.BRANCH_READ),   controller.list);
+router.post('/', requirePermission(PERMISSIONS.BRANCH_CREATE), controller.create);
+
+router.get('/:branchId',   requirePermission(PERMISSIONS.BRANCH_READ),   controller.get);
+router.patch('/:branchId', requirePermission(PERMISSIONS.BRANCH_UPDATE), controller.update);
+
+module.exports = router;
