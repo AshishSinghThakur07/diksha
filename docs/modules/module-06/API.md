@@ -1,0 +1,78 @@
+# Module 06 — Branch API
+
+Base path: `/api/branches`. All endpoints require authentication (HTTP-only `token` cookie or `Authorization: Bearer`).
+Every response is JSON: `{ success, message?, data?, code?, errors? }`.
+
+**Scope is never taken from the request.** The institute, role and branch scope are resolved server-side from the
+authenticated user. The only client-supplied identifier honoured is the `:branchId` path parameter, and it is always
+combined with the caller's tenant and branch scope. Exception: `SUPER_ADMIN` may name the institute to act on with the
+`X-Institute-Id` header; the header is **ignored** for every other role.
+
+## Branch object
+
+```jsonc
+{
+  "id": "64b6…",
+  "name": "Lucknow Main Branch",
+  "code": "LKO01",                    // unique per institute
+  "slug": "lucknow-main",             // unique per institute
+  "description": "",
+  "status": "active",                 // active | suspended | archived
+  "isHeadOffice": false,
+  "phone": "9876543210",
+  "email": "lko@example.com",
+  "contactPerson": { "name": "A. Verma", "phone": "9123456780" },
+  "address": { "line1": "", "line2": "", "city": "Lucknow", "state": "Uttar Pradesh", "pincode": "226001", "country": "India" },
+  "createdAt": "…", "updatedAt": "…",
+  "permissions": ["branch.read", "branch.update"]   // what THIS caller may do on THIS branch (UI hint)
+}
+```
+
+`createdBy`, `updatedBy`, `instituteId` and `__v` are never serialized.
+
+## Endpoints
+
+### `GET /api/branches`
+List the branches the caller may see (institute admins: all of the institute; everyone else: their assigned branches).
+
+Query (unknown keys are ignored): `search` (name / code / slug / city, literal match), `status`, `sort`
+(`name`, `code`, `createdAt`, `status`, each optionally prefixed `-`), `page` (default 1), `limit` (1–100, default 20).
+
+→ `200 { data: { branches: [Branch], pagination: { total, page, limit, pages } } }`
+
+### `POST /api/branches` — `branch.create`
+Body (strict — unknown fields such as `instituteId`, `status`, `isHeadOffice`, `createdBy`, `role`, `settings` are rejected with `400`):
+
+| Field | Required | Rules |
+| --- | :-: | --- |
+| `name` | ✔ | 2–200 chars |
+| `code` | ✔ | 1–10 chars `A–Z 0–9` and inner `-`; upper-cased |
+| `slug` | | lowercase letters/digits/single hyphens, ≤ 80; generated from `name` (with `-2`, `-3`… on collision) if omitted |
+| `description` | | ≤ 1000 |
+| `phone` | | 10-digit Indian mobile; `+91`, `91`, leading `0`, spaces and dashes are normalized away |
+| `email` | | valid email, lower-cased |
+| `contactPerson` | | `{ name ≤ 100, phone }` |
+| `address` | | `{ line1 ≤ 200, line2 ≤ 200, city ≤ 100, state ≤ 100, pincode (6 digits), country ≤ 100 }` |
+
+The first branch of an institute becomes its head office. → `201 { data: { branch } }`
+
+### `GET /api/branches/:branchId` — `branch.read`
+→ `200 { data: { branch } }`
+
+### `PATCH /api/branches/:branchId` — `branch.update`
+Same fields as create, all optional, at least one required. Nested objects merge field-by-field (sending
+`address.city` does not clear `address.line1`). → `200 { data: { branch } }`
+
+## Errors
+
+| Status | When | Body |
+| --- | --- | --- |
+| `400` | validation failure, malformed id, unknown body field, malformed JSON | `{ message, code: "VALIDATION_ERROR", errors: { field: message } }` — nested paths use dots: `address.pincode` |
+| `401` | not authenticated / deactivated user | `{ message }` |
+| `403` | role lacks the permission, or the branch status forbids it | `{ message, code: "FORBIDDEN" \| "BRANCH_SUSPENDED" \| "BRANCH_ARCHIVED" }` |
+| `404` | branch is outside the caller's institute or branch scope **or does not exist** (indistinguishable by design) | `{ message: "Branch not found." }` |
+| `409` | duplicate code / slug; head office already exists; branch changed concurrently | `{ message, code, errors: { code: … } }` |
+| `500` | unexpected failure | generic message, nothing internal |
+
+Validation is performed by `server/src/validators/branch.validator.js` (zod). The client mirrors the rules in
+`client/src/utils/branchValidation.js`; `tests/unit/branch.validation.test.js` keeps both in agreement.

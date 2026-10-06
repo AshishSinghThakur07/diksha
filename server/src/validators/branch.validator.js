@@ -83,6 +83,9 @@ const contactPersonSchema = z
   .partial();
 
 // ─── Request schemas ──────────────────────────────────────────────────────────
+// null is a real value ("clear this override"); only undefined means "not provided".
+const hasAnyValue = (obj) => Object.values(obj).some((v) => v !== undefined);
+
 const createBranchSchema = z.strictObject({
   name:          required(fields.name()),
   code:          required(fields.code()),
@@ -105,7 +108,7 @@ const updateBranchSchema = z
     contactPerson: contactPersonSchema.optional(),
     address:       addressSchema.optional(),
   })
-  .refine((v) => Object.keys(v).length > 0, 'Provide at least one field to update.');
+  .refine(hasAnyValue, 'Provide at least one field to update.');
 
 const SORTS = ['name', '-name', 'code', '-code', 'createdAt', '-createdAt', 'status', '-status'];
 
@@ -131,7 +134,7 @@ const updateSettingsSchema = z
     timeFormat: nullable(z.enum(TIME_FORMATS, `Time format must be one of: ${TIME_FORMATS.join(', ')}.`)),
   })
   .partial()
-  .refine((v) => Object.keys(v).length > 0, `Provide at least one setting (${SETTING_KEYS.join(', ')}).`);
+  .refine(hasAnyValue, `Provide at least one setting (${SETTING_KEYS.join(', ')}).`);
 
 // ─── Parse helper ─────────────────────────────────────────────────────────────
 /**
