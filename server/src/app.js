@@ -13,6 +13,9 @@ const { notFound, errorHandler } = require('./middleware/error.middleware');
 
 const app = express();
 
+// Do not advertise the framework (X-Powered-By: Express)
+app.disable('x-powered-by');
+
 // ─── CORS ─────────────────────────────────────────────────────────────────────
 const allowedOrigins = [
   process.env.CLIENT_URL || 'http://localhost:5173',
@@ -29,7 +32,8 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  // X-Institute-Id: lets a SUPER_ADMIN name the institute to act on (ignored for every other role)
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Institute-Id'],
 }));
 
 // ─── BODY PARSING ──────────────────────────────────────────────────────────────

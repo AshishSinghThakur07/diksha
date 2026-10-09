@@ -105,6 +105,26 @@ powershell -ExecutionPolicy Bypass -File .\tools\verify-diksha.ps1
 | PUT | `/api/account/profile` | Protected | Update profile |
 | PUT | `/api/account/change-password` | Protected | Change password |
 
+### Branch endpoints (`/api/branches`, see docs/modules/module-06/API.md)
+
+| Method | Endpoint | Permission |
+|---|---|---|
+| GET | `/api/branches`, `/api/branches/:id` | `branch.read` (scoped to your institute / branches) |
+| POST | `/api/branches` | `branch.create` |
+| PATCH | `/api/branches/:id` | `branch.update` |
+| POST | `/api/branches/:id/{activate,suspend,archive}` | `branch.activate` / `branch.suspend` / `branch.archive` |
+| GET / PATCH | `/api/branches/:id/settings` | `branch.read` / `branch.manage_settings` |
+| GET / POST / DELETE | `/api/branches/:id/members`, `/member-candidates` | `branch.read_members` / `branch.manage_members` |
+| GET / POST | `/api/branches/context`, `/api/branches/active` | `branch.read` (branch switching) |
+
+## Tests
+
+```bash
+npm test          # server + tests/ against a real in-memory MongoDB
+npm run lint
+cd server && npm run dev:demo   # API on a seeded throw-away database (no Atlas needed), then: cd client && npm run dev
+```
+
 ## License
 
 MIT — Ashish Singh

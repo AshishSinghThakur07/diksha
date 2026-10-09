@@ -55,3 +55,11 @@ WITH CHECK (
 ## Audit Logging for Cross-Tenant Access Attempts
 
 - The system should log attempts to access data outside a user's permitted tenant context. High frequency of such events may indicate an attack or a bug in the application logic.
+
+## MongoDB implementation (Module 06)
+
+MongoDB has no row-level security. The stand-in is the `tenantScope` plugin (`server/src/utils/schema/tenantScope.js`) applied to
+tenant-owned models (`Branch`, `Membership`): `Model.find(...).byTenant(instituteId)` scopes the query with `$and` (a client filter can
+never widen it); a query without `.byTenant()`/`.unscoped()` **throws**; `instituteId` is `immutable`. Tests prove this independently
+of the HTTP layer (`tests/integration/tenantScope.test.js`) and through a 440-probe authorization matrix
+(`tests/security/branch.authorization-matrix.test.js`). Out-of-scope ids return 404, not 403.

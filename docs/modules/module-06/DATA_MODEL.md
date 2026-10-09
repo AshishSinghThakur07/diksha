@@ -84,7 +84,9 @@ active ──archive──► archived   suspended ──archive──► archiv
 archived ──activate(restore)──► active
 ```
 
-Guard: the last `active` branch of an institute cannot be suspended or archived. Future modules should call
+Guards: the last `active` branch of an institute cannot be suspended or archived. The head-office flag is
+informational: the first branch of an institute becomes the head office automatically, there is no API to change it, and
+suspending/archiving the head office is allowed (the flag stays on the record). Future modules should call
 `isOperational(branch)` from `models/Branch.js` rather than comparing status strings.
 
 ## 5. Migration

@@ -1,5 +1,5 @@
 ﻿// client/src/components/feedback/Modal.jsx
-import React, { useEffect } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -13,12 +13,52 @@ export const Modal = ({
   className = '',
   closeOnEsc = true,
   closeOnBackdrop = true,
+  describedBy,
 }) => {
+  const titleId = useId();
+  const surfaceRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  // Escape to close, scroll lock, focus trap and focus restore (WAI-ARIA dialog pattern)
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) return undefined;
+
+    const previouslyFocused = document.activeElement;
+    const focusable = () =>
+      Array.from(
+        surfaceRef.current?.querySelectorAll(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        ) || []
+      );
+
+    // Start on the least destructive control: the first focusable element inside the dialog
+    const first = focusable()[0];
+    (first || surfaceRef.current)?.focus();
 
     const handleKeyDown = (e) => {
-      if (closeOnEsc && e.key === 'Escape') onClose();
+      if (closeOnEsc && e.key === 'Escape') {
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = focusable();
+      if (items.length === 0) {
+        e.preventDefault();
+        return;
+      }
+      const firstItem = items[0];
+      const lastItem = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === firstItem) {
+        e.preventDefault();
+        lastItem.focus();
+      } else if (!e.shiftKey && document.activeElement === lastItem) {
+        e.preventDefault();
+        firstItem.focus();
+      } else if (!surfaceRef.current?.contains(document.activeElement)) {
+        e.preventDefault();
+        firstItem.focus();
+      }
     };
 
     document.addEventListener('keydown', handleKeyDown);
@@ -27,8 +67,9 @@ export const Modal = ({
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = 'unset';
+      if (previouslyFocused && typeof previouslyFocused.focus === 'function') previouslyFocused.focus();
     };
-  }, [isOpen, closeOnEsc, onClose]);
+  }, [isOpen, closeOnEsc]);
 
   if (!isOpen) return null;
 
@@ -44,6 +85,8 @@ export const Modal = ({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto animate-fadeIn"
       role="dialog"
       aria-modal="true"
+      aria-labelledby={title ? titleId : undefined}
+      aria-describedby={describedBy}
     >
       {/* Backdrop */}
       <div
@@ -54,8 +97,10 @@ export const Modal = ({
 
       {/* Modal Surface */}
       <div
+        ref={surfaceRef}
+        tabIndex={-1}
         className={twMerge(clsx(
-          'relative w-full rounded-2xl bg-white shadow-elevated border border-slate-200/80',
+          'relative w-full rounded-2xl bg-white shadow-elevated border border-slate-200/80 focus:outline-none',
           'transform transition-all animate-slideUp z-10 flex flex-col max-h-[90vh]',
           sizes[size],
           className
@@ -64,7 +109,7 @@ export const Modal = ({
         {/* Header */}
         {title && (
           <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-            <h3 className="text-lg font-semibold text-slate-900 tracking-tight">{title}</h3>
+            <h3 id={titleId} className="text-lg font-semibold text-slate-900 tracking-tight">{title}</h3>
             <button
               onClick={onClose}
               className="text-slate-400 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded-lg p-1.5 transition-colors"
@@ -104,8 +149,10 @@ export const ConfirmationDialog = ({
   isDangerous = false,
   isLoading = false,
 }) => {
+  const messageId = useId();
   return (
     <Modal
+      describedBy={messageId}
       isOpen={isOpen}
       onClose={onClose}
       title={title}
@@ -140,7 +187,7 @@ export const ConfirmationDialog = ({
         </>
       }
     >
-      <p className="text-sm text-slate-600 leading-relaxed">{message}</p>
+      <p id={messageId} className="text-sm text-slate-600 leading-relaxed">{message}</p>
     </Modal>
   );
 };

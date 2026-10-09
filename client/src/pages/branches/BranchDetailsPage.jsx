@@ -20,7 +20,7 @@ const PREFIX = 'branch';
 const Field = ({ label, children }) => (
   <div>
     <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
-    <dd className="mt-0.5 break-words text-sm text-slate-900">{children || <span className="text-slate-400">Not provided</span>}</dd>
+    <dd className="mt-0.5 break-words text-sm text-slate-900">{children || <span className="text-slate-500">Not provided</span>}</dd>
   </div>
 );
 

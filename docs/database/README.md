@@ -90,3 +90,8 @@ erDiagram
 
 - **Indexing**: Strategic indexes on foreign keys and frequently queried columns (e.g., `institute_id`, `email`).
 - **Query Optimization**: Write efficient joins and leverage Supabase's generated APIs judiciously.
+
+## MongoDB implementation: branches (Module 06)
+
+The `branches` collection (fields, indexes, uniqueness per institute, lifecycle, settings inheritance, migration script) is documented in
+`docs/modules/module-06/DATA_MODEL.md`. Branch membership reuses the existing `memberships` collection (`branchIds[]`).

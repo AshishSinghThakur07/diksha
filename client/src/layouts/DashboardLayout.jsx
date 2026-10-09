@@ -62,7 +62,7 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
             </div>
             <div>
               <span className="font-bold text-slate-900 tracking-tight block text-sm">DIKSHA</span>
-              <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block truncate max-w-[150px]">
+              <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold block truncate max-w-[150px]">
                 {instituteName}
               </span>
             </div>
@@ -80,7 +80,7 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
             <Avatar name={user?.fullName || 'User'} size="sm" />
             <div className="flex-1 min-w-0">
               <p className="text-xs font-semibold text-slate-800 truncate">{user?.fullName || 'User'}</p>
-              <p className="text-[10px] text-slate-400 uppercase tracking-wider truncate">{userRole}</p>
+              <p className="text-[10px] text-slate-500 uppercase tracking-wider truncate">{userRole}</p>
             </div>
           </div>
         </div>
@@ -90,7 +90,7 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Navbar */}
         <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 h-16 flex items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
@@ -103,7 +103,7 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
             </button>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs sm:text-sm font-semibold text-slate-800">
+              <span className="hidden min-[400px]:inline-block truncate min-[400px]:max-w-[8rem] sm:max-w-none text-xs sm:text-sm font-semibold text-slate-800" title={instituteName}>
                 {instituteName}
               </span>
               <span className="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600 px-2 py-0.5 rounded">
@@ -130,8 +130,8 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
                 <button
                   type="button"
                   className="flex items-center gap-2 focus:outline-none p-1 rounded-full hover:ring-2 hover:ring-slate-200 transition-all"
-                  aria-label="User menu"
                 >
+                  <span className="sr-only">User menu</span>
                   <Avatar name={user?.fullName || 'User'} size="sm" status="online" />
                 </button>
               }

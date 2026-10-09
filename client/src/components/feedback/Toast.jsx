@@ -36,10 +36,11 @@ export const ToastProvider = ({ children }) => {
     <ToastContext.Provider value={{ toast, removeToast }}>
       {children}
       {/* Toast Viewport */}
-      <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none p-2 sm:p-0">
+      <div role="region" aria-label="Notifications" className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none p-2 sm:p-0">
         {toasts.map((t) => (
           <div
             key={t.id}
+            role={t.variant === 'error' ? 'alert' : 'status'}
             className={twMerge(clsx(
               'pointer-events-auto flex items-start gap-3 p-4 rounded-xl shadow-lg border text-sm',
               'transform transition-all duration-200 animate-slideUp bg-white',
@@ -55,7 +56,8 @@ export const ToastProvider = ({ children }) => {
             </div>
             <button
               onClick={() => removeToast(t.id)}
-              className="text-slate-400 hover:text-slate-600 p-0.5 rounded"
+              aria-label="Dismiss notification"
+              className="text-slate-400 hover:text-slate-600 p-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

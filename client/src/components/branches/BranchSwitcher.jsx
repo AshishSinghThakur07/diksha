@@ -9,7 +9,7 @@ import { useToast } from '../feedback';
 import { describeError } from '../../services/branchService';
 
 const LABEL_CLASSES =
-  'block w-full max-w-[14rem] sm:max-w-[16rem] truncate rounded-lg border border-slate-300 bg-white py-1.5 pl-2.5 pr-8 text-xs sm:text-sm font-medium text-slate-800 ' +
+  'block w-full max-w-[14rem] sm:max-w-[16rem] truncate min-h-[40px] rounded-lg border border-slate-300 bg-white py-2 pl-2.5 pr-8 text-xs sm:text-sm font-medium text-slate-800 ' +
   'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-60';
 
 export const BranchSwitcher = ({ className = '' }) => {

@@ -49,3 +49,9 @@ The system defines the following primary roles:
 - `SUPER_ADMIN` can assign `INSTITUTE_ADMIN`.
 - `INSTITUTE_ADMIN` can assign `BRANCH_ADMIN` and `TUTOR` within their institute.
 - Roles can only grant permissions equal to or lesser than their own.
+
+## MERN implementation (Module 06)
+
+Roles, the `resource.action` permission catalogue (`branch.*`), the role→permission matrix, status gates and the membership rules are
+implemented in `server/src/authorization/` and documented in `docs/modules/module-06/AUTHORIZATION.md`. `authorize()` in
+`auth.middleware.js` now fails closed (it used to be a pass-through no-op).

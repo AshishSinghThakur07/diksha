@@ -77,3 +77,14 @@ flowchart TD
 
 - Tenant-specific UI customization (logos, colors).
 - Data migration strategies for onboarding/offboarding large institutes.
+
+## MERN implementation (Module 06)
+
+The tenant hierarchy is unchanged (Platform → Institute → Branch → users → future data). On MongoDB, isolation is enforced in
+three independent layers (details: `docs/modules/module-06/ARCHITECTURE.md`):
+
+1. **Request**: `protect` → `resolveAccess` builds an AccessContext (institute + branch scope) from the *authenticated user*; the
+   institute is never taken from the request (only a `SUPER_ADMIN` may name one, via `X-Institute-Id`).
+2. **Service**: every service function authorizes first (`decide()`), looks resources up through the caller's scope, and answers
+   **404** for anything outside it (never confirming existence).
+3. **Model**: the `tenantScope` Mongoose plugin refuses any query/aggregate that does not declare its tenant.

@@ -1,13 +1,33 @@
 # AI_PROJECT_CONTEXT
 
-**Version:** 1.2  
+**Version:** 1.3  
 **Created Date:** 2026-09-10  
-**Last Updated:** 2026-09-17  
+**Last Updated:** 2026-10-09  
 **Applicable Modules:** All Modules  
 **Dependencies:** None  
 
 ## 1. Project Overview
 **DIKSHA (दीक्षा)** is a multi-tenant coaching center SaaS platform tailored for the Indian education market. It provides a comprehensive solution for managing coaching institutes, from administration and academics to student/parent engagement.
+
+## 1a. Current implementation stack — READ FIRST
+On 2026-09-18 the project was rebuilt as **MERN in plain JavaScript** on branch `migration/mern-javascript` (the Next.js +
+Supabase implementation is preserved at the git tag `legacy-nextjs-supabase`). **Sections 2–4 and 8–9 below describe the
+original Next.js/Supabase design**; the *rules* (tenant isolation, server authority, role hierarchy) still apply, the
+*mechanisms* differ:
+
+| Concern | MERN implementation |
+|---|---|
+| Frontend | React 18 + Vite + Tailwind + vite-plugin-pwa (`client/`) |
+| Backend | Express 4 REST API (`server/`), route → controller → service → model |
+| Database | MongoDB + Mongoose; no migrations — idempotent scripts in `server/scripts/` |
+| Row-level security | `tenantScope` Mongoose plugin: a query without a tenant throws (`server/src/utils/schema/tenantScope.js`) |
+| Authorization | `server/src/authorization/` (roles, `resource.action` permissions, AccessContext, `decide()`) |
+| Validation | zod (server), mirrored in `client/src/utils` for UX only |
+| Tests | `node:test` + real in-memory MongoDB, in the root `tests/` folder (`npm test`) |
+
+Role vocabulary: `User.role` stores `super_admin | owner | admin | teacher | student | parent`; authorization translates it to the
+canonical `SUPER_ADMIN | INSTITUTE_ADMIN | BRANCH_ADMIN | TUTOR | STUDENT | PARENT` (`authorization/roles.js`). Legacy `admin`
+maps to `BRANCH_ADMIN` (least privilege) and only gains branch access through a `Membership`.
 
 ## 2. Architecture Summary
 - **Type**: Single Next.js 14+ Application (App Router)
@@ -74,6 +94,14 @@
   - Email verification landing & PKCE exchange (`/auth/verify-email`, `/auth/callback`).
   - Protected account & profile management (`/account/profile`, `updateProfileAction`).
 
+### MERN rebuild progress (branch `migration/mern-javascript`)
+- **Module 04** (MongoDB foundation: connection, base schema, Institute/User/Branch/Membership models, tenant middleware, Institute CRUD API) — note: its Institute routes are not yet role-protected (tracked follow-up).
+- **Module 05** (Design system: tokens, components, layouts, role-based navigation, PWA, showcase page).
+- **Module 06** (Branch Management): branch data model, tenant-scope guard, RBAC foundation, CRUD, lifecycle (active/suspended/archived),
+  branch membership, settings inheritance, branch switching, UI, security test suite. See `docs/modules/module-06/`.
+- Known open items: institute routes lack authorization; self-signup cannot create a user (schema requires institute + role); subscription
+  limits (`maxBranches`) are not enforced.
+
 ## 6. Active Constraints
 - **Infrastructure**: Free-first policy. No paid infrastructure without explicit justification.
 - **Design**: Mobile-first responsive, 3 UX tiers (Admin, Student/Tutor, Parent).
@@ -112,6 +140,7 @@
 - DB Schema & Architecture: `docs/database/`
 - Module 02 Verification: `docs/modules/module-02/verification.md`
 - Module 03 Verification: `docs/modules/module-03/verification.md`
+- Module 06 (Branch Management, MERN): `docs/modules/module-06/` — start with `README.md`, `ARCHITECTURE.md`, `VERIFICATION.md`
 
 ## 11. How to Update This Document
 Update this document whenever fundamental architectural changes, new modules, or structural modifications occur. Increment the version and update the "Last Updated" timestamp.

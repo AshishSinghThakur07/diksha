@@ -22,6 +22,7 @@ const SORTS = [
   { value: 'createdAt', label: 'Oldest first' },
   { value: 'status', label: 'Status' },
 ];
+const STATUSES = ['active', 'suspended', 'archived'];
 const PAGE_SIZE = 10;
 
 const place = (b) => [b.address.city, b.address.state].filter(Boolean).join(', ') || '—';
@@ -44,9 +45,12 @@ export const BranchListPage = () => {
   const [params, setParams] = useSearchParams();
 
   const search = params.get('search') || '';
-  const status = params.get('status') || '';
-  const sort = params.get('sort') || 'name';
-  const page = Math.max(1, parseInt(params.get('page'), 10) || 1);
+  // URL parameters are untrusted input too: anything unexpected falls back to the default instead of erroring
+  const statusParam = params.get('status') || '';
+  const sortParam = params.get('sort') || 'name';
+  const status = STATUSES.includes(statusParam) ? statusParam : '';
+  const sort = SORTS.some((s) => s.value === sortParam) ? sortParam : 'name';
+  const page = Math.min(10000, Math.max(1, parseInt(params.get('page'), 10) || 1));
 
   const [searchText, setSearchText] = useState(search);
   const [state, setState] = useState({ status: 'loading', data: null, error: null });

@@ -45,7 +45,7 @@ export const Avatar = ({
             className="h-full w-full object-cover"
           />
         ) : (
-          <span>{getInitials(name)}</span>
+          <span aria-hidden="true">{getInitials(name)}</span>
         )}
       </div>
 
