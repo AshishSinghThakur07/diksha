@@ -63,8 +63,8 @@ browser:
 
 * create (client validation → server round-trip), edit, suspend/activate with confirmation, add member, override a
   setting, branch switching as a multi-branch tutor, URL-guessing another branch → "not found";
-* **no horizontal overflow** on list / details (all tabs) / create / edit / dashboard at 320, 375, 390, 430, 768, 1024,
-  1280 and 1440 px; table on ≥ md, cards below;
+* **no horizontal overflow** (`scrollWidth ≤ innerWidth`): all six pages at 320 px, plus list @375, edit @390, members @430,
+  list @768, settings @1024, create @1280, list @1440; table on ≥ md, cards below;
 * **axe-core** (WCAG 2.0/2.1/2.2 A + AA + best-practice) on list, details (overview, settings, members) and create:
   0 violations after fixing what it first reported (low-contrast small labels in the shell and in "Not provided" text,
   and the user-menu button's accessible name not containing its visible initials);

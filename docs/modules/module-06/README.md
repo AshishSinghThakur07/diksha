@@ -4,7 +4,7 @@ Adds the Branch domain beneath an Institute: create/list/view/edit branches, lif
 archived), branch membership (branch administrators and tutors), branch settings with inheritance, an
 active-branch switcher, and the UI to manage all of it.
 
-**Status:** see [`VERIFICATION.md`](./VERIFICATION.md) (written in Sprint 10).
+**Status: PASS** — 280/280 tests, 20/20 mutation checks caught, lint + build clean. See [`VERIFICATION.md`](./VERIFICATION.md) for the report, the security review and the issue log (including two out-of-scope findings that are tracked separately).
 
 ## Documents
 
