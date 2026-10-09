@@ -81,6 +81,21 @@ institute cannot be suspended or archived → `409 LAST_ACTIVE_BRANCH`. A concur
 Behaviour by status: see [DATA_MODEL.md](./DATA_MODEL.md#4-lifecycle) and [AUTHORIZATION.md](./AUTHORIZATION.md#4-status-gates).
 Future modules must test `isOperational(branch)` (exported from `server/src/models/Branch.js`) rather than comparing status strings.
 
+### Settings & inheritance
+
+Five localization settings (`language`, `timezone`, `currency`, `dateFormat`, `timeFormat`) are **nullable overrides**
+stored on the branch. Precedence: **branch override → institute setting → platform default** (`config/localization.js`;
+the institute currently provides language/timezone/currency, date and time format come from the platform default).
+Nothing is copied into the branch, so changing the institute default flows to every branch that does not override it.
+
+* `GET /:branchId/settings` — `branch.read` →
+  `{ settings: { overrides, inherited, effective, sources } }` where `sources[key]` is `branch`, `institute` or `platform`.
+* `PATCH /:branchId/settings` — `branch.manage_settings`. Body: any subset of the five keys (strict; at least one).
+  A value sets the override, **`null` clears it** (restores inheritance). Keys that are not sent are untouched.
+  Values: `language` ∈ `en | hi`; `timezone` an IANA zone (`Asia/Kolkata`, not `+05:30`); `currency` ISO-4217 (upper-cased);
+  `dateFormat` ∈ `DD/MM/YYYY | MM/DD/YYYY | YYYY-MM-DD`; `timeFormat` ∈ `12h | 24h`.
+  Subject to the same status gate as profile edits (suspended → institute admins only; archived → nobody).
+
 ### Members
 
 Branch membership reuses the existing `Membership` collection (`userId`, `instituteId`, `role`, `branchIds[]`, `status`).

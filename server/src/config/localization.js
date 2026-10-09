@@ -49,7 +49,37 @@ const isValidCurrency = (value) => {
   return CURRENCIES ? CURRENCIES.has(value) : true;
 };
 
+/**
+ * Settings precedence:  branch override  →  institute setting  →  platform default.
+ * A branch value of null/undefined means "inherit". Pure function (no I/O).
+ *
+ * @returns {{ overrides, inherited, effective, sources }}
+ *   overrides  what the branch itself stores (null = inherits)
+ *   inherited  what the branch would get with no override (institute, else platform)
+ *   effective  what applies right now
+ *   sources    'branch' | 'institute' | 'platform' per key — where each effective value comes from
+ */
+const resolveEffectiveSettings = (instituteSettings, branchSettings) => {
+  const overrides = {};
+  const inherited = {};
+  const effective = {};
+  const sources = {};
+  for (const key of SETTING_KEYS) {
+    const rawOwn = branchSettings ? branchSettings[key] : undefined;
+    const own = rawOwn === undefined || rawOwn === null ? null : rawOwn;
+    const fromInstitute = instituteSettings ? instituteSettings[key] : undefined;
+    const hasInstitute = fromInstitute !== undefined && fromInstitute !== null && fromInstitute !== '';
+
+    overrides[key] = own;
+    inherited[key] = hasInstitute ? fromInstitute : PLATFORM_DEFAULTS[key];
+    effective[key] = own !== null ? own : inherited[key];
+    sources[key] = own !== null ? 'branch' : hasInstitute ? 'institute' : 'platform';
+  }
+  return { overrides, inherited, effective, sources };
+};
+
 module.exports = {
+  resolveEffectiveSettings,
   LANGUAGES,
   DATE_FORMATS,
   TIME_FORMATS,

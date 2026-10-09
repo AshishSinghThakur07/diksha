@@ -38,6 +38,17 @@ const activate = lifecycle('activate', 'Branch activated.');
 const suspend  = lifecycle('suspend', 'Branch suspended.');
 const archive  = lifecycle('archive', 'Branch archived.');
 
+// ─── settings ──────────────────────────────────────────────────────────────────
+const getSettings = handle(async (req, res) => {
+  const settings = await branchService.getBranchSettings(req.access, req.params.branchId);
+  res.status(200).json({ success: true, data: { settings } });
+});
+
+const updateSettings = handle(async (req, res) => {
+  const settings = await branchService.updateBranchSettings(req.access, req.params.branchId, req.body);
+  res.status(200).json({ success: true, message: 'Settings updated.', data: { settings } });
+});
+
 // ─── members ───────────────────────────────────────────────────────────────────
 const listMembers = handle(async (req, res) => {
   const data = await memberService.getBranchMembers(req.access, req.params.branchId);
@@ -65,5 +76,6 @@ const removeMember = handle(async (req, res) => {
 
 module.exports = {
   list, get, create, update, activate, suspend, archive,
+  getSettings, updateSettings,
   listMembers, listCandidates, addMember, removeMember,
 };

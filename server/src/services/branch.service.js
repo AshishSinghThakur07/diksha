@@ -12,6 +12,8 @@
 //   5. write                                       (409 on duplicates)
 
 const Branch = require('../models/Branch');
+const Institute = require('../models/Institute');
+const { resolveEffectiveSettings } = require('../config/localization');
 const AppError = require('../utils/AppError');
 const { PERMISSIONS } = require('../authorization/permissions');
 const { branchScopeFilter } = require('../authorization/accessContext');
@@ -23,6 +25,7 @@ const {
   parse,
   slugify,
   emptyBodySchema,
+  updateSettingsSchema,
   createBranchSchema,
   updateBranchSchema,
   listQuerySchema,
@@ -219,7 +222,50 @@ const changeBranchStatus = async (access, action, id, body) => {
   return toBranchDTO(updated, access);
 };
 
+// ─── settings ─────────────────────────────────────────────────────────────────
+const buildSettingsView = async (access, branch) => {
+  const institute = await Institute.findById(access.instituteId).select('settings').lean();
+  return resolveEffectiveSettings(institute && institute.settings, branch.settings);
+};
+
+const getBranchSettings = async (access, id) => {
+  assertAllowed(access, PERMISSIONS.BRANCH_READ);
+  const branch = await loadScopedBranch(access, id);
+  assertAllowed(access, PERMISSIONS.BRANCH_READ, branch);
+  return buildSettingsView(access, branch);
+};
+
+/**
+ * Set / clear localization overrides. A value sets the override; null restores inheritance.
+ * Keys not present in the request are left alone.
+ */
+const updateBranchSettings = async (access, id, body) => {
+  assertAllowed(access, PERMISSIONS.BRANCH_MANAGE_SETTINGS);
+  const branch = await loadScopedBranch(access, id);
+  assertAllowed(access, PERMISSIONS.BRANCH_MANAGE_SETTINGS, branch);
+  const input = parse(updateSettingsSchema, body);
+
+  const $set = { updatedBy: access.userId };
+  for (const [key, value] of Object.entries(input)) {
+    if (value !== undefined) $set[`settings.${key}`] = value;
+  }
+
+  const updated = await Branch.findOneAndUpdate(
+    { _id: branch._id, status: branch.status },
+    { $set },
+    { new: true, runValidators: true }
+  )
+    .byTenant(access.instituteId)
+    .lean();
+  if (!updated) {
+    throw AppError.conflict('This branch was changed by someone else. Reload and try again.', { code: 'STALE_BRANCH' });
+  }
+  return buildSettingsView(access, updated);
+};
+
 module.exports = {
+  getBranchSettings,
+  updateBranchSettings,
   listBranches,
   getBranch,
   createBranch,
