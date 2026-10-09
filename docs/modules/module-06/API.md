@@ -81,6 +81,23 @@ institute cannot be suspended or archived → `409 LAST_ACTIVE_BRANCH`. A concur
 Behaviour by status: see [DATA_MODEL.md](./DATA_MODEL.md#4-lifecycle) and [AUTHORIZATION.md](./AUTHORIZATION.md#4-status-gates).
 Future modules must test `isOperational(branch)` (exported from `server/src/models/Branch.js`) rather than comparing status strings.
 
+### Context & current branch (branch switching)
+
+* `GET /api/branches/context` — `branch.read` →
+  `{ role, permissions, institute: { id, name, slug }, branches: [Branch], activeBranchId }`.
+  `branches` are exactly the branches this caller may see. `permissions` is the role-level list (UI hints; each
+  branch also carries its own `permissions`).
+* `POST /api/branches/active` — body `{ branchId }` (strict). Validates server-side and stores the choice in an
+  **httpOnly, SameSite=Lax** cookie (`diksha_branch`); `{ branchId: null }` clears it.
+  `404` for a branch outside the caller's scope (nothing is stored), `403 BRANCH_NOT_OPERATIONAL` when a
+  non-admin picks a suspended/archived branch.
+
+The cookie is a **hint, never a credential**: on every read the server re-validates it against the caller's current
+grants and silently falls back to a default if it is forged, stale, revoked, or no longer operational. No other
+endpoint reads it. Defaults: institute-wide roles → "all branches" (`null`); branch-scoped roles → their first
+operational branch (head office first). Server code that needs the current branch must call
+`resolveActiveBranch(access, hint)` (`services/branchContext.service.js`), never read the cookie itself.
+
 ### Settings & inheritance
 
 Five localization settings (`language`, `timezone`, `currency`, `dateFormat`, `timeFormat`) are **nullable overrides**

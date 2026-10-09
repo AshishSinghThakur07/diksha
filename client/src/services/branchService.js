@@ -51,3 +51,58 @@ export const describeError = (error) => {
   if (status === 409) return { kind: 'conflict', message, fieldErrors, code };
   return { kind: 'server', message: 'Something went wrong on our side. Please try again.', fieldErrors, code };
 };
+
+// ─── Lifecycle ────────────────────────────────────────────────────────────────
+/** @param {'activate'|'suspend'|'archive'} action */
+export const changeBranchStatus = async (branchId, action) => {
+  const response = await api.post(`/branches/${encodeURIComponent(branchId)}/${action}`, {});
+  return response.data.data.branch;
+};
+
+// ─── Settings ─────────────────────────────────────────────────────────────────
+/** @returns {Promise<{ overrides, inherited, effective, sources }>} */
+export const getBranchSettings = async (branchId) => {
+  const response = await api.get(`/branches/${encodeURIComponent(branchId)}/settings`);
+  return response.data.data.settings;
+};
+
+/** A value sets an override, null restores inheritance, omitted keys are untouched. */
+export const updateBranchSettings = async (branchId, payload) => {
+  const response = await api.patch(`/branches/${encodeURIComponent(branchId)}/settings`, payload);
+  return response.data.data.settings;
+};
+
+// ─── Members ──────────────────────────────────────────────────────────────────
+export const getBranchMembers = async (branchId) => {
+  const response = await api.get(`/branches/${encodeURIComponent(branchId)}/members`);
+  return response.data.data.members;
+};
+
+export const getMemberCandidates = async (branchId, search = '') => {
+  const response = await api.get(`/branches/${encodeURIComponent(branchId)}/member-candidates`, {
+    params: search ? { search } : {},
+  });
+  return response.data.data.candidates;
+};
+
+/** Only WHO is sent; the server derives the membership role and the institute. */
+export const addBranchMember = async (branchId, userId) => {
+  const response = await api.post(`/branches/${encodeURIComponent(branchId)}/members`, { userId });
+  return response.data.data.member;
+};
+
+export const removeBranchMember = async (branchId, userId) => {
+  await api.delete(`/branches/${encodeURIComponent(branchId)}/members/${encodeURIComponent(userId)}`);
+};
+
+// ─── Context / current branch ─────────────────────────────────────────────────
+export const getBranchContext = async () => {
+  const response = await api.get('/branches/context');
+  return response.data.data;
+};
+
+/** branchId null clears the selection. The server validates it; the result is what it accepted. */
+export const setActiveBranch = async (branchId) => {
+  const response = await api.post('/branches/active', { branchId });
+  return response.data.data.activeBranchId;
+};

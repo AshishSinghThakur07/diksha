@@ -4,9 +4,27 @@
 
 const branchService = require('../services/branch.service');
 const memberService = require('../services/branchMember.service');
+const contextService = require('../services/branchContext.service');
+const { readActiveBranchHint, setActiveBranchCookie, clearActiveBranchCookie } = require('../utils/activeBranchCookie');
 
 // Express 4 does not forward async rejections — wrap every handler.
 const handle = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
+
+// ─── context / current branch ───────────────────────────────────────────────────
+const context = handle(async (req, res) => {
+  const data = await contextService.getBranchContext(req.access, {
+    institute: req.institute,
+    hint: readActiveBranchHint(req), // untrusted; validated inside the service
+  });
+  res.status(200).json({ success: true, data });
+});
+
+const selectActive = handle(async (req, res) => {
+  const branchId = await contextService.selectActiveBranch(req.access, req.body);
+  if (branchId) setActiveBranchCookie(res, branchId);
+  else clearActiveBranchCookie(res);
+  res.status(200).json({ success: true, data: { activeBranchId: branchId } });
+});
 
 const list = handle(async (req, res) => {
   const data = await branchService.listBranches(req.access, req.query);
@@ -75,6 +93,7 @@ const removeMember = handle(async (req, res) => {
 });
 
 module.exports = {
+  context, selectActive,
   list, get, create, update, activate, suspend, archive,
   getSettings, updateSettings,
   listMembers, listCandidates, addMember, removeMember,

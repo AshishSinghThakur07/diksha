@@ -125,6 +125,10 @@ const listQuerySchema = z.object({
 
 const objectIdSchema = z.string().refine((v) => OBJECT_ID_REGEX.test(v), 'Invalid id.');
 
+// ─── Active branch (Sprint 08) ─────────────────────────────────────────────────
+// null = clear the selection. Anything else must be an id; whether it is allowed is decided server-side.
+const activeBranchSchema = z.strictObject({ branchId: objectIdSchema.nullable() });
+
 // ─── Members (Sprint 06) ───────────────────────────────────────────────────────
 // The client names WHO; the server derives the role and the institute. Nothing else is accepted.
 const memberAssignmentSchema = z.strictObject({ userId: objectIdSchema });
@@ -183,4 +187,5 @@ module.exports = {
   objectIdSchema,
   memberAssignmentSchema,
   candidateQuerySchema,
+  activeBranchSchema,
 };

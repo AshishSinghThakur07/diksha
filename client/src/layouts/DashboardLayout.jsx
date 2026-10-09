@@ -6,9 +6,13 @@ import { Avatar } from '../components/data-display/Avatar';
 import { Dropdown } from '../components/feedback/Overlays';
 import { Drawer } from '../components/feedback/Drawer';
 import { SidebarNav } from '../components/layout/SidebarNav';
+import { BranchSwitcher } from '../components/branches/BranchSwitcher';
+import { useBranches } from '../context/BranchContext';
 
-export const DashboardLayout = ({ children, role = 'owner', instituteName = 'Demo Coaching Institute' }) => {
+export const DashboardLayout = ({ children, role = 'owner', instituteName: instituteNameProp }) => {
   const { user, logout } = useAuth();
+  const { institute } = useBranches();
+  const instituteName = instituteNameProp || (institute && institute.name) || 'DIKSHA';
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -109,6 +113,7 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName = 'Dem
           </div>
 
           <div className="flex items-center gap-3">
+            <BranchSwitcher />
             <Link
               to="/design-system"
               className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 px-2.5 py-1.5 rounded-lg border border-primary-100 transition-colors"

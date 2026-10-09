@@ -16,12 +16,15 @@ const start = () =>
       /**
        * @param {string} method
        * @param {string} path           e.g. '/api/branches'
-       * @param {{ as?: object|null, body?: any, headers?: object, rawBody?: string }} [options]
+       * @param {{ as?: object|null, body?: any, headers?: object, rawBody?: string, cookies?: object }} [options]
        *        as: a User document (signed in as them); null/undefined = anonymous
        */
-      const request = async (method, path, { as, body, headers = {}, rawBody } = {}) => {
+      const request = async (method, path, { as, body, headers = {}, rawBody, cookies = {} } = {}) => {
         const h = { ...headers };
-        if (as) h.Cookie = `token=${generateToken(String(as._id))}`;
+        const jar = { ...cookies };
+        if (as) jar.token = generateToken(String(as._id));
+        const cookieHeader = Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ');
+        if (cookieHeader) h.Cookie = h.Cookie ? `${h.Cookie}; ${cookieHeader}` : cookieHeader;
         let payload;
         if (rawBody !== undefined) {
           payload = rawBody;

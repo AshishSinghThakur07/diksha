@@ -4,6 +4,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { BranchProvider } from './context/BranchContext';
 import { ToastProvider } from './components/feedback/Toast';
 import { OfflineBanner } from './components/feedback/OfflineBanner';
 import { PwaInstallPrompt } from './components/feedback/PwaInstallPrompt';
@@ -17,6 +18,10 @@ import ResetPasswordPage from './pages/ResetPasswordPage';
 import ProfilePage from './pages/ProfilePage';
 import DashboardPage from './pages/DashboardPage';
 import DesignSystemShowcasePage from './pages/DesignSystemShowcasePage';
+import BranchListPage from './pages/branches/BranchListPage';
+import BranchCreatePage from './pages/branches/BranchCreatePage';
+import BranchDetailsPage from './pages/branches/BranchDetailsPage';
+import BranchEditPage from './pages/branches/BranchEditPage';
 
 /**
  * ProtectedRoute — redirects to login if not authenticated
@@ -111,6 +116,12 @@ const AppRoutes = () => (
         }
       />
 
+      {/* Branch management (the server authorizes every request; these routes only require a session) */}
+      <Route path="/dashboard/branches" element={<ProtectedRoute><BranchListPage /></ProtectedRoute>} />
+      <Route path="/dashboard/branches/new" element={<ProtectedRoute><BranchCreatePage /></ProtectedRoute>} />
+      <Route path="/dashboard/branches/:branchId" element={<ProtectedRoute><BranchDetailsPage /></ProtectedRoute>} />
+      <Route path="/dashboard/branches/:branchId/edit" element={<ProtectedRoute><BranchEditPage /></ProtectedRoute>} />
+
       {/* Catch-all — 404 redirect to home */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
@@ -121,9 +132,11 @@ const AppRoutes = () => (
 const App = () => (
   <BrowserRouter>
     <AuthProvider>
-      <ToastProvider>
-        <AppRoutes />
-      </ToastProvider>
+      <BranchProvider>
+        <ToastProvider>
+          <AppRoutes />
+        </ToastProvider>
+      </BranchProvider>
     </AuthProvider>
   </BrowserRouter>
 );

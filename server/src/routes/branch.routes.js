@@ -15,6 +15,10 @@ const router = express.Router();
 
 router.use(protect, resolveAccess);
 
+// Static paths first so they are never captured by /:branchId
+router.get('/context', requirePermission(PERMISSIONS.BRANCH_READ), controller.context);
+router.post('/active', requirePermission(PERMISSIONS.BRANCH_READ), controller.selectActive);
+
 router.get('/',  requirePermission(PERMISSIONS.BRANCH_READ),   controller.list);
 router.post('/', requirePermission(PERMISSIONS.BRANCH_CREATE), controller.create);
 

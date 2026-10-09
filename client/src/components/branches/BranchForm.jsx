@@ -74,6 +74,13 @@ export const BranchForm = ({ mode = 'create', branch, onSaved, onCancel }) => {
   const clientResult = useMemo(() => validateBranchValues(values), [values]);
   const dirty = isEdit ? isDirty(initial, values) : FIELD_ORDER.some((k) => (values[k] || '') !== (EMPTY_BRANCH_FORM[k] || ''));
 
+  // Once every highlighted problem has been fixed, the "please fix" summary has done its job.
+  useEffect(() => {
+    if (banner && banner.kind === 'validation' && clientResult.isValid && Object.keys(serverFieldErrors).length === 0) {
+      setBanner(null);
+    }
+  }, [banner, clientResult.isValid, serverFieldErrors]);
+
   // Warn before leaving the page with unsaved changes.
   useEffect(() => {
     if (!dirty || status === 'saving') return undefined;
@@ -202,7 +209,7 @@ export const BranchForm = ({ mode = 'create', branch, onSaved, onCancel }) => {
                 required
                 autoComplete="off"
                 maxLength={10}
-                placeholder="e.g. LKO01"
+                placeholder="LKO01"
                 helperText="Short unique code, e.g. on receipts. Letters and digits."
                 className="uppercase"
                 {...bind('code')}

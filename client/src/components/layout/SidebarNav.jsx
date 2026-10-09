@@ -20,12 +20,16 @@ export const SidebarNav = ({ role = 'owner', onItemClick, className = '' }) => {
   return (
     <nav className={`space-y-1 ${className}`}>
       {items.map((item) => {
-        const isActive = location.pathname === item.path;
+        // Exact match for the dashboard root; prefix match elsewhere so /dashboard/branches/123 keeps "Branches" active
+        const isActive =
+          location.pathname === item.path ||
+          (item.path !== '/dashboard' && location.pathname.startsWith(`${item.path}/`));
         return (
           <Link
             key={item.path}
             to={item.path}
             onClick={onItemClick}
+            aria-current={isActive ? 'page' : undefined}
             className={`flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors select-none ${
               isActive
                 ? 'bg-primary-50 text-primary-700 font-semibold'

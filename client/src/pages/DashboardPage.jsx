@@ -1,59 +1,59 @@
-﻿// client/src/pages/DashboardPage.jsx
-// Placeholder dashboard for authenticated users
+// client/src/pages/DashboardPage.jsx
+// Dashboard home inside the application shell (sidebar, branch switcher, user menu).
+// Business metrics arrive with their modules; until then the slots say "Coming soon" - no fake numbers.
 
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { DashboardLayout } from '../layouts';
 import { useAuth } from '../context/AuthContext';
-import Button from '../components/common/Button';
-import Card from '../components/common/Card';
+import { useBranches } from '../context/BranchContext';
+import { Card, PageTitle } from '../components/ui';
+import { StatusBadge, Skeleton } from '../components/data-display';
+import { BranchDashboardFoundation } from '../components/branches';
 
 const DashboardPage = () => {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const { activeBranch, branches, status, can } = useBranches();
+  const firstName = user?.fullName?.split(' ')[0];
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-primary-700">DIKSHA</h1>
-        <div className="flex items-center gap-3">
-          <Link to="/account/profile" className="text-sm text-gray-600 hover:text-primary-600">
-            {user?.fullName}
-          </Link>
-          <Button variant="secondary" size="sm" onClick={logout}>
-            Sign out
-          </Button>
-        </div>
-      </header>
+    <DashboardLayout>
+      <div className="mx-auto max-w-5xl space-y-6">
+        <PageTitle subtitle="Here is your institute at a glance.">
+          Welcome back{firstName ? `, ${firstName}` : ''}
+        </PageTitle>
 
-      <main className="max-w-4xl mx-auto px-4 py-10">
-        <h2 className="text-2xl font-bold text-gray-900">
-          Welcome back, {user?.fullName?.split(' ')[0]}! 👋
-        </h2>
-        <p className="text-gray-500 mt-1 text-sm">
-          DIKSHA Dashboard — More features coming soon.
-        </p>
+        <Card>
+          <Card.Body>
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Current branch</h2>
+            {status === 'loading' ? (
+              <Skeleton className="mt-3 h-6 w-48" />
+            ) : activeBranch ? (
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <p className="text-lg font-semibold text-slate-900">{activeBranch.name}</p>
+                <StatusBadge status={activeBranch.status} />
+                <Link to={`/dashboard/branches/${activeBranch.id}`} className="text-sm font-medium text-primary-700 hover:underline">
+                  View branch
+                </Link>
+              </div>
+            ) : (
+              <p className="mt-2 text-sm text-slate-600">
+                {branches.length > 0
+                  ? 'Showing all branches. Pick one from the switcher in the header to focus on it.'
+                  : can('branch.create')
+                    ? 'You have no branches yet.'
+                    : 'You have not been added to a branch yet. Ask your institute administrator.'}
+                {can('branch.create') && branches.length === 0 && (
+                  <> <Link to="/dashboard/branches/new" className="font-medium text-primary-700 hover:underline">Create a branch</Link>.</>
+                )}
+              </p>
+            )}
+          </Card.Body>
+        </Card>
 
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[
-            { title: 'Students', count: '—', icon: '🎓' },
-            { title: 'Batches', count: '—', icon: '📚' },
-            { title: 'Attendance', count: '—', icon: '✅' },
-            { title: 'Fees', count: '—', icon: '💰' },
-            { title: 'Tests', count: '—', icon: '📝' },
-            { title: 'Announcements', count: '—', icon: '📢' },
-          ].map((item) => (
-            <Card key={item.title}>
-              <Card.Body className="flex items-center gap-4">
-                <span className="text-3xl">{item.icon}</span>
-                <div>
-                  <p className="text-sm text-gray-500">{item.title}</p>
-                  <p className="text-xl font-bold text-gray-900">{item.count}</p>
-                </div>
-              </Card.Body>
-            </Card>
-          ))}
-        </div>
-      </main>
-    </div>
+        {activeBranch && <BranchDashboardFoundation branch={activeBranch} />}
+      </div>
+    </DashboardLayout>
   );
 };
 
