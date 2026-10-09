@@ -11,6 +11,7 @@ const mongoose = require('mongoose');
 const Institute = require('../src/models/Institute');
 const User = require('../src/models/User');
 const Branch = require('../src/models/Branch');
+const Membership = require('../src/models/Membership');
 
 const SEED_INSTITUTES = [
   {
@@ -94,7 +95,12 @@ const seed = async () => {
 
   // ── Clear existing seed data ───────────────────────────────────────────────
   console.log('\nClearing existing seed data...');
-  await Institute.deleteMany({ slug: { $in: SEED_INSTITUTES.map((i) => i.slug) } });
+  const stale = await Institute.find({ slug: { $in: SEED_INSTITUTES.map((i) => i.slug) } }).select('_id');
+  const staleIds = stale.map((i) => i._id);
+  // Branch and Membership are tenant-scoped models: platform tooling opts out explicitly.
+  await Branch.deleteMany({ instituteId: { $in: staleIds } }).unscoped();
+  await Membership.deleteMany({ instituteId: { $in: staleIds } }).unscoped();
+  await Institute.deleteMany({ _id: { $in: staleIds } });
   const deletedUsers = await User.deleteMany({
     email: { $regex: /\.example\.com$/ },
   });
@@ -111,16 +117,33 @@ const seed = async () => {
 
   // ── Create branches ────────────────────────────────────────────────────────
   console.log('\nCreating branches...');
-  for (const inst of institutes) {
-    const branch = await Branch.create({
-      instituteId: inst._id,
-      name: `${inst.name} — Main Branch`,
-      slug: 'main',
-      code: 'MAIN',
-      isHeadOffice: true,
-      status: 'active',
-    });
-    console.log(`  [BRANCH] ${branch.name} → ${branch._id}`);
+  const branchesByInstitute = new Map();
+  for (const [index, inst] of institutes.entries()) {
+    const branches = [];
+    branches.push(
+      await Branch.create({
+        instituteId: inst._id,
+        name: `${inst.name} — Main Branch`,
+        slug: 'main',
+        code: 'MAIN',
+        isHeadOffice: true,
+        address: { ...SEED_INSTITUTES[index].address, country: 'India' },
+      })
+    );
+    if (index === 0) {
+      // A second branch for the first institute so the branch switcher has something to switch
+      branches.push(
+        await Branch.create({
+          instituteId: inst._id,
+          name: `${inst.name} — North Campus`,
+          slug: 'north',
+          code: 'NORTH',
+          address: { city: 'Delhi', state: 'Delhi', pincode: '110007', country: 'India' },
+        })
+      );
+    }
+    branchesByInstitute.set(String(inst._id), branches);
+    for (const b of branches) console.log(`  [BRANCH] ${b.code.padEnd(5)} ${b.name} → ${b._id}`);
   }
 
   // ── Create users per institute ─────────────────────────────────────────────
@@ -129,9 +152,20 @@ const seed = async () => {
     const inst  = institutes[i];
     const prefix = i === 0 ? 'InstA' : 'InstB';
     const users = buildUsers(inst._id, prefix);
+    const [main, north] = branchesByInstitute.get(String(inst._id));
+    const MEMBERSHIP_ROLE = { admin: 'BRANCH_ADMIN', teacher: 'TUTOR', student: 'STUDENT', parent: 'PARENT' };
     for (const userData of users) {
       const user = await User.create(userData);
       console.log(`  [USER] ${user.role.padEnd(8)} ${user.fullName} → ${user._id}`);
+
+      // owner = INSTITUTE_ADMIN: institute-wide, needs no membership. Everyone else is scoped to branches.
+      const role = MEMBERSHIP_ROLE[user.role];
+      if (role) {
+        // The teacher works at both campuses (shows the branch switcher); the branch admin only at Main
+        // (so the owner can demonstrate assigning them to North).
+        const branchIds = user.role === 'teacher' && north ? [main._id, north._id] : [main._id];
+        await Membership.create({ userId: user._id, instituteId: inst._id, role, branchIds, status: 'active', joinedAt: new Date() });
+      }
     }
   }
 
@@ -158,7 +192,12 @@ const seed = async () => {
   await mongoose.connection.close();
 };
 
-seed().catch((err) => {
-  console.error('Seed failed:', err.message);
-  process.exit(1);
-});
+module.exports = { seed };
+
+// Run directly (node server/seeds/seed.js); required as a module by scripts/dev-demo.js
+if (require.main === module) {
+  seed().catch((err) => {
+    console.error('Seed failed:', err.message);
+    process.exit(1);
+  });
+}

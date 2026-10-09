@@ -2,6 +2,7 @@
 // Institute membership — links User to Institute with a Role
 
 const mongoose = require('mongoose');
+const tenantScope = require('../utils/schema/tenantScope');
 
 const ROLES = ['SUPER_ADMIN', 'INSTITUTE_ADMIN', 'BRANCH_ADMIN', 'TUTOR', 'STUDENT', 'PARENT'];
 
@@ -49,6 +50,9 @@ const membershipSchema = new mongoose.Schema(
 membershipSchema.index({ userId: 1, instituteId: 1, role: 1 }, { unique: true });
 membershipSchema.index({ userId: 1, instituteId: 1 });
 membershipSchema.index({ instituteId: 1, role: 1 });
+
+// Tenant-owned: every query must declare its institute (see utils/schema/tenantScope.js)
+membershipSchema.plugin(tenantScope);
 
 const Membership = mongoose.model('Membership', membershipSchema);
 

@@ -81,6 +81,24 @@ institute cannot be suspended or archived → `409 LAST_ACTIVE_BRANCH`. A concur
 Behaviour by status: see [DATA_MODEL.md](./DATA_MODEL.md#4-lifecycle) and [AUTHORIZATION.md](./AUTHORIZATION.md#4-status-gates).
 Future modules must test `isOperational(branch)` (exported from `server/src/models/Branch.js`) rather than comparing status strings.
 
+### Members
+
+Branch membership reuses the existing `Membership` collection (`userId`, `instituteId`, `role`, `branchIds[]`, `status`).
+It flows through institute membership: only users who already belong to the caller's institute can be attached.
+**The membership role is derived from the user's own role on the server** — the client names only *who*.
+Assignable roles: `BRANCH_ADMIN` and `TUTOR`. Institute admins already see every branch; students and parents are
+attached by their own modules later.
+
+| Endpoint | Permission | Notes |
+| --- | --- | --- |
+| `GET /:branchId/members` | `branch.read_members` | Institute admins and the branch's own admins. → `{ members: [{ userId, fullName, email, role, since }] }`. Only `active` memberships whose role matches the user's role are listed. |
+| `GET /:branchId/member-candidates?search=` | `branch.manage_members` | Active, not-yet-attached `admin`/`teacher` users of the same institute (max 20). Same shape as members. |
+| `POST /:branchId/members` | `branch.manage_members` | Body `{ userId }` only (`role`, `instituteId`, `branchIds`, … → `400`). `201` when added, `200` if already a member. |
+| `DELETE /:branchId/members/:userId` | `branch.manage_members` | Removes only this branch's grant; the user's institute membership stays. `404` if not a member. |
+
+Errors: `404 User not found.` (other institute / unknown), `409 ROLE_NOT_ASSIGNABLE`, `409 USER_INACTIVE`,
+`409 MEMBERSHIP_INACTIVE`, `403 BRANCH_ARCHIVED` (archived branches take no membership changes).
+
 ## Errors
 
 | Status | When | Body |

@@ -26,4 +26,10 @@ router.post('/:branchId/activate', requirePermission(PERMISSIONS.BRANCH_ACTIVATE
 router.post('/:branchId/suspend',  requirePermission(PERMISSIONS.BRANCH_SUSPEND),  controller.suspend);
 router.post('/:branchId/archive',  requirePermission(PERMISSIONS.BRANCH_ARCHIVE),  controller.archive);
 
+// Membership — reading: institute admins + the branch's own admins; changing: institute / platform admins only
+router.get('/:branchId/members',           requirePermission(PERMISSIONS.BRANCH_READ_MEMBERS),   controller.listMembers);
+router.get('/:branchId/member-candidates', requirePermission(PERMISSIONS.BRANCH_MANAGE_MEMBERS), controller.listCandidates);
+router.post('/:branchId/members',          requirePermission(PERMISSIONS.BRANCH_MANAGE_MEMBERS), controller.addMember);
+router.delete('/:branchId/members/:userId', requirePermission(PERMISSIONS.BRANCH_MANAGE_MEMBERS), controller.removeMember);
+
 module.exports = router;

@@ -66,11 +66,9 @@ const buildAccessContext = ({ user, instituteId, memberships = [] }) => {
 
 /** Loads memberships and builds the context. */
 const loadAccessContext = async (user, instituteId) => {
-  const memberships = await Membership.find({
-    userId: user._id,
-    instituteId,
-    status: 'active',
-  }).lean();
+  const memberships = await Membership.find({ userId: user._id, status: 'active' })
+    .byTenant(instituteId)
+    .lean();
   return buildAccessContext({ user, instituteId, memberships });
 };
 

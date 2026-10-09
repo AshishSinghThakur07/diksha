@@ -11,7 +11,8 @@
     "seed": "node seeds/seed.js",
     "test": "node scripts/run-tests.js",
     "lint:all": "eslint src scripts ../tests",
-    "migrate": "node scripts/migrate-branches.js"
+    "migrate": "node scripts/migrate-branches.js",
+    "dev:demo": "node scripts/dev-demo.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

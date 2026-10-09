@@ -125,6 +125,11 @@ const listQuerySchema = z.object({
 
 const objectIdSchema = z.string().refine((v) => OBJECT_ID_REGEX.test(v), 'Invalid id.');
 
+// ─── Members (Sprint 06) ───────────────────────────────────────────────────────
+// The client names WHO; the server derives the role and the institute. Nothing else is accepted.
+const memberAssignmentSchema = z.strictObject({ userId: objectIdSchema });
+const candidateQuerySchema = z.object({ search: z.string().trim().max(100, 'Search text is too long.').optional() });
+
 // ─── Settings (Sprint 07) ─────────────────────────────────────────────────────
 // Every setting is a nullable override: null = inherit from the institute / platform default.
 const nullable = (schema) => schema.nullable();
@@ -176,4 +181,6 @@ module.exports = {
   updateSettingsSchema,
   listQuerySchema,
   objectIdSchema,
+  memberAssignmentSchema,
+  candidateQuerySchema,
 };

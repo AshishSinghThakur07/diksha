@@ -3,6 +3,7 @@
 // No authorization or business rules live here.
 
 const branchService = require('../services/branch.service');
+const memberService = require('../services/branchMember.service');
 
 // Express 4 does not forward async rejections — wrap every handler.
 const handle = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
@@ -37,4 +38,32 @@ const activate = lifecycle('activate', 'Branch activated.');
 const suspend  = lifecycle('suspend', 'Branch suspended.');
 const archive  = lifecycle('archive', 'Branch archived.');
 
-module.exports = { list, get, create, update, activate, suspend, archive };
+// ─── members ───────────────────────────────────────────────────────────────────
+const listMembers = handle(async (req, res) => {
+  const data = await memberService.getBranchMembers(req.access, req.params.branchId);
+  res.status(200).json({ success: true, data });
+});
+
+const listCandidates = handle(async (req, res) => {
+  const data = await memberService.listMemberCandidates(req.access, req.params.branchId, req.query);
+  res.status(200).json({ success: true, data });
+});
+
+const addMember = handle(async (req, res) => {
+  const { member, created } = await memberService.assignBranchMember(req.access, req.params.branchId, req.body);
+  res.status(created ? 201 : 200).json({
+    success: true,
+    message: created ? 'Member added to branch.' : 'Already a member of this branch.',
+    data: { member },
+  });
+});
+
+const removeMember = handle(async (req, res) => {
+  await memberService.removeBranchMember(req.access, req.params.branchId, req.params.userId);
+  res.status(200).json({ success: true, message: 'Member removed from branch.' });
+});
+
+module.exports = {
+  list, get, create, update, activate, suspend, archive,
+  listMembers, listCandidates, addMember, removeMember,
+};
