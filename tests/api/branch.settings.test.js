@@ -23,7 +23,7 @@ after(async () => {
 });
 beforeEach(async () => {
   await db.clear();
-  w = await build();
+  w = await build({ subscriptions: true });
 });
 
 const settingsOf = (branch, as, extra) => http.get(`/api/branches/${branch._id}/settings`, { as, ...extra });

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const db = require('../helpers/db');
 const api = require('../helpers/api');
 const { build } = require('../helpers/world');
-const { Subscription, Plan, createPlan } = require('../helpers/factories');
+const { Subscription, Plan, createPlan, ROOMY_ENTITLEMENTS } = require('../helpers/factories');
 const { src } = require('../helpers/server');
 
 const SubscriptionEvent = src('models/SubscriptionEvent');
@@ -37,9 +37,9 @@ after(async () => {
 const resetWorld = async () => {
   await db.clear();
   w = await build();
-  paid = await createPlan({ code: 'PAID', priceMinor: 99900, trialDays: 14 }, { 'branches.max': 5 });
-  free = await createPlan({ code: 'FREE', priceMinor: 0 }, { 'branches.max': 1 });
-  pro = await createPlan({ code: 'PRO', priceMinor: 299900 }, { 'branches.max': 20, 'ai_assistant.enabled': true });
+  paid = await createPlan({ code: 'PAID', priceMinor: 99900, trialDays: 14 }, { ...ROOMY_ENTITLEMENTS, 'branches.max': 5 });
+  free = await createPlan({ code: 'FREE', priceMinor: 0 }, { ...ROOMY_ENTITLEMENTS, 'branches.max': 3 });
+  pro = await createPlan({ code: 'PRO', priceMinor: 299900 }, { ...ROOMY_ENTITLEMENTS, 'branches.max': 20, 'ai_assistant.enabled': true });
   setNow(0);
 };
 beforeEach(resetWorld);

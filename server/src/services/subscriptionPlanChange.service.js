@@ -15,6 +15,7 @@ const { decide } = require('../authorization/accessContext');
 const { SUBSCRIPTION_STATUS: S } = require('../subscription/constants');
 const { DAY_MS } = require('../subscription/time');
 const { recordEvent } = require('../subscription/events');
+const { assertUsageFitsPlan } = require('../subscription/usage');
 const { parse, planChangeBodySchema, planChangeRequestBodySchema } = require('../validators/subscription.validator');
 const base = require('./subscription.service');
 
@@ -35,9 +36,7 @@ const validatePlanChange = async (access, sub, targetPlan, { force = false } = {
   if (!CHANGEABLE.includes(sub.status)) {
     throw AppError.conflict(`A ${sub.status.replace('_', ' ')} subscription cannot change plan.`, { code: 'INVALID_STATE' });
   }
-  // Sprint 07 adds the usage check here.
-  void access;
-  void force;
+  await assertUsageFitsPlan(access.instituteId, targetPlan, { force });
 };
 
 /** Institute admin: ask for a plan. Allowed even without a current subscription (e.g. after an expiry). */

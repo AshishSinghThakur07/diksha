@@ -26,7 +26,7 @@ after(async () => {
 });
 beforeEach(async () => {
   await db.clear();
-  w = await build();
+  w = await build({ subscriptions: true });
 });
 
 const withCookie = (token) => ({ headers: { Cookie: `token=${token}` } });
@@ -199,8 +199,9 @@ describe('races', () => {
   });
 
   test('concurrent first-branch creation yields exactly one head office', async () => {
-    const { createInstitute, createUser } = require('../helpers/factories');
+    const { createInstitute, createUser, provisionSubscription } = require('../helpers/factories');
     const empty = await createInstitute();
+    await provisionSubscription(empty._id, w.basePlan);
     const owner = await createUser(empty._id, 'owner');
     const results = await Promise.all(
       Array.from({ length: 6 }, (_, i) => http.post('/api/branches', { as: owner, body: { name: `First ${i}`, code: `F${i}` } }))

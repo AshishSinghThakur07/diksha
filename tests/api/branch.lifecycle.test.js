@@ -21,7 +21,7 @@ after(async () => {
 });
 beforeEach(async () => {
   await db.clear();
-  w = await build();
+  w = await build({ subscriptions: true });
 });
 
 const act = (branch, action, as, extra = {}) => http.post(`/api/branches/${branch._id}/${action}`, { as, ...extra });

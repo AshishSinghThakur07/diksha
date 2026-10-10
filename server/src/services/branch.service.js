@@ -17,6 +17,7 @@ const { resolveEffectiveSettings } = require('../config/localization');
 const AppError = require('../utils/AppError');
 const { PERMISSIONS } = require('../authorization/permissions');
 const { branchScopeFilter } = require('../authorization/accessContext');
+const { assertCapacity, contextFor, getLimit, planLimitError } = require('../subscription/gating');
 const { toBranchDTO } = require('./branch.dto');
 const { loadScopedBranch, assertAllowed, mapWriteError, isHeadOfficeConflict } = require('./branch.policy');
 const { LIFECYCLE_ACTIONS, canTransition } = require('./branch.lifecycle');
@@ -94,12 +95,31 @@ const generateUniqueSlug = async (access, name) => {
   });
 };
 
+/**
+ * Verify the plan limit AFTER a write that added one non-archived branch.
+ *
+ * The pre-check (assertCapacity) is not atomic: concurrent requests can all pass it. So every writer counts again once its
+ * own branch is stored and undoes it when the total is over the limit. The writer that stores LAST sees every survivor, so
+ * the surviving set can never exceed the limit — even under a race. The price is that simultaneous writers may all back out
+ * (a retry then succeeds); the limit is never exceeded.
+ */
+const enforceBranchLimitAfterWrite = async (access, rollback) => {
+  const limit = getLimit(await contextFor(access), 'branches.max');
+  if (limit === null) return;
+  const count = await Branch.countDocuments({ status: { $ne: BRANCH_STATUS.ARCHIVED } }).byTenant(access.instituteId);
+  if (count > limit) {
+    await rollback();
+    throw planLimitError('branches.max', limit, count - 1, 1);
+  }
+};
+
 const flatten = (prefix, obj) =>
   Object.fromEntries(Object.entries(obj).map(([k, v]) => [`${prefix}.${k}`, v]));
 
 const createBranch = async (access, body) => {
   assertAllowed(access, PERMISSIONS.BRANCH_CREATE);
   const input = parse(createBranchSchema, body);
+  await assertCapacity(access, 'branches.max', 1); // permission says WHO may create; the plan says whether there is room
 
   const slug = input.slug || (await generateUniqueSlug(access, input.name));
   const existing = await Branch.exists({}).byTenant(access.instituteId);
@@ -136,6 +156,7 @@ const createBranch = async (access, body) => {
       throw mapWriteError(err);
     }
   }
+  await enforceBranchLimitAfterWrite(access, () => Branch.deleteOne({ _id: created._id }).byTenant(access.instituteId));
   return toBranchDTO(created.toObject(), access);
 };
 
@@ -196,6 +217,9 @@ const changeBranchStatus = async (access, action, id, body) => {
     throw AppError.conflict(`A ${branch.status} branch cannot be ${rule.verb}.`, { code: 'INVALID_TRANSITION' });
   }
 
+  // Restoring an archived branch makes it count against the plan again.
+  if (action === 'activate' && branch.status === BRANCH_STATUS.ARCHIVED) await assertCapacity(access, 'branches.max', 1);
+
   // An institute must always keep at least one operational branch.
   if (branch.status === BRANCH_STATUS.ACTIVE) {
     const anotherActive = await Branch.exists({ _id: { $ne: branch._id }, status: BRANCH_STATUS.ACTIVE })
@@ -218,6 +242,11 @@ const changeBranchStatus = async (access, action, id, body) => {
     .lean();
   if (!updated) {
     throw AppError.conflict('This branch was changed by someone else. Reload and try again.', { code: 'STALE_BRANCH' });
+  }
+  if (action === 'activate' && branch.status === BRANCH_STATUS.ARCHIVED) {
+    await enforceBranchLimitAfterWrite(access, () =>
+      Branch.updateOne({ _id: branch._id }, { $set: { status: BRANCH_STATUS.ARCHIVED } }).byTenant(access.instituteId)
+    );
   }
   return toBranchDTO(updated, access);
 };

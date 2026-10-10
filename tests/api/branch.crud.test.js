@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const db = require('../helpers/db');
 const api = require('../helpers/api');
 const { build } = require('../helpers/world');
-const { Branch, createInstitute, createUser, createBranch } = require('../helpers/factories');
+const { Branch, createInstitute, createUser, createBranch, provisionSubscription } = require('../helpers/factories');
 
 let http;
 let w;
@@ -21,7 +21,7 @@ after(async () => {
 });
 beforeEach(async () => {
   await db.clear();
-  w = await build();
+  w = await build({ subscriptions: true });
 });
 
 const ids = (res) => res.body.data.branches.map((b) => b.id);
@@ -215,6 +215,7 @@ describe('create', () => {
 
   test('the first branch of an institute becomes its head office', async () => {
     const empty = await createInstitute();
+    await provisionSubscription(empty._id, w.basePlan);
     const owner = await createUser(empty._id, 'owner');
     const res = await http.post('/api/branches', { as: owner, body: body() });
     assert.equal(res.status, 201);

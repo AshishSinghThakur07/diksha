@@ -31,7 +31,7 @@ after(async () => {
 });
 beforeEach(async () => {
   await db.clear();
-  w = await build();
+  w = await build({ subscriptions: true });
 });
 
 const GHOST = { _id: '64b64b64b64b64b64b64b64b' };

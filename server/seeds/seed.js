@@ -13,6 +13,7 @@ const User = require('../src/models/User');
 const Branch = require('../src/models/Branch');
 const Membership = require('../src/models/Membership');
 const { seedDevPlans } = require('./devPlans');
+const { seedDevSubscriptions, clearDevSubscriptions } = require('./devSubscriptions');
 
 const SEED_INSTITUTES = [
   {
@@ -101,6 +102,7 @@ const seed = async () => {
   // Branch and Membership are tenant-scoped models: platform tooling opts out explicitly.
   await Branch.deleteMany({ instituteId: { $in: staleIds } }).unscoped();
   await Membership.deleteMany({ instituteId: { $in: staleIds } }).unscoped();
+  await clearDevSubscriptions(staleIds);
   await Institute.deleteMany({ _id: { $in: staleIds } });
   const deletedUsers = await User.deleteMany({
     email: { $regex: /\.example\.com$/ },
@@ -117,10 +119,12 @@ const seed = async () => {
   }
 
   // ── Plans (DEV placeholders — see seeds/devPlans.js) ───────────────────────
-  console.log('
-Seeding development placeholder plans...');
+  console.log('\nSeeding development placeholder plans...');
   const plans = await seedDevPlans();
   console.log(`  [PLAN] ${Object.keys(plans).join(', ')}`);
+
+  console.log('\nSeeding development subscriptions...');
+  for (const s of await seedDevSubscriptions(institutes, plans)) console.log(`  [SUB] ${s.institute} → ${s.plan} (${s.status})`);
 
   // ── Create branches ────────────────────────────────────────────────────────
   console.log('\nCreating branches...');

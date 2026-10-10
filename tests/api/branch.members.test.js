@@ -21,7 +21,7 @@ after(async () => {
 });
 beforeEach(async () => {
   await db.clear();
-  w = await build();
+  w = await build({ subscriptions: true });
 });
 
 const members = (branch, as, extra) => http.get(`/api/branches/${branch._id}/members`, { as, ...extra });

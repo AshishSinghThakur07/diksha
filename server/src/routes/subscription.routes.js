@@ -16,6 +16,8 @@ router.use(protect, resolveAccess);
 
 router.get('/',       requirePermission(PERMISSIONS.SUBSCRIPTION_READ), controller.get);
 router.get('/events', requirePermission(PERMISSIONS.SUBSCRIPTION_READ), controller.events);
+// What the plan allows + usage: visible to EVERY role of the institute, and free of billing data
+router.get('/entitlements', requirePermission(PERMISSIONS.ENTITLEMENT_READ), controller.entitlements);
 
 // Institute self-service
 router.post('/trial',               requirePermission(PERMISSIONS.SUBSCRIPTION_START_TRIAL), controller.trial);

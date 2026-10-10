@@ -22,7 +22,7 @@ after(async () => {
 });
 beforeEach(async () => {
   await db.clear();
-  w = await build();
+  w = await build({ subscriptions: true });
 });
 
 const context = (as, cookies) => http.get('/api/branches/context', { as, cookies });

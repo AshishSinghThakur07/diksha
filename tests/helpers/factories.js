@@ -12,6 +12,8 @@ const Plan = src('models/Plan');
 const PlanEntitlement = src('models/PlanEntitlement');
 const Subscription = src('models/Subscription');
 const { parseEntitlementInput, replacePlanEntitlements } = src('subscription/entitlements');
+const clock = src('subscription/clock');
+const { addDays } = src('subscription/time');
 
 let counter = 0;
 const next = () => {
@@ -56,10 +58,16 @@ const createMembership = (userId, instituteId, role, branchIds = [], overrides =
   Membership.create({ userId, instituteId, role, branchIds, status: 'active', ...overrides });
 
 /**
+ * Roomy defaults: a plan that does not stand in the way of tests about something else. A missing numeric entitlement means
+ * "0 allowed", so a test plan must state every limit it wants the world to fit inside.
+ */
+const ROOMY_ENTITLEMENTS = Object.freeze({ 'branches.max': 5, 'students.max': 500, 'tutors.max': 50, 'admins.max': 20 });
+
+/**
  * A plan with entitlements, ready to use. Active by default (tests that need drafts pass { status: 'inactive' }).
  * entitlements: wire format, e.g. { 'branches.max': 3, 'ai_assistant.enabled': true, 'students.max': null }
  */
-const createPlan = async (overrides = {}, entitlements = { 'branches.max': 5 }) => {
+const createPlan = async (overrides = {}, entitlements = ROOMY_ENTITLEMENTS) => {
   const n = next();
   const plan = await Plan.create({
     name: `Plan ${n}`,
@@ -75,7 +83,24 @@ const createPlan = async (overrides = {}, entitlements = { 'branches.max': 5 }) 
   return plan;
 };
 
+/**
+ * Give an institute an effective subscription directly in the database (bypassing the service on purpose: this is test
+ * SETUP, not the behaviour under test). Defaults to ACTIVE with a year-long period starting yesterday.
+ */
+const provisionSubscription = async (instituteId, plan, overrides = {}) => {
+  const now = clock.now();
+  return Subscription.create({
+    instituteId,
+    planId: plan._id,
+    status: 'active',
+    startedAt: addDays(now, -1),
+    currentPeriodStart: addDays(now, -1),
+    currentPeriodEnd: addDays(now, 364),
+    ...overrides,
+  });
+};
+
 module.exports = {
-  Institute, User, Branch, Membership, Plan, PlanEntitlement, Subscription,
-  createInstitute, createUser, createBranch, createMembership, createPlan,
+  Institute, User, Branch, Membership, Plan, PlanEntitlement, Subscription, ROOMY_ENTITLEMENTS,
+  createInstitute, createUser, createBranch, createMembership, createPlan, provisionSubscription,
 };

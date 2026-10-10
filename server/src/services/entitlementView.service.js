@@ -1,0 +1,42 @@
+// server/src/services/entitlementView.service.js
+// "What does our plan allow, and how much have we used?" — visible to EVERY role of the institute (entitlement.read), so
+// the UI can hide features and show "487 / 500 students used" to tutors, branch admins and owners alike.
+//
+// Deliberately contains no billing data: no price, no currency, no billing period, no payment state. Those need
+// subscription.read (institute admins and the platform).
+
+const AppError = require('../utils/AppError');
+const { PERMISSIONS } = require('../authorization/permissions');
+const { decide } = require('../authorization/accessContext');
+const { contextFor } = require('../subscription/gating');
+const { toEntitlementList } = require('../subscription/entitlements');
+const { getUsageSnapshot } = require('../subscription/usage');
+
+const getEntitlementsView = async (access) => {
+  if (!decide(access, PERMISSIONS.ENTITLEMENT_READ).allowed) throw AppError.forbidden();
+  const ctx = await contextFor(access);
+  const usage = await getUsageSnapshot(access.instituteId);
+
+  const entitlements = toEntitlementList(ctx.entitlements).map((e) => {
+    if (e.type !== 'number') return e;
+    const used = usage[e.key] === undefined ? null : usage[e.key];
+    return {
+      ...e,
+      used, // null = this resource is not metered yet
+      remaining: used === null || e.limit === null ? null : Math.max(0, e.limit - used),
+      atLimit: used !== null && e.limit !== null && used >= e.limit,
+    };
+  });
+
+  const trialEnd = ctx.subscription && ctx.subscription.trialEnd ? ctx.subscription.trialEnd : null;
+  return {
+    active: ctx.active, // is anything granted right now?
+    status: ctx.state.effectiveStatus,
+    plan: ctx.plan ? { code: ctx.plan.code, name: ctx.plan.name } : null,
+    trial: { active: ctx.state.isTrialActive, daysLeft: ctx.state.trialDaysLeft, endsAt: ctx.state.isTrialActive ? trialEnd : null },
+    denial: ctx.active ? null : ctx.state.denial,
+    entitlements,
+  };
+};
+
+module.exports = { getEntitlementsView };

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const db = require('../helpers/db');
 const api = require('../helpers/api');
 const { build } = require('../helpers/world');
-const { Subscription, Plan, createPlan } = require('../helpers/factories');
+const { Subscription, Plan, createPlan, ROOMY_ENTITLEMENTS } = require('../helpers/factories');
 const { src } = require('../helpers/server');
 
 const clock = src('subscription/clock');
@@ -36,9 +36,9 @@ after(async () => {
 const resetWorld = async () => {
   await db.clear();
   w = await build();
-  paid = await createPlan({ code: 'PAID', priceMinor: 99900, billingInterval: 'monthly', trialDays: 14 }, { 'branches.max': 5 });
-  free = await createPlan({ code: 'FREE', priceMinor: 0, trialDays: 0 }, { 'branches.max': 1 });
-  noTrial = await createPlan({ code: 'NOTRIAL', priceMinor: 50000, billingInterval: 'yearly', trialDays: 0 }, { 'branches.max': 3 });
+  paid = await createPlan({ code: 'PAID', priceMinor: 99900, billingInterval: 'monthly', trialDays: 14 }, { ...ROOMY_ENTITLEMENTS, 'branches.max': 5 });
+  free = await createPlan({ code: 'FREE', priceMinor: 0, trialDays: 0 }, { ...ROOMY_ENTITLEMENTS, 'branches.max': 3 });
+  noTrial = await createPlan({ code: 'NOTRIAL', priceMinor: 50000, billingInterval: 'yearly', trialDays: 0 }, { ...ROOMY_ENTITLEMENTS, 'branches.max': 3 });
   setNow(0);
 };
 beforeEach(resetWorld);

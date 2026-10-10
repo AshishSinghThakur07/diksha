@@ -4,6 +4,7 @@
 const subscriptionService = require('../services/subscription.service');
 const planChangeService = require('../services/subscriptionPlanChange.service');
 const eventsService = require('../services/subscriptionEvents.service');
+const entitlementView = require('../services/entitlementView.service');
 
 const handle = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 
@@ -25,10 +26,15 @@ const events = handle(async (req, res) => {
   res.status(200).json({ success: true, data: await eventsService.getSubscriptionEvents(req.access, req.query) });
 });
 
+const entitlements = handle(async (req, res) => {
+  res.status(200).json({ success: true, data: await entitlementView.getEntitlementsView(req.access) });
+});
+
 module.exports = {
   get,
   listAll,
   events,
+  entitlements,
   requestPlanChange: handle(async (req, res) => {
     const data = await planChangeService.requestPlanChange(req.access, req.body);
     res.status(201).json({ success: true, message: 'Your request was recorded. A platform administrator will review it.', data });

@@ -12,7 +12,13 @@
 
 const f = require('./factories');
 
-const build = async () => {
+/**
+ * @param {{ subscriptions?: boolean }} [options]
+ *   subscriptions: give institutes A, B and the platform an ACTIVE subscription on a roomy plan (`w.basePlan`). Tests about
+ *   branches and other tenant features need it because creating things is gated by the plan; subscription tests leave it off
+ *   so they can start from "no subscription".
+ */
+const build = async ({ subscriptions = false } = {}) => {
   const A = await f.createInstitute({ name: 'Institute A', slug: 'institute-a' });
   const B = await f.createInstitute({ name: 'Institute B', slug: 'institute-b' });
   const P = await f.createInstitute({ name: 'Platform', slug: 'platform' });
@@ -41,8 +47,14 @@ const build = async () => {
   await f.createMembership(parentA1._id, A._id, 'PARENT', [a1._id]);
   await f.createMembership(adminB1._id, B._id, 'BRANCH_ADMIN', [b1._id]);
 
+  let basePlan = null;
+  if (subscriptions) {
+    basePlan = await f.createPlan({ name: 'World plan', code: 'WORLD_BASE' }, { 'branches.max': null, 'students.max': null, 'tutors.max': null, 'admins.max': null });
+    for (const institute of [A, B, P]) await f.provisionSubscription(institute._id, basePlan);
+  }
+
   return {
-    A, B, P,
+    A, B, P, basePlan,
     a1, a2, a3, b1, b2,
     ownerA, adminA1, adminA2, adminNoBranch, tutorA1, studentA1, parentA1,
     ownerB, adminB1, superAdmin,
