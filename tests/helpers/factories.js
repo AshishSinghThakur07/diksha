@@ -8,6 +8,9 @@ const Institute = src('models/Institute');
 const User = src('models/User');
 const Branch = src('models/Branch');
 const Membership = src('models/Membership');
+const Plan = src('models/Plan');
+const PlanEntitlement = src('models/PlanEntitlement');
+const { parseEntitlementInput, replacePlanEntitlements } = src('subscription/entitlements');
 
 let counter = 0;
 const next = () => {
@@ -51,4 +54,27 @@ const createBranch = (instituteId, overrides = {}) => {
 const createMembership = (userId, instituteId, role, branchIds = [], overrides = {}) =>
   Membership.create({ userId, instituteId, role, branchIds, status: 'active', ...overrides });
 
-module.exports = { Institute, User, Branch, Membership, createInstitute, createUser, createBranch, createMembership };
+/**
+ * A plan with entitlements, ready to use. Active by default (tests that need drafts pass { status: 'inactive' }).
+ * entitlements: wire format, e.g. { 'branches.max': 3, 'ai_assistant.enabled': true, 'students.max': null }
+ */
+const createPlan = async (overrides = {}, entitlements = { 'branches.max': 5 }) => {
+  const n = next();
+  const plan = await Plan.create({
+    name: `Plan ${n}`,
+    code: `PLAN_${n}`,
+    currency: 'INR',
+    priceMinor: 99900,
+    status: 'active',
+    ...overrides,
+  });
+  if (entitlements && Object.keys(entitlements).length > 0) {
+    await replacePlanEntitlements(plan._id, parseEntitlementInput(entitlements));
+  }
+  return plan;
+};
+
+module.exports = {
+  Institute, User, Branch, Membership, Plan, PlanEntitlement,
+  createInstitute, createUser, createBranch, createMembership, createPlan,
+};

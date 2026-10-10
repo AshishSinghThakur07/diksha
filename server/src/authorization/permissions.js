@@ -2,14 +2,17 @@
 // Permission catalogue and role → permission matrix.
 //
 // Naming: resource.action. Only permissions that are actually enforced exist.
-// `branch.delete` is deliberately absent: branches are archived, never hard-deleted.
+// `branch.delete` / `plan.delete` are deliberately absent: branches are archived, plans are never deleted.
 //
-// This is a flat role → permission map, intentionally small. A future full RBAC module can replace
-// the internals of ROLE_PERMISSIONS without changing any call site (`can()`, `requirePermission()`).
+// Permissions are grouped by DOMAIN and granted explicitly per role. There is intentionally no "every permission"
+// role: adding a platform-level permission (plan.manage) must never leak to institute administrators.
+//
+// Permission ≠ entitlement. `branch.create` says WHO may create a branch; the `branches.max` entitlement says whether
+// the institute's plan still has room. Both must pass (see subscription/gating.js).
 
 const { ROLES } = require('./roles');
 
-const PERMISSIONS = Object.freeze({
+const BRANCH = Object.freeze({
   BRANCH_CREATE:          'branch.create',
   BRANCH_READ:            'branch.read',
   BRANCH_UPDATE:          'branch.update',
@@ -21,23 +24,53 @@ const PERMISSIONS = Object.freeze({
   BRANCH_MANAGE_MEMBERS:  'branch.manage_members',
 });
 
+const SAAS = Object.freeze({
+  PLAN_READ:                   'plan.read',                    // see the plans on offer (active ones; platform admins see all)
+  PLAN_MANAGE:                 'plan.manage',                  // create / edit / activate / archive plans — PLATFORM ONLY
+  SUBSCRIPTION_READ:           'subscription.read',            // billing-level view of the institute's subscription
+  SUBSCRIPTION_MANAGE:         'subscription.manage',          // paid/administrative transitions — PLATFORM ONLY
+  SUBSCRIPTION_START_TRIAL:    'subscription.start_trial',
+  SUBSCRIPTION_CANCEL:         'subscription.cancel',          // cancel at period end / revoke a scheduled cancellation
+  SUBSCRIPTION_REQUEST_CHANGE: 'subscription.request_change', // ask for a plan change (recorded, not applied)
+  ENTITLEMENT_READ:            'entitlement.read',             // effective entitlements + usage (no billing data) — every role
+});
+
+const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS });
+
+const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
-const READ_ONLY = Object.freeze([PERMISSIONS.BRANCH_READ]);
-
 const ROLE_PERMISSIONS = Object.freeze({
-  [ROLES.SUPER_ADMIN]:     new Set(ALL_PERMISSIONS),
-  [ROLES.INSTITUTE_ADMIN]: new Set(ALL_PERMISSIONS),
-  [ROLES.BRANCH_ADMIN]:    new Set([
-    PERMISSIONS.BRANCH_READ,
-    PERMISSIONS.BRANCH_UPDATE,
-    PERMISSIONS.BRANCH_MANAGE_SETTINGS,
-    PERMISSIONS.BRANCH_READ_MEMBERS,
+  [ROLES.SUPER_ADMIN]: new Set([
+    ...BRANCH_PERMISSIONS,
+    SAAS.PLAN_READ,
+    SAAS.PLAN_MANAGE,
+    SAAS.SUBSCRIPTION_READ,
+    SAAS.SUBSCRIPTION_MANAGE,
+    SAAS.SUBSCRIPTION_START_TRIAL,
+    SAAS.SUBSCRIPTION_CANCEL,
+    SAAS.ENTITLEMENT_READ,
   ]),
-  // Future branch-scoped roles: only the ability to see their own branch (least privilege).
-  [ROLES.TUTOR]:   new Set(READ_ONLY),
-  [ROLES.STUDENT]: new Set(READ_ONLY),
-  [ROLES.PARENT]:  new Set(READ_ONLY),
+  [ROLES.INSTITUTE_ADMIN]: new Set([
+    ...BRANCH_PERMISSIONS,
+    SAAS.PLAN_READ,
+    SAAS.SUBSCRIPTION_READ,
+    SAAS.SUBSCRIPTION_START_TRIAL,
+    SAAS.SUBSCRIPTION_CANCEL,
+    SAAS.SUBSCRIPTION_REQUEST_CHANGE,
+    SAAS.ENTITLEMENT_READ,
+  ]),
+  [ROLES.BRANCH_ADMIN]: new Set([
+    BRANCH.BRANCH_READ,
+    BRANCH.BRANCH_UPDATE,
+    BRANCH.BRANCH_MANAGE_SETTINGS,
+    BRANCH.BRANCH_READ_MEMBERS,
+    SAAS.ENTITLEMENT_READ, // may see what the plan allows; never billing
+  ]),
+  // Future branch-scoped roles: see their own branch and what the plan allows (least privilege).
+  [ROLES.TUTOR]:   new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ]),
+  [ROLES.STUDENT]: new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ]),
+  [ROLES.PARENT]:  new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ]),
 });
 
 /** Does this role hold the permission at all (ignoring which branch)? Unknown role → false. */
@@ -52,4 +85,11 @@ const permissionsForRole = (role) => {
   return ALL_PERMISSIONS.filter((p) => ROLE_PERMISSIONS[role].has(p));
 };
 
-module.exports = { PERMISSIONS, ALL_PERMISSIONS, ROLE_PERMISSIONS, roleHasPermission, permissionsForRole };
+module.exports = {
+  PERMISSIONS,
+  BRANCH_PERMISSIONS,
+  ALL_PERMISSIONS,
+  ROLE_PERMISSIONS,
+  roleHasPermission,
+  permissionsForRole,
+};

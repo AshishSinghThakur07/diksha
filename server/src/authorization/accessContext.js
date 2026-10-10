@@ -13,7 +13,7 @@
 const Membership = require('../models/Membership');
 const { BRANCH_STATUS } = require('../models/Branch');
 const { ROLES, toCanonicalRole } = require('./roles');
-const { PERMISSIONS, roleHasPermission, ALL_PERMISSIONS } = require('./permissions');
+const { PERMISSIONS, roleHasPermission, BRANCH_PERMISSIONS } = require('./permissions');
 
 // Permissions that modify a branch's own data. Subject to the branch status gate.
 const WRITE_PERMISSIONS = new Set([
@@ -116,7 +116,7 @@ const can = (access, permission, branch = null) => decide(access, permission, br
  * branch.create is not about a specific branch, so it is never listed here (see permissionsForRole).
  */
 const permissionsOn = (access, branch) =>
-  ALL_PERMISSIONS.filter((p) => p !== PERMISSIONS.BRANCH_CREATE && can(access, p, branch));
+  BRANCH_PERMISSIONS.filter((p) => p !== PERMISSIONS.BRANCH_CREATE && can(access, p, branch));
 
 /**
  * Mongo filter fragment restricting a branch query to what the caller may see.

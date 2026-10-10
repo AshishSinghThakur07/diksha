@@ -12,6 +12,7 @@ const Institute = require('../src/models/Institute');
 const User = require('../src/models/User');
 const Branch = require('../src/models/Branch');
 const Membership = require('../src/models/Membership');
+const { seedDevPlans } = require('./devPlans');
 
 const SEED_INSTITUTES = [
   {
@@ -114,6 +115,12 @@ const seed = async () => {
     institutes.push(inst);
     console.log(`  [INST] ${inst.name} → ${inst._id}`);
   }
+
+  // ── Plans (DEV placeholders — see seeds/devPlans.js) ───────────────────────
+  console.log('
+Seeding development placeholder plans...');
+  const plans = await seedDevPlans();
+  console.log(`  [PLAN] ${Object.keys(plans).join(', ')}`);
 
   // ── Create branches ────────────────────────────────────────────────────────
   console.log('\nCreating branches...');

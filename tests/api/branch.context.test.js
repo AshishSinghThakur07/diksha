@@ -49,10 +49,10 @@ describe('GET /api/branches/context', () => {
     const admin = await context(w.adminA1);
     assert.deepEqual(branchIds(admin), [String(w.a1._id)]);
     assert.equal(admin.body.data.activeBranchId, String(w.a1._id));
-    assert.deepEqual(admin.body.data.permissions.sort(), ['branch.manage_settings', 'branch.read', 'branch.read_members', 'branch.update']);
+    assert.deepEqual(admin.body.data.permissions.sort(), ['branch.manage_settings', 'branch.read', 'branch.read_members', 'branch.update', 'entitlement.read']);
 
     const tutor = await context(w.tutorA1);
-    assert.deepEqual(tutor.body.data.permissions, ['branch.read']);
+    assert.deepEqual(tutor.body.data.permissions, ['branch.read', 'entitlement.read']);
 
     const none = await context(w.adminNoBranch);
     assert.deepEqual(branchIds(none), []);

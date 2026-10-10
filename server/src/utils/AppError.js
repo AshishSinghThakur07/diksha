@@ -6,14 +6,16 @@ class AppError extends Error {
   /**
    * @param {number} statusCode
    * @param {string} message          safe to show to the end user
-   * @param {{ code?: string, errors?: Record<string,string> }} [extra]
+   * @param {{ code?: string, errors?: Record<string,string>, details?: Record<string,unknown> }} [extra]
+   *        details: small, NON-SENSITIVE facts the UI may show (e.g. { limit: 5, used: 5 })
    */
-  constructor(statusCode, message, { code, errors } = {}) {
+  constructor(statusCode, message, { code, errors, details } = {}) {
     super(message);
     this.name = 'AppError';
     this.statusCode = statusCode;
     this.errorCode = code || null;
     this.fieldErrors = errors || null;
+    this.details = details || null;
     this.isOperational = true;
   }
 }

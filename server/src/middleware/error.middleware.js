@@ -22,11 +22,13 @@ const errorHandler = (err, req, res, next) => {
   let message    = err.message || 'Internal Server Error';
   let errors     = null; // field-level validation errors
   let code       = null; // stable machine-readable error code (AppError only)
+  let details    = null; // non-sensitive facts for the UI (AppError only)
 
   // ── Operational errors raised by services (AppError) ──────────────────────
   if (err.isOperational) {
-    errors = err.fieldErrors;
-    code   = err.errorCode;
+    errors  = err.fieldErrors;
+    code    = err.errorCode;
+    details = err.details;
   }
 
   // ── Malformed JSON body ───────────────────────────────────────────────────
@@ -109,6 +111,7 @@ const errorHandler = (err, req, res, next) => {
     message,
     ...(code && { code }),
     ...(errors && { errors }),
+    ...(details && { details }),
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
   };
 

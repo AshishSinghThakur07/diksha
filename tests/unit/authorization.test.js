@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { src } = require('../helpers/server');
 
 const { ROLES, toCanonicalRole } = src('authorization/roles');
-const { PERMISSIONS, ALL_PERMISSIONS, roleHasPermission, permissionsForRole } = src('authorization/permissions');
+const { PERMISSIONS, ALL_PERMISSIONS, BRANCH_PERMISSIONS, roleHasPermission, permissionsForRole } = src('authorization/permissions');
 const { buildAccessContext, decide, can, permissionsOn, branchScopeFilter, REASONS } = src('authorization/accessContext');
 
 const oid = (n) => String(n).padStart(24, '0');
@@ -45,18 +45,22 @@ describe('role vocabulary', () => {
 });
 
 describe('role → permission matrix', () => {
+  const P = PERMISSIONS;
   const expected = {
-    [ROLES.SUPER_ADMIN]: ALL_PERMISSIONS,
-    [ROLES.INSTITUTE_ADMIN]: ALL_PERMISSIONS,
-    [ROLES.BRANCH_ADMIN]: [
-      PERMISSIONS.BRANCH_READ,
-      PERMISSIONS.BRANCH_UPDATE,
-      PERMISSIONS.BRANCH_MANAGE_SETTINGS,
-      PERMISSIONS.BRANCH_READ_MEMBERS,
+    [ROLES.SUPER_ADMIN]: [
+      ...BRANCH_PERMISSIONS, P.PLAN_READ, P.PLAN_MANAGE, P.SUBSCRIPTION_READ, P.SUBSCRIPTION_MANAGE,
+      P.SUBSCRIPTION_START_TRIAL, P.SUBSCRIPTION_CANCEL, P.ENTITLEMENT_READ,
     ],
-    [ROLES.TUTOR]: [PERMISSIONS.BRANCH_READ],
-    [ROLES.STUDENT]: [PERMISSIONS.BRANCH_READ],
-    [ROLES.PARENT]: [PERMISSIONS.BRANCH_READ],
+    [ROLES.INSTITUTE_ADMIN]: [
+      ...BRANCH_PERMISSIONS, P.PLAN_READ, P.SUBSCRIPTION_READ, P.SUBSCRIPTION_START_TRIAL, P.SUBSCRIPTION_CANCEL,
+      P.SUBSCRIPTION_REQUEST_CHANGE, P.ENTITLEMENT_READ,
+    ],
+    [ROLES.BRANCH_ADMIN]: [
+      P.BRANCH_READ, P.BRANCH_UPDATE, P.BRANCH_MANAGE_SETTINGS, P.BRANCH_READ_MEMBERS, P.ENTITLEMENT_READ,
+    ],
+    [ROLES.TUTOR]: [P.BRANCH_READ, P.ENTITLEMENT_READ],
+    [ROLES.STUDENT]: [P.BRANCH_READ, P.ENTITLEMENT_READ],
+    [ROLES.PARENT]: [P.BRANCH_READ, P.ENTITLEMENT_READ],
   };
 
   for (const [role, granted] of Object.entries(expected)) {
@@ -70,6 +74,7 @@ describe('role → permission matrix', () => {
 
   test('there is no branch.delete permission (branches are archived, never deleted)', () => {
     assert.ok(!ALL_PERMISSIONS.includes('branch.delete'));
+    assert.ok(!ALL_PERMISSIONS.includes('plan.delete'));
   });
 
   test('unknown roles hold nothing', () => {
@@ -130,8 +135,8 @@ describe('access context', () => {
 describe('decide()', () => {
   test('institute admin: everything inside own institute, nothing in another', () => {
     const a = ctx('owner');
-    for (const p of ALL_PERMISSIONS) assert.equal(can(a, p, branch(BRANCH_1)), true, p);
-    for (const p of ALL_PERMISSIONS) {
+    for (const p of BRANCH_PERMISSIONS) assert.equal(can(a, p, branch(BRANCH_1)), true, p);
+    for (const p of BRANCH_PERMISSIONS) {
       const d = decide(a, p, branch(BRANCH_1, 'active', OTHER_INSTITUTE));
       assert.equal(d.allowed, false, p);
       assert.equal(d.reason, REASONS.OUT_OF_SCOPE);
@@ -202,5 +207,40 @@ describe('branchScopeFilter()', () => {
   test('institute-wide roles: no extra restriction; others: only granted branches', () => {
     assert.deepEqual(branchScopeFilter(ctx('owner')), {});
     assert.deepEqual(branchScopeFilter(ctx('admin', [BRANCH_1, BRANCH_2])), { _id: { $in: [BRANCH_1, BRANCH_2] } });
+  });
+});
+
+describe('SaaS permissions (Module 07)', () => {
+  const P = PERMISSIONS;
+
+  test('platform-only permissions are held by SUPER_ADMIN alone', () => {
+    for (const p of [P.PLAN_MANAGE, P.SUBSCRIPTION_MANAGE]) {
+      for (const role of Object.values(ROLES)) {
+        assert.equal(roleHasPermission(role, p), role === ROLES.SUPER_ADMIN, `${role} ${p}`);
+      }
+    }
+  });
+
+  test('billing-level reads are for institute admins and the platform only; entitlements are visible to every role', () => {
+    for (const role of Object.values(ROLES)) {
+      const billing = role === ROLES.SUPER_ADMIN || role === ROLES.INSTITUTE_ADMIN;
+      assert.equal(roleHasPermission(role, P.SUBSCRIPTION_READ), billing, role);
+      assert.equal(roleHasPermission(role, P.PLAN_READ), billing, role);
+      assert.equal(roleHasPermission(role, P.ENTITLEMENT_READ), true, role);
+    }
+  });
+
+  test('self-service subscription actions belong to institute admins; branch admins and below have none', () => {
+    for (const p of [P.SUBSCRIPTION_START_TRIAL, P.SUBSCRIPTION_CANCEL, P.SUBSCRIPTION_REQUEST_CHANGE]) {
+      assert.equal(roleHasPermission(ROLES.INSTITUTE_ADMIN, p), true, p);
+      for (const role of [ROLES.BRANCH_ADMIN, ROLES.TUTOR, ROLES.STUDENT, ROLES.PARENT]) assert.equal(roleHasPermission(role, p), false, `${role} ${p}`);
+    }
+  });
+
+  test('non-branch permissions never appear in a branch’s per-branch permission list', () => {
+    const owner = ctx('owner');
+    const listed = permissionsOn(owner, branch(BRANCH_1));
+    assert.ok(listed.every((p) => p.startsWith('branch.')), listed.join(','));
+    assert.ok(!listed.includes(P.PLAN_MANAGE));
   });
 });
