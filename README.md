@@ -95,15 +95,29 @@ powershell -ExecutionPolicy Bypass -File .\tools\verify-diksha.ps1
 
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
-| POST | `/api/auth/signup` | Public | Register new user |
-| POST | `/api/auth/login` | Public | Login with email + password |
+| POST | `/api/auth/signup` | Public | Institute onboarding: create a **new** institute + its owner (`role: owner`) and sign in. Body: `instituteName`, `fullName`, `email`, `password`, optional `phone`, `preferredLanguage` (`en`/`hi`). `role` / `instituteId` are rejected |
+| POST | `/api/auth/login` | Public | Login with email + password; returns `user` incl. `role`, `instituteId`, `preferredLanguage`, `avatarUrl` |
 | POST | `/api/auth/logout` | Protected | Logout (clear cookie) |
 | GET | `/api/auth/me` | Protected | Get current user |
 | POST | `/api/auth/forgot-password` | Public | Request password reset |
-| POST | `/api/auth/reset-password` | Public | Reset password with token |
+| POST | `/api/auth/reset-password` | Public | Reset password with token (single-use; token stored as SHA-256 digest) |
 | GET | `/api/account/profile` | Protected | Get profile |
 | PUT | `/api/account/profile` | Protected | Update profile |
 | PUT | `/api/account/change-password` | Protected | Change password |
+| POST | `/api/institutes` | Platform admin | Create an institute (normally created by signup) |
+| GET | `/api/institutes` | Platform admin | List institutes |
+| GET | `/api/institutes/:id` | Own institute | Get an institute (other tenants: `404`) |
+| PUT | `/api/institutes/:id` | Institute owner | Update profile/contact/address/branding/settings; `status`, `subscriptionPlan`, `settings.maxBranches`/`maxStudents` are platform-admin only |
+| DELETE | `/api/institutes/:id` | Institute owner | Archive (soft delete) |
+
+Request/response shapes, onboarding decision and known limitations: [`docs/modules/module-03/mern-authentication.md`](docs/modules/module-03/mern-authentication.md).
+
+### Tests
+
+```bash
+cd server && npm test            # node:test + in-memory MongoDB; tests live in the root tests/ folder
+cd server && npm test -- auth    # only test files whose path contains "auth"
+```
 
 ## License
 

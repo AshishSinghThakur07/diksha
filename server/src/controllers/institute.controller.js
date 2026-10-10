@@ -1,11 +1,34 @@
-﻿// server/src/controllers/institute.controller.js
+// server/src/controllers/institute.controller.js
 // Institute CRUD REST API controller
+// Who may call which handler is decided in routes/institute.routes.js (instituteAccess.middleware.js).
 
 const instituteService = require('../services/institute.service');
+const { isPlatformAdmin } = require('../middleware/instituteAccess.middleware');
+
+// Fields only a platform administrator may change: they describe the commercial relationship, not the
+// institute's own profile.
+const PLATFORM_ONLY_FIELDS = ['status', 'subscriptionPlan'];
+const PLATFORM_ONLY_SETTINGS = ['maxBranches', 'maxStudents'];
+
+// Nested sections are merged key-by-key. `$set: { settings: {...} }` would REPLACE the whole sub-document,
+// so a partial update would silently reset every sibling (including the platform-controlled limits).
+const NESTED_SECTIONS = ['contact', 'address', 'branding', 'settings'];
+const SAFE_KEY = /^[A-Za-z][A-Za-z0-9]*$/;
+
+const flattenSection = (section, value) => {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;
+  const flat = {};
+  for (const [key, inner] of Object.entries(value)) {
+    if (!SAFE_KEY.test(key)) return null;
+    flat[`${section}.${key}`] = inner;
+  }
+  return flat;
+};
 
 /**
  * POST /api/institutes
- * Create a new institute (platform admin use)
+ * Create a new institute (platform administrators only).
+ * Self-service onboarding goes through POST /api/auth/signup, which creates the owner too.
  */
 const createInstitute = async (req, res, next) => {
   try {
@@ -28,7 +51,7 @@ const createInstitute = async (req, res, next) => {
 
 /**
  * GET /api/institutes
- * List institutes (paginated)
+ * List institutes (paginated, platform administrators only)
  */
 const listInstitutes = async (req, res, next) => {
   try {
@@ -61,15 +84,46 @@ const getInstitute = async (req, res, next) => {
 
 /**
  * PUT /api/institutes/:id
- * Update an institute
+ * Update an institute. Owners can edit the institute's profile; status, plan and plan limits are
+ * platform-administrator only (rejected with 400, never silently ignored).
  */
 const updateInstitute = async (req, res, next) => {
   try {
-    const allowed = ['name', 'legalName', 'contact', 'address', 'branding', 'settings', 'subscriptionPlan', 'status'];
+    const body = req.body || {};
+    const platformAdmin = isPlatformAdmin(req.user);
+
+    if (!platformAdmin) {
+      const blocked = [
+        ...PLATFORM_ONLY_FIELDS.filter((field) => body[field] !== undefined),
+        ...PLATFORM_ONLY_SETTINGS
+          .filter((field) => body.settings?.[field] !== undefined)
+          .map((field) => `settings.${field}`),
+      ];
+      if (blocked.length > 0) {
+        return res.status(400).json({
+          success: false,
+          message: `${blocked.join(', ')} can only be changed by a platform administrator.`,
+        });
+      }
+    }
+
     const updateData = {};
-    allowed.forEach((field) => {
-      if (req.body[field] !== undefined) updateData[field] = req.body[field];
+    ['name', 'legalName'].forEach((field) => {
+      if (body[field] !== undefined) updateData[field] = body[field];
     });
+    for (const section of NESTED_SECTIONS) {
+      if (body[section] === undefined) continue;
+      const flat = flattenSection(section, body[section]);
+      if (!flat) {
+        return res.status(400).json({ success: false, message: `${section} must be an object.` });
+      }
+      Object.assign(updateData, flat);
+    }
+    if (platformAdmin) {
+      PLATFORM_ONLY_FIELDS.forEach((field) => {
+        if (body[field] !== undefined) updateData[field] = body[field];
+      });
+    }
     updateData.updatedBy = req.user?._id || null;
 
     const institute = await instituteService.updateInstitute(req.params.id, updateData);

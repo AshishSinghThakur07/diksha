@@ -1,27 +1,51 @@
-﻿// server/src/controllers/auth.controller.js
+// server/src/controllers/auth.controller.js
 // Authentication controller — signup, login, logout, me, forgotPassword, resetPassword
 
 const User = require('../models/User');
 const { generateToken, setTokenCookie, clearTokenCookie } = require('../utils/jwt');
-const { generateResetToken, verifyResetToken } = require('../utils/crypto');
+const { generateResetToken, hashResetToken } = require('../utils/crypto');
+const { serializeUser, serializeInstitute } = require('../utils/serializers');
+const { isString, isNonEmptyString } = require('../utils/validation');
+const AppError = require('../utils/AppError');
+const { registerInstituteWithOwner } = require('../services/onboarding.service');
 
 // Generic error messages to prevent user enumeration
 const GENERIC_AUTH_ERROR = 'Invalid credentials. Please check your email and password.';
 const GENERIC_RESET_ERROR = 'If this email exists, a password reset link has been sent.';
 
+const SUPPORTED_LANGUAGES = ['en', 'hi'];
+
+// Identity is decided by the server. A client that tries to choose its tenant or privilege is
+// rejected loudly rather than silently ignored, so it cannot believe it joined an existing institute.
+const FORBIDDEN_SIGNUP_FIELDS = ['role', 'instituteId'];
+
 /**
  * POST /api/auth/signup
- * Register a new user
+ * Institute onboarding: creates a NEW institute and its owner together, then signs the owner in.
+ * Body: { instituteName, fullName, email, password, phone?, preferredLanguage? }
  */
 const signup = async (req, res, next) => {
   try {
-    const { fullName, email, password, phone, preferredLanguage } = req.body;
+    const body = req.body || {};
+    const { instituteName, fullName, email, password, phone, preferredLanguage } = body;
 
-    // Validate required fields
-    if (!fullName || !email || !password) {
+    const forbidden = FORBIDDEN_SIGNUP_FIELDS.filter((field) => body[field] !== undefined);
+    if (forbidden.length > 0) {
       return res.status(400).json({
         success: false,
-        message: 'Full name, email, and password are required.',
+        message: 'Role and institute are assigned by the server and cannot be set during signup.',
+      });
+    }
+
+    if (
+      !isNonEmptyString(instituteName) ||
+      !isNonEmptyString(fullName) ||
+      !isNonEmptyString(email) ||
+      !isNonEmptyString(password)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Institute name, full name, email, and password are required.',
       });
     }
 
@@ -32,17 +56,20 @@ const signup = async (req, res, next) => {
       });
     }
 
-    // Check if user already exists (anti-enumeration: same message either way for login)
-    const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
-    if (existingUser) {
-      return res.status(409).json({
+    if (phone !== undefined && !isString(phone)) {
+      return res.status(400).json({ success: false, message: 'Phone must be a string.' });
+    }
+
+    if (preferredLanguage !== undefined && !SUPPORTED_LANGUAGES.includes(preferredLanguage)) {
+      return res.status(400).json({
         success: false,
-        message: 'An account with this email already exists.',
+        message: 'Preferred language must be "en" or "hi".',
       });
     }
 
-    // Create user (password hashed by pre-save hook in User model)
-    const user = await User.create({
+    // Creates the institute + owner (password hashed by the User model's pre-save hook)
+    const { institute, user } = await registerInstituteWithOwner({
+      instituteName: instituteName.trim(),
       fullName: fullName.trim(),
       email: email.toLowerCase().trim(),
       password,
@@ -58,19 +85,18 @@ const signup = async (req, res, next) => {
       success: true,
       message: 'Account created successfully.',
       data: {
-        user: {
-          id: user._id,
-          fullName: user.fullName,
-          email: user.email,
-          phone: user.phone,
-          preferredLanguage: user.preferredLanguage,
-          avatarUrl: user.avatarUrl,
-          isEmailVerified: user.isEmailVerified,
-          createdAt: user.createdAt,
-        },
+        user: serializeUser(user),
+        institute: serializeInstitute(institute),
       },
     });
   } catch (error) {
+    if (error instanceof AppError) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+        ...(error.errors && { errors: error.errors }),
+      });
+    }
     next(error);
   }
 };
@@ -81,9 +107,9 @@ const signup = async (req, res, next) => {
  */
 const login = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
-    if (!email || !password) {
+    if (!isNonEmptyString(email) || !isNonEmptyString(password)) {
       return res.status(400).json({
         success: false,
         message: 'Email and password are required.',
@@ -114,18 +140,7 @@ const login = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: 'Logged in successfully.',
-      data: {
-        user: {
-          id: user._id,
-          fullName: user.fullName,
-          email: user.email,
-          phone: user.phone,
-          preferredLanguage: user.preferredLanguage,
-          avatarUrl: user.avatarUrl,
-          isEmailVerified: user.isEmailVerified,
-          createdAt: user.createdAt,
-        },
-      },
+      data: { user: serializeUser(user) },
     });
   } catch (error) {
     next(error);
@@ -152,22 +167,7 @@ const me = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'User not found.' });
     }
 
-    res.status(200).json({
-      success: true,
-      data: {
-        user: {
-          id: user._id,
-          fullName: user.fullName,
-          email: user.email,
-          phone: user.phone,
-          preferredLanguage: user.preferredLanguage,
-          avatarUrl: user.avatarUrl,
-          isEmailVerified: user.isEmailVerified,
-          createdAt: user.createdAt,
-          updatedAt: user.updatedAt,
-        },
-      },
-    });
+    res.status(200).json({ success: true, data: { user: serializeUser(user) } });
   } catch (error) {
     next(error);
   }
@@ -179,9 +179,9 @@ const me = async (req, res, next) => {
  */
 const forgotPassword = async (req, res, next) => {
   try {
-    const { email } = req.body;
+    const { email } = req.body || {};
 
-    if (!email) {
+    if (!isNonEmptyString(email)) {
       return res.status(400).json({ success: false, message: 'Email is required.' });
     }
 
@@ -189,7 +189,8 @@ const forgotPassword = async (req, res, next) => {
     const user = await User.findOne({ email: email.toLowerCase().trim() });
 
     if (user) {
-      const { rawToken, hashedToken } = await generateResetToken();
+      // Only the digest is stored; the raw token exists only in the (future) email.
+      const { rawToken, hashedToken } = generateResetToken();
       const expiresAt = new Date(
         Date.now() + (parseInt(process.env.RESET_TOKEN_EXPIRY_MINUTES) || 60) * 60 * 1000
       );
@@ -218,9 +219,9 @@ const forgotPassword = async (req, res, next) => {
  */
 const resetPassword = async (req, res, next) => {
   try {
-    const { token, password } = req.body;
+    const { token, password } = req.body || {};
 
-    if (!token || !password) {
+    if (!isNonEmptyString(token) || !isNonEmptyString(password)) {
       return res.status(400).json({ success: false, message: 'Token and new password are required.' });
     }
 
@@ -228,32 +229,23 @@ const resetPassword = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Password must be at least 8 characters long.' });
     }
 
-    // Find users with non-expired reset tokens
-    const users = await User.find({
-      passwordResetExpires: { $gt: new Date() },
-    }).select('+passwordResetToken +passwordResetExpires');
-
-    // Find the matching user by verifying the token
-    let matchedUser = null;
-    for (const user of users) {
-      if (user.passwordResetToken) {
-        const { verifyResetToken: verify } = require('../utils/crypto');
-        const isValid = await verify(token, user.passwordResetToken);
-        if (isValid) {
-          matchedUser = user;
-          break;
-        }
-      }
-    }
+    // Look the user up by the token's digest (indexed) and consume the token in the same atomic
+    // step: concurrent requests with one token cannot both succeed, and no user is ever scanned.
+    const matchedUser = await User.findOneAndUpdate(
+      {
+        passwordResetToken: hashResetToken(token),
+        passwordResetExpires: { $gt: new Date() },
+      },
+      { $unset: { passwordResetToken: 1, passwordResetExpires: 1 } },
+      { new: true }
+    );
 
     if (!matchedUser) {
       return res.status(400).json({ success: false, message: 'Invalid or expired reset token.' });
     }
 
-    // Update password and clear reset token fields
+    // Update password (hashed by the User model's pre-save hook)
     matchedUser.password = password;
-    matchedUser.passwordResetToken = undefined;
-    matchedUser.passwordResetExpires = undefined;
     await matchedUser.save();
 
     // Clear any existing auth cookie

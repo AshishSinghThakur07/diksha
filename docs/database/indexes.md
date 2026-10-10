@@ -19,10 +19,12 @@
 
 | Index Name | Fields | Unique | Purpose |
 |---|---|---|---|
-| `idx_user_institute_phone_unique` | `instituteId + phone` | Yes (sparse) | Phone unique per institute |
-| `idx_user_institute_email_unique` | `instituteId + email` | Yes (sparse) | Email unique per institute |
+| `idx_user_institute_phone_unique` | `instituteId + phone` | Yes (partial: `phone > ''`) | Phone unique per institute; empty phones are exempt |
+| `idx_user_institute_email_unique` | `instituteId + email` | Yes (partial: `email > ''`) | Email unique per institute; empty emails are exempt |
 | `idx_user_institute_role` | `instituteId + role` | No | List teachers/students of an institute |
 | `idx_user_institute_status` | `instituteId + status` | No | Filter active users per institute |
+| `idx_user_email_lookup` | `email` | No | Login / signup / forgot-password resolve an account by email alone |
+| `idx_user_password_reset_token` | `passwordResetToken` | No (sparse) | Password reset finds the user by the token's SHA-256 digest |
 
 **Why per-institute uniqueness?**
 The same phone number may belong to different people at different institutes.

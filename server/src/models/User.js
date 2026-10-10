@@ -101,15 +101,20 @@ const userSchema = new mongoose.Schema(
 // Phone unique per institute (not globally — same phone can exist across institutes)
 userSchema.index(
   { instituteId: 1, phone: 1 },
-  { unique: true, sparse: true, partialFilterExpression: { phone: { $ne: '' } }, name: 'idx_user_institute_phone_unique' }
+  // `$gt: ''` = "non-empty string". MongoDB rejects `$ne` in a partial filter and rejects `sparse` + `partialFilterExpression` together.
+  { unique: true, partialFilterExpression: { phone: { $gt: '' } }, name: 'idx_user_institute_phone_unique' }
 );
 // Email unique per institute
 userSchema.index(
   { instituteId: 1, email: 1 },
-  { unique: true, sparse: true, partialFilterExpression: { email: { $ne: '' } }, name: 'idx_user_institute_email_unique' }
+  { unique: true, partialFilterExpression: { email: { $gt: '' } }, name: 'idx_user_institute_email_unique' }
 );
 userSchema.index({ instituteId: 1, role: 1 },   { name: 'idx_user_institute_role' });
 userSchema.index({ instituteId: 1, status: 1 },  { name: 'idx_user_institute_status' });
+// Login / signup / forgot-password resolve an account by email alone (no tenant yet).
+userSchema.index({ email: 1 }, { name: 'idx_user_email_lookup' });
+// Password reset finds the user by the token's SHA-256 digest. Sparse: only users with a pending reset.
+userSchema.index({ passwordResetToken: 1 }, { sparse: true, name: 'idx_user_password_reset_token' });
 
 // ─── Pre-save: hash password ───────────────────────────────────────────────────
 userSchema.pre('save', async function (next) {

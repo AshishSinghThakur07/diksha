@@ -4,8 +4,8 @@
 import api from './api';
 
 /**
- * Sign up a new user
- * @param {{ fullName, email, password, phone?, preferredLanguage? }} data
+ * Register a new institute and its owner (institute onboarding). role / instituteId are decided by the server.
+ * @param {{ instituteName, fullName, email, password, phone?, preferredLanguage? }} data
  */
 export const signupUser = async (data) => {
   const response = await api.post('/auth/signup', data);
