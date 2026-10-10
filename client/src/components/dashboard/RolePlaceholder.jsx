@@ -11,6 +11,7 @@ import { BranchDashboardFoundation } from '../branches';
 import { useAuth } from '../../context/AuthContext';
 import { useBranches } from '../../context/BranchContext';
 import DashboardHeader from './DashboardHeader';
+import { branchPath } from '../../utils/dashboardPresentation';
 
 export const RolePlaceholder = () => {
   const { user } = useAuth();
@@ -30,9 +31,11 @@ export const RolePlaceholder = () => {
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <p className="text-lg font-semibold text-slate-900">{activeBranch.name}</p>
               <StatusBadge status={activeBranch.status} />
-              <Link to={`/dashboard/branches/${activeBranch.id}`} className="text-sm font-medium text-primary-700 hover:underline">
-                View branch
-              </Link>
+              {branchPath(activeBranch.id) && (
+                <Link to={branchPath(activeBranch.id)} className="text-sm font-medium text-primary-700 hover:underline">
+                  View branch
+                </Link>
+              )}
             </div>
           ) : (
             <p className="mt-2 text-sm text-slate-600">

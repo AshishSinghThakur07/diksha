@@ -18,11 +18,12 @@ const Arrow = () => (
   </svg>
 );
 
-export const QuickActions = ({ actions }) => {
+/** `columns` is the grid layout from "sm" up, written out in full so Tailwind can see the class names. */
+export const QuickActions = ({ actions, columns = 'sm:grid-cols-2 xl:grid-cols-1' }) => {
   if (!Array.isArray(actions) || actions.length === 0) return null;
 
   return (
-    <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-1" aria-label="Quick actions">
+    <ul className={`grid grid-cols-1 gap-2 ${columns}`} aria-label="Quick actions">
       {actions.map((a) => (
         <li key={a.id}>
           {a.enabled && a.to ? (

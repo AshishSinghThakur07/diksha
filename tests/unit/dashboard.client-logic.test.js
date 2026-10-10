@@ -123,6 +123,33 @@ describe('navigation: the sidebar never links to a route that does not exist', (
   });
 });
 
+describe('dashboard pages and components: every literal link is a route that exists', () => {
+  const dirs = ['pages/dashboard', 'components/dashboard'];
+  const files = dirs.flatMap((d) => fs.readdirSync(path.join(CLIENT, d)).filter((f) => f.endsWith('.jsx')).map((f) => path.join(CLIENT, d, f)));
+
+  test('every to="/…" (and to: \'/…\') written in a dashboard page or component is defined in App.jsx', () => {
+    let checked = 0;
+    for (const file of files) {
+      const code = fs.readFileSync(file, 'utf8');
+      for (const m of code.matchAll(/\bto=(?:"|\{')(\/[^"'?]*)/g)) {
+        assert.ok(isDefined(m[1]), `${path.basename(file)} links to ${m[1]}, which App.jsx does not define`);
+        checked += 1;
+      }
+      // a link with a variable part is built by branchPath (validated id), not by pasting a server string into a template
+      assert.ok(!/\bto=\{`[^`]*\$\{/.test(code), `${path.basename(file)} builds a link from a template literal — use branchPath`);
+    }
+    assert.ok(checked >= 4, `only ${checked} literal links found — the scan is not looking at the right place`);
+  });
+
+  test('no dashboard file builds a link from a response string, and none uses dangerouslySetInnerHTML', () => {
+    for (const file of files) {
+      const code = fs.readFileSync(file, 'utf8');
+      assert.ok(!/dangerouslySetInnerHTML/.test(code), `${path.basename(file)} injects HTML`);
+      assert.ok(!/window\.location|location\.href\s*=/.test(code), `${path.basename(file)} navigates by assigning a location`);
+    }
+  });
+});
+
 describe('presentation helpers: format what the server returned, never invent', () => {
   let pres;
   before(async () => {
@@ -169,6 +196,35 @@ describe('presentation helpers: format what the server returned, never invent', 
     assert.equal(pres.checklistSummary({ complete: 1, total: 1, percent: 100 }), 'All steps complete');
     assert.equal(pres.checklistSummary({ complete: 0, total: 1, percent: 0 }), '0 of 1 step complete');
     for (const bad of [null, undefined, {}, { complete: 0, total: 0 }, { complete: 1, total: 'x' }]) assert.equal(pres.checklistSummary(bad), 'No steps to complete right now');
+  });
+
+  test('a branch link is built only from one of our ids, and points at a real route', () => {
+    const id = '0123456789abcdef01234567';
+    assert.equal(pres.branchPath(id), `/dashboard/branches/${id}`);
+    assert.ok(isDefined(pres.branchPath(id)));
+    for (const bad of ['', 'abc', `${id}0`, id.toUpperCase(), '../../evil', `${id}/../x`, 'javascript:alert(1)', null, undefined, 5, {}, [id]]) assert.equal(pres.branchPath(bad), null, String(bad));
+  });
+
+  test('branch status: words for the three real states, a neutral label for anything else', () => {
+    assert.equal(pres.branchStatusMeta('active').label, 'Active');
+    assert.equal(pres.branchStatusMeta('suspended').variant, 'warning');
+    assert.equal(pres.branchStatusMeta('archived').label, 'Archived');
+    for (const bad of ['x', null, undefined, 5, 'constructor', '__proto__']) assert.equal(pres.branchStatusMeta(bad).label, 'Unknown', String(bad));
+  });
+
+  test('subscription timing: only what the server computed, and never "—" or a made-up date', () => {
+    const fmt = (v) => (v ? `D(${v})` : '—');
+    const base = { hasSubscription: true, trial: null, periodEndsAt: null, cancelsAtPeriodEnd: false };
+    assert.deepEqual(pres.describeSubscriptionTiming({ ...base, trial: { daysLeft: 5, endsAt: 'T' } }, fmt), ['5 days left in your free trial (ends D(T))']);
+    assert.deepEqual(pres.describeSubscriptionTiming({ ...base, trial: { daysLeft: 1, endsAt: 'T' } }, fmt), ['1 day left in your free trial (ends D(T))']);
+    assert.deepEqual(pres.describeSubscriptionTiming({ ...base, trial: { daysLeft: 0, endsAt: null } }, fmt), ['0 days left in your free trial']);
+    assert.deepEqual(pres.describeSubscriptionTiming({ ...base, trial: { daysLeft: null, endsAt: 'T' } }, fmt), ['Your free trial ends D(T)']);
+    assert.deepEqual(pres.describeSubscriptionTiming({ ...base, trial: { daysLeft: null, endsAt: null } }, fmt), []);
+    assert.deepEqual(pres.describeSubscriptionTiming({ ...base, periodEndsAt: 'P' }, fmt), ['Current period ends D(P)']);
+    assert.deepEqual(pres.describeSubscriptionTiming({ ...base, periodEndsAt: null }, fmt), []);
+    assert.deepEqual(pres.describeSubscriptionTiming({ ...base, periodEndsAt: 'P', cancelsAtPeriodEnd: true }, fmt), ['Current period ends D(P)', 'Cancellation is scheduled for the end of the current period.']);
+    for (const none of [null, undefined, {}, { hasSubscription: false }, { hasSubscription: 'yes' }]) assert.deepEqual(pres.describeSubscriptionTiming(none, fmt), []);
+    assert.deepEqual(pres.describeSubscriptionTiming({ ...base, periodEndsAt: 'P' }), [], 'without a formatter there is no date to show');
   });
 
   test('alert tones, "not set" and location joining', () => {

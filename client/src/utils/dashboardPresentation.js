@@ -61,6 +61,47 @@ export const ALERT_TONES = Object.freeze({
 
 export const alertTone = (severity) => (typeof severity === 'string' && Object.hasOwn(ALERT_TONES, severity) ? ALERT_TONES[severity] : ALERT_TONES.info);
 
+// ─── branches ────────────────────────────────────────────────────────────────
+const OBJECT_ID = /^[a-f0-9]{24}$/;
+
+/** The details page of a branch, or null when the id is not one of our ids — a server value can never bend a path. */
+export const branchPath = (id) => (typeof id === 'string' && OBJECT_ID.test(id) ? `/dashboard/branches/${id}` : null);
+
+export const BRANCH_STATUS_META = Object.freeze({
+  active: { label: 'Active', variant: 'success' },
+  suspended: { label: 'Suspended', variant: 'warning' },
+  archived: { label: 'Archived', variant: 'default' },
+});
+
+export const branchStatusMeta = (status) =>
+  (typeof status === 'string' && Object.hasOwn(BRANCH_STATUS_META, status) ? BRANCH_STATUS_META[status] : { label: 'Unknown', variant: 'default' });
+
+// ─── subscription timing ─────────────────────────────────────────────────────
+/**
+ * The sentences under the plan name, from what the server computed (it owns the clock — nothing is derived from the browser's time).
+ * `formatDate` is injected so this stays import-free; a date it cannot format is left out of the sentence, never shown as "—".
+ */
+export const describeSubscriptionTiming = (subscription, formatDate) => {
+  const lines = [];
+  if (!subscription || subscription.hasSubscription !== true) return lines;
+  const date = (value) => {
+    const out = typeof formatDate === 'function' ? formatDate(value) : '';
+    return out && out !== '—' ? out : null;
+  };
+
+  if (subscription.trial) {
+    const left = subscription.trial.daysLeft;
+    const ends = date(subscription.trial.endsAt);
+    if (Number.isSafeInteger(left) && left >= 0) lines.push(`${left === 1 ? '1 day' : `${left} days`} left in your free trial${ends ? ` (ends ${ends})` : ''}`);
+    else if (ends) lines.push(`Your free trial ends ${ends}`);
+  } else {
+    const ends = date(subscription.periodEndsAt);
+    if (ends) lines.push(`Current period ends ${ends}`);
+  }
+  if (subscription.cancelsAtPeriodEnd === true) lines.push('Cancellation is scheduled for the end of the current period.');
+  return lines;
+};
+
 // ─── generic ─────────────────────────────────────────────────────────────────
 /** "Not set" for an empty string; a non-string is also "Not set". */
 export const orNotSet = (value) => (typeof value === 'string' && value.trim() !== '' ? value : 'Not set');

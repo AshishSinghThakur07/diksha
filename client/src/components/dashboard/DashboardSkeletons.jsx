@@ -27,10 +27,19 @@ export const SectionSkeleton = ({ lines = 3, className = '' }) => (
   </div>
 );
 
-/** Layout used by the institute and branch dashboards: a metric row, then a wide column and a narrow column. */
+export const QuickActionsSkeleton = ({ count = 4 }) => (
+  <div aria-hidden="true" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+    {Array.from({ length: count }, (_, i) => (
+      <Skeleton key={i} className="h-11 w-full rounded-xl" />
+    ))}
+  </div>
+);
+
+/** Layout used by the institute and branch dashboards: a metric row, a row of shortcuts, then a wide column and a narrow column. */
 export const DashboardBodySkeleton = () => (
   <div className="space-y-6">
     <MetricGridSkeleton />
+    <QuickActionsSkeleton />
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="space-y-6">
         <SectionSkeleton lines={4} />

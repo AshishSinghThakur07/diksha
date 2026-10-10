@@ -7,4 +7,7 @@ export { DashboardSection, SectionNote } from './DashboardSection';
 export { QuickActions } from './QuickActions';
 export { SetupChecklist } from './SetupChecklist';
 export { ActivityFeed } from './ActivityFeed';
-export { MetricGridSkeleton, SectionSkeleton, DashboardBodySkeleton } from './DashboardSkeletons';
+export { MetricGridSkeleton, SectionSkeleton, QuickActionsSkeleton, DashboardBodySkeleton } from './DashboardSkeletons';
+export { BranchOverview } from './BranchOverview';
+export { SubscriptionSummary } from './SubscriptionSummary';
+export { InstituteProfile } from './InstituteProfile';
