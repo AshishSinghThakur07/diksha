@@ -2,6 +2,8 @@
 // Thin HTTP layer. All authorization and lifecycle rules live in services/subscription.service.js.
 
 const subscriptionService = require('../services/subscription.service');
+const planChangeService = require('../services/subscriptionPlanChange.service');
+const eventsService = require('../services/subscriptionEvents.service');
 
 const handle = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 
@@ -19,9 +21,22 @@ const listAll = handle(async (req, res) => {
   res.status(200).json({ success: true, data: await subscriptionService.listSubscriptions(req.access, req.query) });
 });
 
+const events = handle(async (req, res) => {
+  res.status(200).json({ success: true, data: await eventsService.getSubscriptionEvents(req.access, req.query) });
+});
+
 module.exports = {
   get,
   listAll,
+  events,
+  requestPlanChange: handle(async (req, res) => {
+    const data = await planChangeService.requestPlanChange(req.access, req.body);
+    res.status(201).json({ success: true, message: 'Your request was recorded. A platform administrator will review it.', data });
+  }),
+  changePlan: handle(async (req, res) => {
+    const data = await planChangeService.applyPlanChange(req.access, req.body);
+    res.status(200).json({ success: true, message: 'Plan changed.', data });
+  }),
   trial: handle(async (req, res) => {
     const data = await subscriptionService.startTrial(req.access, req.body);
     res.status(201).json({ success: true, message: 'Trial started.', data });

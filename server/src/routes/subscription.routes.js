@@ -14,12 +14,14 @@ const controller = require('../controllers/subscription.controller');
 const router = express.Router();
 router.use(protect, resolveAccess);
 
-router.get('/', requirePermission(PERMISSIONS.SUBSCRIPTION_READ), controller.get);
+router.get('/',       requirePermission(PERMISSIONS.SUBSCRIPTION_READ), controller.get);
+router.get('/events', requirePermission(PERMISSIONS.SUBSCRIPTION_READ), controller.events);
 
 // Institute self-service
 router.post('/trial',               requirePermission(PERMISSIONS.SUBSCRIPTION_START_TRIAL), controller.trial);
 router.post('/cancel',              requirePermission(PERMISSIONS.SUBSCRIPTION_CANCEL),      controller.cancel);
 router.post('/revoke-cancellation', requirePermission(PERMISSIONS.SUBSCRIPTION_CANCEL),      controller.revokeCancellation);
+router.post('/plan-change-request', requirePermission(PERMISSIONS.SUBSCRIPTION_REQUEST_CHANGE), controller.requestPlanChange);
 
 // Platform only (until the payment module exists these are the only ways to move a subscription onto/within a paid plan)
 router.post('/assign',   requirePermission(PERMISSIONS.SUBSCRIPTION_MANAGE), controller.assign);
@@ -28,5 +30,6 @@ router.post('/pause',    requirePermission(PERMISSIONS.SUBSCRIPTION_MANAGE), con
 router.post('/past-due', requirePermission(PERMISSIONS.SUBSCRIPTION_MANAGE), controller.pastDue);
 router.post('/renew',    requirePermission(PERMISSIONS.SUBSCRIPTION_MANAGE), controller.renew);
 router.post('/expire',   requirePermission(PERMISSIONS.SUBSCRIPTION_MANAGE), controller.expire);
+router.post('/change-plan', requirePermission(PERMISSIONS.SUBSCRIPTION_MANAGE), controller.changePlan);
 
 module.exports = router;

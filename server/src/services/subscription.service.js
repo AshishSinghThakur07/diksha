@@ -25,10 +25,57 @@ const { canTransition, isEffectiveStatus } = require('../subscription/lifecycle'
 const { computeState } = require('../subscription/state');
 const { addDays, addInterval } = require('../subscription/time');
 const clock = require('../subscription/clock');
+const { recordEvent, LAPSE_REASONS, LAPSE_EVENT } = require('../subscription/events');
 const { formatMoney } = require('../subscription/money');
 const {
   parse, emptyBodySchema, reasonBodySchema, planBodySchema, activateBodySchema, cancelBodySchema, listSubscriptionsQuerySchema,
 } = require('../validators/subscription.validator');
+
+// ─── audit: every state change is recorded, or it is not applied ──────────────
+// MongoDB (standalone) has no multi-document transactions, so the change is written first, the event second, and if the
+// event cannot be written the change is COMPENSATED (restored) and the request fails. History is therefore never missing
+// an entry for a change that took effect.
+const MUTABLE_FIELDS = ['status', 'planId', 'currentPeriodStart', 'currentPeriodEnd', 'cancelAtPeriodEnd', 'cancelledAt', 'pausedAt', 'pastDueSince', 'endedAt', 'updatedBy'];
+
+const revertChange = async (before, after) => {
+  const $set = Object.fromEntries(MUTABLE_FIELDS.map((k) => [k, before[k] === undefined ? null : before[k]]));
+  // pinned to the state we wrote: if someone changed it again in the meantime we must not clobber that
+  await Subscription.updateOne({ _id: after._id, status: after.status, updatedAt: after.updatedAt }, { $set }).byTenant(after.instituteId);
+};
+
+const auditFailure = (err) => {
+  console.error('[subscription] could not record the audit event:', err && err.message);
+  return new AppError(500, 'We could not record this change, so it was not applied. Please try again.', { code: 'AUDIT_FAILED' });
+};
+
+/**
+ * Apply a change to an existing subscription and record its event.
+ * @param before   the record the decision was based on
+ * @param perform  () => updated record (applyTransition / applyFlagChange)
+ * @param describe (updated) => event fields (type, fromStatus, toStatus, fromPlanId, toPlanId, reason)
+ */
+const commitChange = async (access, before, perform, describe) => {
+  const after = await perform();
+  try {
+    await recordEvent({ instituteId: after.instituteId, subscriptionId: after._id, ...describe(after) }, access);
+  } catch (err) {
+    await revertChange(before, after).catch((e) => console.error('[subscription] compensation failed:', e.message));
+    throw auditFailure(err);
+  }
+  return after;
+};
+
+/** Create a subscription and record its first event; remove the new record again if the event cannot be written. */
+const createWithEvent = async (access, doc, describe) => {
+  const created = (await Subscription.create(doc)).toObject();
+  try {
+    await recordEvent({ instituteId: created.instituteId, subscriptionId: created._id, ...describe(created) }, access);
+  } catch (err) {
+    await Subscription.deleteOne({ _id: created._id }).byTenant(created.instituteId).catch(() => {});
+    throw auditFailure(err);
+  }
+  return created;
+};
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -59,13 +106,33 @@ const persistLapse = async (sub, lapse) => {
     patch.endedAt = lapse.at;
     if (lapse.to === S.CANCELLED) patch.cancelledAt = sub.cancelledAt || lapse.at;
   }
-  return Subscription.findOneAndUpdate(
+  const updated = await Subscription.findOneAndUpdate(
     { _id: sub._id, status: sub.status },
     { $set: { ...patch, updatedBy: null } }, // null = the system
     { new: true }
   )
     .byTenant(sub.instituteId)
     .lean();
+  if (!updated) return null;
+  try {
+    await recordEvent(
+      {
+        instituteId: sub.instituteId,
+        subscriptionId: sub._id,
+        type: LAPSE_EVENT[lapse.to],
+        fromStatus: sub.status,
+        toStatus: lapse.to,
+        fromPlanId: sub.planId,
+        toPlanId: sub.planId,
+        reason: LAPSE_REASONS[lapse.reason] || '',
+      },
+      null
+    );
+  } catch (err) {
+    await revertChange(sub, updated).catch((e) => console.error('[subscription] compensation failed:', e.message));
+    throw auditFailure(err);
+  }
+  return updated;
 };
 
 /** Bring a stored subscription up to date with the clock (may chain, e.g. active → past_due → expired). */
@@ -280,6 +347,16 @@ const duplicateToConflict = (err) => {
 };
 
 // ─── actions ──────────────────────────────────────────────────────────────────
+/** Event fields for a change from `before` to `after`. */
+const eventFor = (type, before, reason) => (after) => ({
+  type,
+  fromStatus: before.status,
+  toStatus: after.status,
+  fromPlanId: before.planId,
+  toPlanId: after.planId,
+  reason: reason || '',
+});
+
 /** Start a free trial. Once per institute, ever; only on an offered plan that has a trial. */
 const startTrial = async (access, body) => {
   assertCan(access, PERMISSIONS.SUBSCRIPTION_START_TRIAL);
@@ -295,16 +372,20 @@ const startTrial = async (access, body) => {
   }
 
   try {
-    await Subscription.create({
-      instituteId: access.instituteId,
-      planId: plan._id,
-      status: S.TRIALING,
-      startedAt: now,
-      trialStart: now,
-      trialEnd: addDays(now, plan.trialDays),
-      createdBy: access.userId,
-      updatedBy: access.userId,
-    });
+    await createWithEvent(
+      access,
+      {
+        instituteId: access.instituteId,
+        planId: plan._id,
+        status: S.TRIALING,
+        startedAt: now,
+        trialStart: now,
+        trialEnd: addDays(now, plan.trialDays),
+        createdBy: access.userId,
+        updatedBy: access.userId,
+      },
+      (created) => ({ type: 'TRIAL_STARTED', fromStatus: null, toStatus: S.TRIALING, fromPlanId: null, toPlanId: created.planId })
+    );
   } catch (err) {
     throw duplicateToConflict(err);
   }
@@ -320,15 +401,19 @@ const assignSubscription = async (access, body) => {
   const plan = await loadOfferablePlan(access, planId);
 
   try {
-    await Subscription.create({
-      instituteId: access.instituteId,
-      planId: plan._id,
-      status: S.ACTIVE,
-      startedAt: now,
-      ...periodFor(plan, now),
-      createdBy: access.userId,
-      updatedBy: access.userId,
-    });
+    await createWithEvent(
+      access,
+      {
+        instituteId: access.instituteId,
+        planId: plan._id,
+        status: S.ACTIVE,
+        startedAt: now,
+        ...periodFor(plan, now),
+        createdBy: access.userId,
+        updatedBy: access.userId,
+      },
+      (created) => ({ type: 'SUBSCRIPTION_ACTIVATED', fromStatus: null, toStatus: S.ACTIVE, fromPlanId: null, toPlanId: created.planId })
+    );
   } catch (err) {
     throw duplicateToConflict(err);
   }
@@ -338,7 +423,7 @@ const assignSubscription = async (access, body) => {
 /** PLATFORM: trialing / past_due / paused → active (optionally on a different plan when converting a trial). */
 const activateSubscription = async (access, body) => {
   assertCan(access, PERMISSIONS.SUBSCRIPTION_MANAGE);
-  const { planId } = parse(activateBodySchema, body);
+  const { planId, reason } = parse(activateBodySchema, body);
   const { now, sub } = await loadCurrentForAction(access);
   requireCurrent(sub);
 
@@ -357,32 +442,34 @@ const activateSubscription = async (access, body) => {
     throw AppError.conflict('The billing period has already ended. Renew the subscription instead.', { code: 'PERIOD_ENDED' });
   }
 
-  await applyTransition(access, sub, S.ACTIVE, patch);
+  await commitChange(access, sub, () => applyTransition(access, sub, S.ACTIVE, patch), eventFor('SUBSCRIPTION_ACTIVATED', sub, reason));
   return buildView(access, now);
 };
 
 /** PLATFORM: active → paused. Access stops; the billing period is not extended. */
 const pauseSubscription = async (access, body) => {
   assertCan(access, PERMISSIONS.SUBSCRIPTION_MANAGE);
-  parse(reasonBodySchema, body);
+  const { reason } = parse(reasonBodySchema, body);
   const { now, sub } = await loadCurrentForAction(access);
-  await applyTransition(access, requireCurrent(sub), S.PAUSED, { pausedAt: now });
+  requireCurrent(sub);
+  await commitChange(access, sub, () => applyTransition(access, sub, S.PAUSED, { pausedAt: now }), eventFor('SUBSCRIPTION_PAUSED', sub, reason));
   return buildView(access, now);
 };
 
 /** PLATFORM (future: payment module): active → past_due. Starts the grace window now. */
 const markPastDue = async (access, body) => {
   assertCan(access, PERMISSIONS.SUBSCRIPTION_MANAGE);
-  parse(reasonBodySchema, body);
+  const { reason } = parse(reasonBodySchema, body);
   const { now, sub } = await loadCurrentForAction(access);
-  await applyTransition(access, requireCurrent(sub), S.PAST_DUE, { pastDueSince: now });
+  requireCurrent(sub);
+  await commitChange(access, sub, () => applyTransition(access, sub, S.PAST_DUE, { pastDueSince: now }), eventFor('SUBSCRIPTION_PAST_DUE', sub, reason));
   return buildView(access, now);
 };
 
 /** PLATFORM (future: payment module): extend the billing period by one interval and make the subscription active. */
 const renewSubscription = async (access, body) => {
   assertCan(access, PERMISSIONS.SUBSCRIPTION_MANAGE);
-  parse(reasonBodySchema, body);
+  const { reason } = parse(reasonBodySchema, body);
   const { now, sub } = await loadCurrentForAction(access);
   requireCurrent(sub);
   if (![S.ACTIVE, S.PAST_DUE, S.PAUSED].includes(sub.status)) {
@@ -395,17 +482,22 @@ const renewSubscription = async (access, body) => {
   const start = new Date(sub.currentPeriodEnd) > now ? new Date(sub.currentPeriodEnd) : now; // early renewals extend, late ones restart
   const patch = { currentPeriodStart: start, currentPeriodEnd: addInterval(start, plan.billingInterval), pausedAt: null, pastDueSince: null };
 
-  if (sub.status === S.ACTIVE) await applyFlagChange(access, sub, patch);
-  else await applyTransition(access, sub, S.ACTIVE, patch);
+  await commitChange(
+    access,
+    sub,
+    () => (sub.status === S.ACTIVE ? applyFlagChange(access, sub, patch) : applyTransition(access, sub, S.ACTIVE, patch)),
+    eventFor('SUBSCRIPTION_RENEWED', sub, reason)
+  );
   return buildView(access, now);
 };
 
 /** PLATFORM: end the subscription without renewal. */
 const expireSubscription = async (access, body) => {
   assertCan(access, PERMISSIONS.SUBSCRIPTION_MANAGE);
-  parse(reasonBodySchema, body);
+  const { reason } = parse(reasonBodySchema, body);
   const { now, sub } = await loadCurrentForAction(access);
-  await applyTransition(access, requireCurrent(sub), S.EXPIRED, { endedAt: now });
+  requireCurrent(sub);
+  await commitChange(access, sub, () => applyTransition(access, sub, S.EXPIRED, { endedAt: now }), eventFor('SUBSCRIPTION_EXPIRED', sub, reason));
   return buildView(access, now);
 };
 
@@ -417,7 +509,7 @@ const expireSubscription = async (access, body) => {
  */
 const cancelSubscription = async (access, body) => {
   assertCan(access, PERMISSIONS.SUBSCRIPTION_CANCEL);
-  const { immediately } = parse(cancelBodySchema, body);
+  const { immediately, reason } = parse(cancelBodySchema, body);
   const { now, sub } = await loadCurrentForAction(access);
   requireCurrent(sub);
 
@@ -426,9 +518,9 @@ const cancelSubscription = async (access, body) => {
 
   const hasPeriod = !!sub.currentPeriodEnd && [S.ACTIVE, S.PAST_DUE].includes(sub.status);
   if (!hasPeriod || immediately) {
-    await applyTransition(access, sub, S.CANCELLED, { cancelledAt: now, endedAt: now });
+    await commitChange(access, sub, () => applyTransition(access, sub, S.CANCELLED, { cancelledAt: now, endedAt: now }), eventFor('SUBSCRIPTION_CANCELLED', sub, reason));
   } else {
-    await applyFlagChange(access, sub, { cancelAtPeriodEnd: true, cancelledAt: now });
+    await commitChange(access, sub, () => applyFlagChange(access, sub, { cancelAtPeriodEnd: true, cancelledAt: now }), eventFor('CANCELLATION_REQUESTED', sub, reason));
   }
   return buildView(access, now);
 };
@@ -440,7 +532,7 @@ const revokeCancellation = async (access, body) => {
   const { now, sub } = await loadCurrentForAction(access);
   requireCurrent(sub);
   if (!sub.cancelAtPeriodEnd) throw AppError.conflict('No cancellation is scheduled.', { code: 'NO_CANCELLATION' });
-  await applyFlagChange(access, sub, { cancelAtPeriodEnd: false, cancelledAt: null });
+  await commitChange(access, sub, () => applyFlagChange(access, sub, { cancelAtPeriodEnd: false, cancelledAt: null }), eventFor('CANCELLATION_REVOKED', sub, ''));
   return buildView(access, now);
 };
 
@@ -515,6 +607,11 @@ module.exports = {
   requireCurrent,
   applyTransition,
   applyFlagChange,
+  commitChange,
+  eventFor,
+  loadLatest,
+  loadById,
+  hasAnySubscription,
   loadOfferablePlan,
   buildView,
   toPlanSummary,
