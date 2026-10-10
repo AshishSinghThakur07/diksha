@@ -22,6 +22,10 @@ const listAll = handle(async (req, res) => {
   res.status(200).json({ success: true, data: await subscriptionService.listSubscriptions(req.access, req.query) });
 });
 
+const listUnsubscribed = handle(async (req, res) => {
+  res.status(200).json({ success: true, data: await subscriptionService.listUnsubscribedInstitutes(req.access, req.query) });
+});
+
 const events = handle(async (req, res) => {
   res.status(200).json({ success: true, data: await eventsService.getSubscriptionEvents(req.access, req.query) });
 });
@@ -33,6 +37,7 @@ const entitlements = handle(async (req, res) => {
 module.exports = {
   get,
   listAll,
+  listUnsubscribed,
   events,
   entitlements,
   requestPlanChange: handle(async (req, res) => {

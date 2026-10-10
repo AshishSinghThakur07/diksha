@@ -32,7 +32,7 @@ export const FileInput = React.forwardRef(({
       {label && (
         <label htmlFor={inputId} className="text-xs sm:text-sm font-medium text-slate-700 select-none">
           {label}
-          {required && <span className="ml-1 text-red-500">*</span>}
+          {required && <span className="ml-1 text-red-600" aria-hidden="true">*</span>}
         </label>
       )}
 

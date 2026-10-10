@@ -13,7 +13,8 @@ entitlement/limit enforcement, a trial foundation, an append-only history, platf
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Audit, mapping of the brief to MERN, the six concepts, layering, decisions D1–D12, payment boundary |
 | [DATA_MODEL.md](./DATA_MODEL.md) | `plans`, `plan_entitlements`, `subscriptions`, `subscription_events`, money, dates, migration |
 | [LIFECYCLE.md](./LIFECYCLE.md) | Plan and subscription state machines, actions, cancellation, time-driven transitions |
-| ENTITLEMENTS.md · USAGE_LIMITS.md · AUTHORIZATION.md · API.md · TESTING.md · VERIFICATION.md | added as the sprints land |
+| [ENTITLEMENTS.md](./ENTITLEMENTS.md) · [USAGE_LIMITS.md](./USAGE_LIMITS.md) · [UI.md](./UI.md) | the entitlement catalog, usage & feature gating, and the screens |
+| AUTHORIZATION.md · API.md · TESTING.md · VERIFICATION.md | added as the sprints land |
 
 ## Sprints
 

@@ -5,6 +5,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { BranchProvider } from './context/BranchContext';
+import { SubscriptionProvider } from './context/SubscriptionContext';
 import { ToastProvider } from './components/feedback/Toast';
 import { OfflineBanner } from './components/feedback/OfflineBanner';
 import { PwaInstallPrompt } from './components/feedback/PwaInstallPrompt';
@@ -22,6 +23,11 @@ import BranchListPage from './pages/branches/BranchListPage';
 import BranchCreatePage from './pages/branches/BranchCreatePage';
 import BranchDetailsPage from './pages/branches/BranchDetailsPage';
 import BranchEditPage from './pages/branches/BranchEditPage';
+import SubscriptionPage from './pages/subscription/SubscriptionPage';
+import PlanListPage from './pages/platform/PlanListPage';
+import PlanEditorPage from './pages/platform/PlanEditorPage';
+import SubscriptionListPage from './pages/platform/SubscriptionListPage';
+import InstituteSubscriptionPage from './pages/platform/InstituteSubscriptionPage';
 
 /**
  * ProtectedRoute — redirects to login if not authenticated
@@ -122,6 +128,14 @@ const AppRoutes = () => (
       <Route path="/dashboard/branches/:branchId" element={<ProtectedRoute><BranchDetailsPage /></ProtectedRoute>} />
       <Route path="/dashboard/branches/:branchId/edit" element={<ProtectedRoute><BranchEditPage /></ProtectedRoute>} />
 
+      {/* Subscription (institute) and platform administration. Routes only require a session: the server authorizes every request. */}
+      <Route path="/dashboard/subscription" element={<ProtectedRoute><SubscriptionPage /></ProtectedRoute>} />
+      <Route path="/platform/plans" element={<ProtectedRoute><PlanListPage /></ProtectedRoute>} />
+      <Route path="/platform/plans/new" element={<ProtectedRoute><PlanEditorPage /></ProtectedRoute>} />
+      <Route path="/platform/plans/:planId" element={<ProtectedRoute><PlanEditorPage /></ProtectedRoute>} />
+      <Route path="/platform/subscriptions" element={<ProtectedRoute><SubscriptionListPage /></ProtectedRoute>} />
+      <Route path="/platform/subscriptions/:instituteId" element={<ProtectedRoute><InstituteSubscriptionPage /></ProtectedRoute>} />
+
       {/* Catch-all — 404 redirect to home */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
@@ -133,9 +147,11 @@ const App = () => (
   <BrowserRouter>
     <AuthProvider>
       <BranchProvider>
-        <ToastProvider>
-          <AppRoutes />
-        </ToastProvider>
+        <SubscriptionProvider>
+          <ToastProvider>
+            <AppRoutes />
+          </ToastProvider>
+        </SubscriptionProvider>
       </BranchProvider>
     </AuthProvider>
   </BrowserRouter>

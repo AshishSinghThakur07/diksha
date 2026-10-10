@@ -29,6 +29,7 @@ const { recordEvent, LAPSE_REASONS, LAPSE_EVENT } = require('../subscription/eve
 const { formatMoney } = require('../subscription/money');
 const {
   parse, emptyBodySchema, reasonBodySchema, planBodySchema, activateBodySchema, cancelBodySchema, listSubscriptionsQuerySchema,
+  unsubscribedQuerySchema,
 } = require('../validators/subscription.validator');
 
 // ─── audit: every state change is recorded, or it is not applied ──────────────
@@ -263,7 +264,11 @@ const buildView = async (access, now = clock.now()) => {
 // ─── read ─────────────────────────────────────────────────────────────────────
 const getCurrentSubscription = async (access) => {
   assertCan(access, PERMISSIONS.SUBSCRIPTION_READ);
-  return buildView(access);
+  const view = await buildView(access);
+  if (!isPlatform(access)) return view;
+  // The platform works on one institute at a time: say which one (an institute admin already knows)
+  const institute = await Institute.findById(access.instituteId).select('name slug').lean();
+  return { ...view, institute: institute ? { id: String(institute._id), name: institute.name, slug: institute.slug } : null };
 };
 
 // ─── lifecycle helpers ────────────────────────────────────────────────────────
@@ -584,10 +589,40 @@ const listSubscriptions = async (access, query = {}) => {
   };
 };
 
+/**
+ * PLATFORM: institutes that have no current (effective) subscription — the ones a subscription can be assigned to.
+ * Institutes that ended a previous subscription are included (`hadSubscription`), so a lapsed customer can be re-assigned.
+ */
+const listUnsubscribedInstitutes = async (access, query = {}) => {
+  assertCan(access, PERMISSIONS.SUBSCRIPTION_MANAGE);
+  const { search, page, limit } = parse(unsubscribedQuerySchema, query);
+
+  const [subscribed, everSubscribed] = await Promise.all([
+    Subscription.distinct('instituteId', { status: { $in: [...EFFECTIVE_STATUSES] } }).unscoped(),
+    Subscription.distinct('instituteId', {}).unscoped(),
+  ]);
+  const filter = { _id: { $nin: subscribed } };
+  if (search) {
+    const rx = new RegExp(escapeRegex(search), 'i');
+    filter.$or = [{ name: rx }, { slug: rx }];
+  }
+  const ever = new Set(everSubscribed.map(String));
+
+  const [institutes, total] = await Promise.all([
+    Institute.find(filter).select('name slug status').sort({ name: 1, _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
+    Institute.countDocuments(filter),
+  ]);
+  return {
+    institutes: institutes.map((i) => ({ id: String(i._id), name: i.name, slug: i.slug, status: i.status, hadSubscription: ever.has(String(i._id)) })),
+    pagination: { total, page, limit, pages: Math.max(1, Math.ceil(total / limit)) },
+  };
+};
+
 module.exports = {
   // reads
   getCurrentSubscription,
   listSubscriptions,
+  listUnsubscribedInstitutes,
   // actions
   startTrial,
   assignSubscription,

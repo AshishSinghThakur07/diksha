@@ -26,7 +26,8 @@ const main = async () => {
   console.log('         admin@insta.example.com    branch admin    (Main only)');
   console.log('         teacher@insta.example.com  tutor           (Main + North — try the branch switcher)');
   console.log('         student@insta.example.com  student');
-  console.log('         owner@instb.example.com    a different institute (tenant isolation)\n');
+  console.log('         owner@instb.example.com    a different institute (tenant isolation; on a free trial)');
+  console.log('         platform@diksha.example.com  platform administrator (plans and every subscription)\n');
 
   const stop = async () => {
     await mongod.stop();

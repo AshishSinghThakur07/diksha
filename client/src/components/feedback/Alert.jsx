@@ -63,7 +63,8 @@ export const Alert = ({
       </div>
 
       <div className="flex-1">
-        {title && <h4 className="font-semibold text-slate-900 mb-0.5">{title}</h4>}
+        {/* a paragraph, not a heading: an alert title is not a section of the page (an h4 under an h1 breaks heading navigation) */}
+        {title && <p className="font-semibold text-slate-900 mb-0.5">{title}</p>}
         <div className="text-slate-700 leading-relaxed">{content}</div>
       </div>
 

@@ -51,6 +51,16 @@ describe('who can see it', () => {
     }
   });
 
+  test('it tells each caller which plan / subscription actions their role has (UI hints only)', async () => {
+    await provisionSubscription(w.A._id, await plan({}, { 'branches.max': 5 }));
+    const permissions = async (user, headers) => (await get(user, headers)).body.data.permissions.sort();
+    assert.deepEqual(await permissions(w.ownerA), ['entitlement.read', 'plan.read', 'subscription.cancel', 'subscription.read', 'subscription.request_change', 'subscription.start_trial']);
+    for (const user of [w.adminA1, w.tutorA1, w.studentA1, w.parentA1]) assert.deepEqual(await permissions(user), ['entitlement.read'], user.role);
+    const platform = await permissions(w.superAdmin, { 'X-Institute-Id': String(w.A._id) });
+    assert.ok(platform.includes('plan.manage') && platform.includes('subscription.manage'));
+    assert.ok(!(await permissions(w.ownerA)).includes('subscription.manage'));
+  });
+
   test('a platform admin reads the entitlements of the institute they target', async () => {
     await provisionSubscription(w.A._id, await plan({}, { 'branches.max': 5 }));
     const res = await get(w.superAdmin, { 'X-Institute-Id': String(w.A._id) });

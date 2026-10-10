@@ -6,11 +6,14 @@
 // subscription.read (institute admins and the platform).
 
 const AppError = require('../utils/AppError');
-const { PERMISSIONS } = require('../authorization/permissions');
+const { PERMISSIONS, ALL_PERMISSIONS, BRANCH_PERMISSIONS } = require('../authorization/permissions');
 const { decide } = require('../authorization/accessContext');
 const { contextFor } = require('../subscription/gating');
 const { toEntitlementList } = require('../subscription/entitlements');
 const { getUsageSnapshot } = require('../subscription/usage');
+
+// The subscription-domain permissions (branch ones are reported by /api/branches/context). UI hints only: every request is re-checked.
+const SAAS_PERMISSIONS = ALL_PERMISSIONS.filter((p) => !BRANCH_PERMISSIONS.includes(p));
 
 const getEntitlementsView = async (access) => {
   if (!decide(access, PERMISSIONS.ENTITLEMENT_READ).allowed) throw AppError.forbidden();
@@ -30,6 +33,7 @@ const getEntitlementsView = async (access) => {
 
   const trialEnd = ctx.subscription && ctx.subscription.trialEnd ? ctx.subscription.trialEnd : null;
   return {
+    permissions: SAAS_PERMISSIONS.filter((p) => decide(access, p).allowed), // what this caller may do about plans / subscriptions
     active: ctx.active, // is anything granted right now?
     status: ctx.state.effectiveStatus,
     plan: ctx.plan ? { code: ctx.plan.code, name: ctx.plan.name } : null,

@@ -12,6 +12,8 @@ import {
   Badge, EmptyState, Skeleton, StatusBadge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '../../components/data-display';
 import { useBranches } from '../../context/BranchContext';
+import { useSubscription } from '../../context/SubscriptionContext';
+import { usageText } from '../../utils/subscriptionPresentation';
 import { describeError, listBranches } from '../../services/branchService';
 
 const SORTS = [
@@ -42,6 +44,10 @@ const NameCell = ({ b }) => (
 
 export const BranchListPage = () => {
   const { can } = useBranches();
+  const plan = useSubscription();
+  const branchLimit = plan.entitlement('branches.max');
+  const atLimit = can('branch.create') && plan.isAtLimit('branches.max');
+  const overLimit = Boolean(branchLimit && branchLimit.limit !== null && branchLimit.used !== null && branchLimit.used > branchLimit.limit);
   const [params, setParams] = useSearchParams();
 
   const search = params.get('search') || '';
@@ -105,6 +111,19 @@ export const BranchListPage = () => {
         >
           <span ref={headingRef} tabIndex={-1} className="focus:outline-none">Branches</span>
         </PageTitle>
+
+        {branchLimit && plan.active && can('branch.create') && (
+          <p className="-mt-3 mb-4 text-sm text-slate-600" role="status">
+            {overLimit
+              ? `Your institute has more branches than your plan allows (${usageText(branchLimit)}). Existing branches keep working; adding more is paused. `
+              : atLimit
+                ? `You have used all the branches your plan allows (${usageText(branchLimit)}). `
+                : `Plan usage: ${usageText(branchLimit)}. `}
+            {atLimit && plan.can('subscription.read') && (
+              <> <Link to="/dashboard/subscription" className="font-medium text-primary-700 underline underline-offset-2 hover:no-underline">View your plan</Link></>
+            )}
+          </p>
+        )}
 
         <form role="search" aria-label="Filter branches" onSubmit={(e) => e.preventDefault()} className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_12rem_12rem]">
           <SearchInput

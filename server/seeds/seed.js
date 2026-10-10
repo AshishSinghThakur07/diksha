@@ -36,6 +36,16 @@ const SEED_INSTITUTES = [
   },
 ];
 
+// The DIKSHA team's own tenant: home of the platform administrator (role super_admin), who manages plans and every
+// institute's subscription. Dev data only.
+const PLATFORM_INSTITUTE = {
+  name: 'DIKSHA Platform',
+  slug: 'diksha-platform',
+  status: 'active',
+  contact: { email: 'team@diksha.example.com' },
+  address: { city: 'Delhi', state: 'Delhi', pincode: '110001' },
+};
+
 const buildUsers = (instituteId, prefix) => [
   {
     instituteId,
@@ -97,7 +107,7 @@ const seed = async () => {
 
   // ── Clear existing seed data ───────────────────────────────────────────────
   console.log('\nClearing existing seed data...');
-  const stale = await Institute.find({ slug: { $in: SEED_INSTITUTES.map((i) => i.slug) } }).select('_id');
+  const stale = await Institute.find({ slug: { $in: [...SEED_INSTITUTES.map((i) => i.slug), PLATFORM_INSTITUTE.slug] } }).select('_id');
   const staleIds = stale.map((i) => i._id);
   // Branch and Membership are tenant-scoped models: platform tooling opts out explicitly.
   await Branch.deleteMany({ instituteId: { $in: staleIds } }).unscoped();
@@ -179,6 +189,20 @@ const seed = async () => {
       }
     }
   }
+
+  // ── Platform administrator ─────────────────────────────────────────────────
+  console.log('\nCreating the platform administrator...');
+  const platform = await Institute.create(PLATFORM_INSTITUTE);
+  const admin = await User.create({
+    instituteId: platform._id,
+    role: 'super_admin',
+    fullName: 'DIKSHA Platform Admin',
+    phone: `9${Math.floor(100000000 + Math.random() * 900000000)}`,
+    email: 'platform@diksha.example.com',
+    password: 'Diksha@123',
+    status: 'active',
+  });
+  console.log(`  [USER] super_admin ${admin.fullName} → ${admin._id}`);
 
   // ── Tenant isolation test ──────────────────────────────────────────────────
   console.log('\n── Tenant Isolation Verification ──');

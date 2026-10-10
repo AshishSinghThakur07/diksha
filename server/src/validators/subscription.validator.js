@@ -27,6 +27,12 @@ const listSubscriptionsQuerySchema = z.object({
   limit: z.coerce.number('Limit must be a number.').int().min(1).max(100).default(20),
 });
 
+const unsubscribedQuerySchema = z.object({
+  search: z.string().trim().max(100, 'Search text is too long.').optional(),
+  page: z.coerce.number('Page must be a number.').int().min(1).max(100000).default(1),
+  limit: z.coerce.number('Limit must be a number.').int().min(1).max(100).default(20),
+});
+
 const eventsQuerySchema = z.object({
   page: z.coerce.number('Page must be a number.').int().min(1).max(100000).default(1),
   limit: z.coerce.number('Limit must be a number.').int().min(1).max(100).default(20),
@@ -43,5 +49,6 @@ module.exports = {
   activateBodySchema,
   cancelBodySchema,
   listSubscriptionsQuerySchema,
+  unsubscribedQuerySchema,
   eventsQuerySchema,
 };

@@ -22,7 +22,7 @@ export const Textarea = React.forwardRef(({
       {label && (
         <label htmlFor={inputId} className="text-xs sm:text-sm font-medium text-slate-700 select-none">
           {label}
-          {required && <span className="ml-1 text-red-500">*</span>}
+          {required && <span className="ml-1 text-red-600" aria-hidden="true">*</span>}
         </label>
       )}
 
@@ -32,6 +32,7 @@ export const Textarea = React.forwardRef(({
         rows={rows}
         disabled={disabled}
         aria-invalid={Boolean(error)}
+        aria-required={required || undefined}
         className={twMerge(clsx(
           'block w-full rounded-lg border px-3 py-2 text-sm text-slate-900',
           'placeholder:text-slate-400 bg-white transition-colors duration-150',

@@ -14,6 +14,9 @@ import { Button, Card } from '../ui';
 import { Alert, ConfirmationDialog } from '../feedback';
 import { INDIAN_STATES } from '../../constants/geo';
 import { createBranch, updateBranch, describeError } from '../../services/branchService';
+import { PlanLimitNotice } from '../subscription';
+import { useSubscription } from '../../context/SubscriptionContext';
+import { isPlanGate } from '../../utils/subscriptionPresentation';
 import {
   EMPTY_BRANCH_FORM,
   branchToFormValues,
@@ -63,7 +66,9 @@ export const BranchForm = ({ mode = 'create', branch, onSaved, onCancel }) => {
   const [touched, setTouched] = useState({});
   const [serverFieldErrors, setServerFieldErrors] = useState({});
   const [status, setStatus] = useState('idle'); // idle | saving | saved
-  const [banner, setBanner] = useState(null); // { kind, message }
+  const plan = useSubscription();
+  const [banner, setBanner] = useState(null); // { kind, message, info? }
+  const canManagePlan = plan.can('subscription.read'); // only institute administrators have a subscription page to link to
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [slugEdited, setSlugEdited] = useState(isEdit);
 
@@ -170,7 +175,7 @@ export const BranchForm = ({ mode = 'create', branch, onSaved, onCancel }) => {
       const mapped = mapServerErrors(info.fieldErrors);
       setServerFieldErrors(mapped);
       setTouched(Object.fromEntries(FIELD_ORDER.map((f) => [f, true])));
-      setBanner({ kind: info.kind, message: info.message });
+      setBanner({ kind: info.kind, message: info.message, info: isPlanGate(info.code) ? info : null });
       setStatus('idle');
       requestAnimationFrame(() => (Object.keys(mapped).length ? focusFirstInvalid(mapped) : bannerRef.current?.focus()));
     }
@@ -185,7 +190,12 @@ export const BranchForm = ({ mode = 'create', branch, onSaved, onCancel }) => {
 
   return (
     <form onSubmit={handleSubmit} noValidate aria-label={isEdit ? 'Edit branch' : 'Create branch'} className="space-y-6">
-      {banner && (
+      {banner && banner.info && (
+        <div ref={bannerRef} tabIndex={-1} className="focus:outline-none">
+          <PlanLimitNotice error={banner.info} canManage={canManagePlan} />
+        </div>
+      )}
+      {banner && !banner.info && (
         <div ref={bannerRef} tabIndex={-1} className="focus:outline-none">
           <Alert
             variant={banner.kind === 'info' ? 'info' : banner.kind === 'conflict' ? 'warning' : 'error'}

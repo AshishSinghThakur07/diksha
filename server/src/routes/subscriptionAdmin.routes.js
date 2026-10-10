@@ -11,5 +11,7 @@ const router = express.Router();
 router.use(protect, resolveAccess);
 
 router.get('/', requirePermission(PERMISSIONS.SUBSCRIPTION_MANAGE), controller.listAll);
+// Static path before anything parameterised: the institutes a subscription can still be assigned to
+router.get('/unsubscribed', requirePermission(PERMISSIONS.SUBSCRIPTION_MANAGE), controller.listUnsubscribed);
 
 module.exports = router;

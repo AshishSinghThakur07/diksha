@@ -58,7 +58,7 @@ const platformAction = (name, body = {}, instituteId = w.A._id) => post(name, bo
 describe('authentication and role gates', () => {
   test('every endpoint rejects anonymous callers (401)', async () => {
     const calls = [
-      http.get('/api/subscription'), http.get('/api/subscriptions'),
+      http.get('/api/subscription'), http.get('/api/subscriptions'), http.get('/api/subscriptions/unsubscribed'),
       ...['trial', 'cancel', 'revoke-cancellation', 'assign', 'activate', 'pause', 'past-due', 'renew', 'expire'].map((p) => http.post(`/api/subscription/${p}`, { body: {} })),
     ];
     for (const res of await Promise.all(calls)) assert.equal(res.status, 401);
@@ -79,6 +79,7 @@ describe('authentication and role gates', () => {
       assert.equal(res.status, 403, path);
     }
     assert.equal((await http.get('/api/subscriptions', { as: w.ownerA })).status, 403);
+    assert.equal((await http.get('/api/subscriptions/unsubscribed', { as: w.ownerA })).status, 403);
     assert.equal(await Subscription.countDocuments({}).unscoped(), 0);
   });
 });
@@ -578,6 +579,35 @@ describe('platform overview', () => {
     assert.equal((await http.get('/api/subscriptions?limit=1&page=2', { as: w.superAdmin })).body.data.subscriptions.length, 1);
     for (const q of ['status=weird', 'page=0', 'limit=500', 'planId=nope', 'status[$ne]=active']) {
       assert.equal((await http.get(`/api/subscriptions?${q}`, { as: w.superAdmin })).status, 400, q);
+    }
+  });
+
+  test('the platform view names the institute being managed; an institute admin view does not carry it', async () => {
+    const platformView = await http.get('/api/subscription', asPlatform(w.B._id));
+    assert.deepEqual(platformView.body.data.institute, { id: String(w.B._id), name: 'Institute B', slug: 'institute-b' });
+    const own = await view(w.ownerA);
+    assert.equal(own.body.data.institute, undefined);
+  });
+
+  test('institutes without a current subscription can be listed so one can be assigned', async () => {
+    const names = async (q = '') => (await http.get(`/api/subscriptions/unsubscribed${q}`, { as: w.superAdmin })).body.data.institutes.map((i) => i.name).sort();
+    assert.deepEqual(await names(), ['Institute A', 'Institute B', 'Platform']);
+
+    await assign(paid, w.A._id);
+    assert.deepEqual(await names(), ['Institute B', 'Platform']);
+
+    // an institute whose subscription ended is back on the list, flagged as a returning customer
+    await platformAction('expire', {}, w.A._id);
+    const res = await http.get('/api/subscriptions/unsubscribed', { as: w.superAdmin });
+    const a = res.body.data.institutes.find((i) => i.name === 'Institute A');
+    assert.deepEqual({ hadSubscription: a.hadSubscription, keys: Object.keys(a).sort() }, { hadSubscription: true, keys: ['hadSubscription', 'id', 'name', 'slug', 'status'] });
+    assert.equal(res.body.data.institutes.find((i) => i.name === 'Institute B').hadSubscription, false);
+
+    assert.deepEqual(await names('?search=institute%20b'), ['Institute B']);
+    assert.deepEqual(await names('?search=.*'), []);
+    assert.equal((await http.get('/api/subscriptions/unsubscribed?limit=1&page=2', { as: w.superAdmin })).body.data.institutes.length, 1);
+    for (const q of ['page=0', 'limit=500', 'search[$ne]=x']) {
+      assert.equal((await http.get(`/api/subscriptions/unsubscribed?${q}`, { as: w.superAdmin })).status, 400, q);
     }
   });
 

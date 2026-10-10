@@ -24,7 +24,7 @@ export const Select = React.forwardRef(({
       {label && (
         <label htmlFor={inputId} className="text-xs sm:text-sm font-medium text-slate-700 select-none">
           {label}
-          {required && <span className="ml-1 text-red-500">*</span>}
+          {required && <span className="ml-1 text-red-600" aria-hidden="true">*</span>}
         </label>
       )}
 
@@ -34,6 +34,7 @@ export const Select = React.forwardRef(({
           id={inputId}
           disabled={disabled}
           aria-invalid={Boolean(error)}
+          aria-required={required || undefined}
           className={twMerge(clsx(
             'block w-full appearance-none rounded-lg border px-3 py-2 pr-9 text-sm text-slate-900',
             'bg-white transition-colors duration-150',
