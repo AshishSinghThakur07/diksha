@@ -75,6 +75,12 @@ const errorHandler = (err, req, res, next) => {
     statusCode = 401;
     message = 'Your session has expired. Please log in again.';
   }
+  // A validly signed token whose `nbf` is still in the future — jsonwebtoken throws NotBeforeError, which is
+  // NOT a JsonWebTokenError by name, so it used to fall through to a 500.
+  else if (err.name === 'NotBeforeError') {
+    statusCode = 401;
+    message = 'Invalid token. Please log in again.';
+  }
 
   // ── MongoDB Connection / Network Errors ───────────────────────────────────
   else if (err.name === 'MongoNetworkError' || err.name === 'MongoServerError') {

@@ -2,6 +2,7 @@
 // JWT verification middleware — reads from HTTP-only cookie or Bearer header
 
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const { toCanonicalRole } = require('../authorization/roles');
 
@@ -30,6 +31,13 @@ const protect = async (req, res, next) => {
 
     // Verify token
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    // The subject must be a 24-hex ObjectId string. Anything else — above all an object such as { "$ne": null },
+    // which Mongoose would read as a query operator and match the first user — is refused before the lookup.
+    // (isValidObjectId alone also accepts numbers, so the typeof check is required.)
+    if (typeof decoded.id !== 'string' || !mongoose.isValidObjectId(decoded.id)) {
+      return res.status(401).json({ success: false, message: 'Invalid token.' });
+    }
 
     // Attach user to request (without password)
     const user = await User.findById(decoded.id).select('-password');

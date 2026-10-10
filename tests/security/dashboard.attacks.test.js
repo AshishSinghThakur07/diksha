@@ -148,13 +148,13 @@ describe('forged and broken sessions', () => {
     }
   });
 
-  // FOLLOW-UP (outside this module): server/src/middleware/auth.middleware.js passes the token's `id` claim straight to User.findById, so
-  // an OBJECT subject ({ "$ne": null }) matches the first user. Minting such a token needs the signing secret — which already allows
-  // minting a token for any user — so it grants nothing an attacker without the secret could use; the claim should still be validated as
-  // a string ObjectId (defence in depth). Marked `todo` so it stays visible without failing the module.
-  test('a token whose subject is an operator object is refused', { todo: 'auth.middleware.js does not validate the type of the id claim — tracked as a follow-up' }, async () => {
+  // The token's `id` claim must be a string ObjectId before it reaches User.findById: an OBJECT subject ({ "$ne": null }) would otherwise be
+  // read by Mongoose as a query operator and match the first user. (Minting such a token needs the signing secret, so this is defence in
+  // depth — found by this suite, fixed in auth.middleware.js.)
+  test('a token whose subject is an operator object is refused', async () => {
     const token = jwt.sign({ id: { $ne: null } }, secret(), { expiresIn: '1h' });
     assert.equal((await http.get('/api/dashboard', cookie(token))).status, 401);
+    assert.equal((await http.get('/api/dashboard/platform', cookie(token))).status, 401);
   });
 
   // A token that is signed by the right key but is not valid YET (an `nbf` in the future). The platform never issues one, so only someone
@@ -168,9 +168,8 @@ describe('forged and broken sessions', () => {
     }
   });
 
-  // FOLLOW-UP (outside this module): server/src/middleware/error.middleware.js maps JsonWebTokenError and TokenExpiredError to 401 but not
-  // NotBeforeError, so this is a 500 today. Marked `todo` so it stays visible without failing the module.
-  test('a not-yet-valid token is a 401 (not a 500)', { todo: 'error.middleware.js does not map NotBeforeError — tracked as a follow-up' }, async () => {
+  // jsonwebtoken throws NotBeforeError (not a JsonWebTokenError by name) for such a token; it used to fall through to a 500.
+  test('a not-yet-valid token is a 401 (not a 500)', async () => {
     const token = jwt.sign({ id: String(w.superAdmin._id) }, secret(), { notBefore: 3600 });
     assert.equal((await http.get('/api/dashboard', cookie(token))).status, 401);
   });
@@ -309,9 +308,8 @@ describe('overrides and spoofed headers change nothing', () => {
     assert.ok(!/stack|at \w+ \(/.test(res.text), res.text.slice(0, 200));
   });
 
-  // FOLLOW-UP (outside this module): the CORS origin callback in server/src/app.js passes a plain Error, which the error handler turns
-  // into a 500. A refused origin should be a 403. Marked `todo` so it stays visible without failing the module.
-  test('a request from a foreign origin is a 403 (not a 500)', { todo: 'app.js CORS callback error has no statusCode — tracked as a follow-up' }, async () => {
+  // The CORS origin callback used to pass a plain Error, which the error handler turned into a 500.
+  test('a request from a foreign origin is a 403 (not a 500)', async () => {
     const res = await http.get('/api/dashboard/institute', { as: w.ownerA, headers: { Origin: 'https://evil.test' } });
     assert.equal(res.status, 403);
   });
