@@ -212,6 +212,40 @@ describe('presentation helpers: format what the server returned, never invent', 
     for (const bad of ['x', null, undefined, 5, 'constructor', '__proto__']) assert.equal(pres.branchStatusMeta(bad).label, 'Unknown', String(bad));
   });
 
+  test('a branch that is not operational says why; an operational one says nothing', () => {
+    assert.equal(pres.operationalNote({ operational: true, status: 'active' }), null);
+    assert.match(pres.operationalNote({ operational: false, status: 'suspended' }), /suspended/);
+    assert.match(pres.operationalNote({ operational: false, status: 'archived' }), /archived/);
+    assert.match(pres.operationalNote({ operational: false, status: 'other' }), /not operational/);
+    assert.equal(pres.operationalNote(null), null);
+    assert.equal(pres.operationalNote(undefined), null);
+  });
+
+  test('the address is the lines that exist, trimmed, in a fixed order — nothing when none is set', () => {
+    assert.deepEqual(pres.addressLines({ line1: ' 12 MG Road ', line2: '', city: 'Pune', state: 'MH', pincode: '411001', country: 'India' }), ['12 MG Road', 'Pune, MH 411001', 'India']);
+    assert.deepEqual(pres.addressLines({ city: 'Pune' }), ['Pune']);
+    assert.deepEqual(pres.addressLines({ pincode: '411001' }), ['411001']);
+    for (const none of [null, undefined, {}, 'x', 5, { line1: '  ', city: null }]) assert.deepEqual(pres.addressLines(none), [], String(none));
+  });
+
+  test('settings: labels for the three effective settings, a source for each, "Not set" instead of a guess', () => {
+    assert.deepEqual(Object.keys(pres.SETTING_LABELS), ['language', 'timezone', 'currency']);
+    assert.equal(pres.settingSource('branch').label, 'Branch override');
+    assert.equal(pres.settingSource('institute').label, 'From institute');
+    assert.equal(pres.settingSource('platform').label, 'Platform default');
+    for (const bad of ['x', null, undefined, 5, 'constructor', '__proto__']) assert.equal(pres.settingSource(bad).label, 'Unknown source', String(bad));
+    assert.equal(pres.formatSettingValue('language', 'hi'), 'Hindi');
+    assert.equal(pres.formatSettingValue('language', 'fr'), 'fr');
+    assert.equal(pres.formatSettingValue('timezone', 'Asia/Kolkata'), 'Asia/Kolkata');
+    assert.equal(pres.formatSettingValue('currency', 'INR'), 'INR');
+    for (const bad of ['', '  ', null, undefined, 5, {}]) assert.equal(pres.formatSettingValue('currency', bad), 'Not set', String(bad));
+  });
+
+  test('the setting sources are the ones the server can answer with', () => {
+    const settings = fs.readFileSync(path.join(__dirname, '../../server/src/config/localization.js'), 'utf8');
+    for (const source of Object.keys(pres.SETTING_SOURCES)) assert.ok(settings.includes(`'${source}'`), `${source} is not a source the server resolves`);
+  });
+
   test('subscription timing: only what the server computed, and never "—" or a made-up date', () => {
     const fmt = (v) => (v ? `D(${v})` : '—');
     const base = { hasSubscription: true, trial: null, periodEndsAt: null, cancelsAtPeriodEnd: false };

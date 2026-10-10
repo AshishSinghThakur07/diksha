@@ -11,3 +11,5 @@ export { MetricGridSkeleton, SectionSkeleton, QuickActionsSkeleton, DashboardBod
 export { BranchOverview } from './BranchOverview';
 export { SubscriptionSummary } from './SubscriptionSummary';
 export { InstituteProfile } from './InstituteProfile';
+export { BranchProfile } from './BranchProfile';
+export { BranchConfiguration } from './BranchConfiguration';

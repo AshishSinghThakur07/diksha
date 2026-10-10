@@ -76,6 +76,43 @@ export const BRANCH_STATUS_META = Object.freeze({
 export const branchStatusMeta = (status) =>
   (typeof status === 'string' && Object.hasOwn(BRANCH_STATUS_META, status) ? BRANCH_STATUS_META[status] : { label: 'Unknown', variant: 'default' });
 
+/** Why a branch is not operational, in a sentence; null for an operational branch (nothing to warn about). */
+export const operationalNote = (branch) => {
+  if (!branch || branch.operational === true) return null;
+  if (branch.status === 'suspended') return 'This branch is suspended and is not operational right now.';
+  if (branch.status === 'archived') return 'This branch is archived and is not operational.';
+  return 'This branch is not operational right now.';
+};
+
+/** The address as the lines that exist (street, area, "city, state pincode", country) — empty when nothing is set. */
+export const addressLines = (address) => {
+  if (!address || typeof address !== 'object') return [];
+  const clean = (v) => (typeof v === 'string' && v.trim() !== '' ? v.trim() : '');
+  const region = [joinLocation(address.city, address.state), clean(address.pincode)].filter(Boolean).join(' ');
+  return [clean(address.line1), clean(address.line2), region, clean(address.country)].filter(Boolean);
+};
+
+// ─── branch configuration (where each effective setting comes from) ──────────
+export const SETTING_LABELS = Object.freeze({ language: 'Language', timezone: 'Time zone', currency: 'Currency' });
+
+export const SETTING_SOURCES = Object.freeze({
+  branch: { label: 'Branch override', variant: 'primary' },
+  institute: { label: 'From institute', variant: 'default' },
+  platform: { label: 'Platform default', variant: 'default' },
+});
+
+export const settingSource = (source) =>
+  (typeof source === 'string' && Object.hasOwn(SETTING_SOURCES, source) ? SETTING_SOURCES[source] : { label: 'Unknown source', variant: 'default' });
+
+const LANGUAGE_NAMES = Object.freeze({ en: 'English', hi: 'Hindi' });
+
+/** "en" → "English"; any other value as it is; an empty or non-string value is "Not set" (never a guess). */
+export const formatSettingValue = (key, value) => {
+  if (typeof value !== 'string' || value.trim() === '') return 'Not set';
+  if (key === 'language' && Object.hasOwn(LANGUAGE_NAMES, value)) return LANGUAGE_NAMES[value];
+  return value;
+};
+
 // ─── subscription timing ─────────────────────────────────────────────────────
 /**
  * The sentences under the plan name, from what the server computed (it owns the clock — nothing is derived from the browser's time).
