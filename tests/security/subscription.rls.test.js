@@ -207,7 +207,8 @@ describe('where the guard may be bypassed or the model is global (static inspect
 
   test('.unscoped() on subscription data exists only in the platform paths of the subscription service', () => {
     const uses = lines((l) => l.includes('.unscoped()') || l.includes('skipTenantScope'));
-    const outside = uses.filter((u) => !['services/subscription.service.js', 'services/plan.service.js', 'utils/schema/tenantScope.js'].includes(u.rel));
+    // (the platform dashboard — Module 08 — is the one other, deliberate cross-tenant reader; tests/security/dashboard.rls.test.js pins it)
+    const outside = uses.filter((u) => !['services/subscription.service.js', 'services/plan.service.js', 'services/dashboard.service.js', 'utils/schema/tenantScope.js'].includes(u.rel));
     assert.deepEqual(outside.map((u) => `${u.rel}:${u.n}`), [], 'a new unscoped call needs a documented reason and an entry here');
     // the plan service only asks "is this plan in use?" (a count / distinct of plan ids) and only for platform callers
     const planUses = uses.filter((u) => u.rel === 'services/plan.service.js');

@@ -35,9 +35,18 @@ const SAAS = Object.freeze({
   ENTITLEMENT_READ:            'entitlement.read',             // effective entitlements + usage (no billing data) — every role
 });
 
-const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS });
+// Dashboards (Module 08). Read-only; each dashboard has its own permission so that holding one never implies another.
+// SUPER_ADMIN deliberately has no institute / branch dashboard: the platform view must not be a way to browse a tenant.
+const DASHBOARD = Object.freeze({
+  DASHBOARD_PLATFORM:  'dashboard.platform',  // aggregates across the platform — PLATFORM ONLY
+  DASHBOARD_INSTITUTE: 'dashboard.institute', // the caller's own institute
+  DASHBOARD_BRANCH:    'dashboard.branch',    // a branch inside the caller's scope
+});
+
+const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
+const DASHBOARD_PERMISSIONS = Object.freeze(Object.values(DASHBOARD));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ROLE_PERMISSIONS = Object.freeze({
@@ -50,6 +59,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     SAAS.SUBSCRIPTION_START_TRIAL,
     SAAS.SUBSCRIPTION_CANCEL,
     SAAS.ENTITLEMENT_READ,
+    DASHBOARD.DASHBOARD_PLATFORM,
   ]),
   [ROLES.INSTITUTE_ADMIN]: new Set([
     ...BRANCH_PERMISSIONS,
@@ -59,6 +69,8 @@ const ROLE_PERMISSIONS = Object.freeze({
     SAAS.SUBSCRIPTION_CANCEL,
     SAAS.SUBSCRIPTION_REQUEST_CHANGE,
     SAAS.ENTITLEMENT_READ,
+    DASHBOARD.DASHBOARD_INSTITUTE,
+    DASHBOARD.DASHBOARD_BRANCH,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -66,6 +78,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     BRANCH.BRANCH_MANAGE_SETTINGS,
     BRANCH.BRANCH_READ_MEMBERS,
     SAAS.ENTITLEMENT_READ, // may see what the plan allows; never billing
+    DASHBOARD.DASHBOARD_BRANCH,
   ]),
   // Future branch-scoped roles: see their own branch and what the plan allows (least privilege).
   [ROLES.TUTOR]:   new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ]),
@@ -88,6 +101,7 @@ const permissionsForRole = (role) => {
 module.exports = {
   PERMISSIONS,
   BRANCH_PERMISSIONS,
+  DASHBOARD_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,

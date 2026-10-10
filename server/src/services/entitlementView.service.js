@@ -6,14 +6,15 @@
 // subscription.read (institute admins and the platform).
 
 const AppError = require('../utils/AppError');
-const { PERMISSIONS, ALL_PERMISSIONS, BRANCH_PERMISSIONS } = require('../authorization/permissions');
+const { PERMISSIONS, ALL_PERMISSIONS, BRANCH_PERMISSIONS, DASHBOARD_PERMISSIONS } = require('../authorization/permissions');
 const { decide } = require('../authorization/accessContext');
 const { contextFor } = require('../subscription/gating');
 const { toEntitlementList } = require('../subscription/entitlements');
 const { getUsageSnapshot } = require('../subscription/usage');
 
-// The subscription-domain permissions (branch ones are reported by /api/branches/context). UI hints only: every request is re-checked.
-const SAAS_PERMISSIONS = ALL_PERMISSIONS.filter((p) => !BRANCH_PERMISSIONS.includes(p));
+// The subscription-domain permissions (branch ones are reported by /api/branches/context, dashboard ones by the dashboard
+// resolver). UI hints only: every request is re-checked.
+const SAAS_PERMISSIONS = ALL_PERMISSIONS.filter((p) => !BRANCH_PERMISSIONS.includes(p) && !DASHBOARD_PERMISSIONS.includes(p));
 
 const getEntitlementsView = async (access) => {
   if (!decide(access, PERMISSIONS.ENTITLEMENT_READ).allowed) throw AppError.forbidden();
