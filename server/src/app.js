@@ -12,6 +12,7 @@ const branchRoutes    = require('./routes/branch.routes');
 const planRoutes      = require('./routes/plan.routes');
 const subscriptionRoutes      = require('./routes/subscription.routes');
 const subscriptionAdminRoutes = require('./routes/subscriptionAdmin.routes');
+const dashboardRoutes = require('./routes/dashboard.routes');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 
 const app = express();
@@ -63,6 +64,7 @@ app.use('/api/branches',   branchRoutes);
 app.use('/api/plans',      planRoutes);
 app.use('/api/subscription',  subscriptionRoutes);
 app.use('/api/subscriptions', subscriptionAdminRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 
 // ─── ERROR HANDLING ────────────────────────────────────────────────────────────
 app.use(notFound);

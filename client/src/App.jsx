@@ -17,7 +17,10 @@ import SignupPage from './pages/SignupPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import ProfilePage from './pages/ProfilePage';
-import DashboardPage from './pages/DashboardPage';
+import DashboardEntryPage from './pages/dashboard/DashboardEntryPage';
+import PlatformDashboardPage from './pages/dashboard/PlatformDashboardPage';
+import InstituteDashboardPage from './pages/dashboard/InstituteDashboardPage';
+import BranchDashboardPage from './pages/dashboard/BranchDashboardPage';
 import DesignSystemShowcasePage from './pages/DesignSystemShowcasePage';
 import BranchListPage from './pages/branches/BranchListPage';
 import BranchCreatePage from './pages/branches/BranchCreatePage';
@@ -106,14 +109,14 @@ const AppRoutes = () => (
       <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
 
       {/* Protected routes */}
-      <Route
-        path="/dashboard"
-        element={
-          <ProtectedRoute>
-            <DashboardPage />
-          </ProtectedRoute>
-        }
-      />
+
+      {/* Dashboards. /dashboard is the ENTRY: it asks the server which dashboard applies and navigates there (it never redirects to
+          itself, and the dashboards never redirect back, so there is no loop). Each dashboard route needs a session; the server
+          independently requires that dashboard's permission, and the platform one is also hidden from other roles by PlatformOnly. */}
+      <Route path="/dashboard" element={<ProtectedRoute><DashboardEntryPage /></ProtectedRoute>} />
+      <Route path="/platform/dashboard" element={<ProtectedRoute><PlatformOnly><PlatformDashboardPage /></PlatformOnly></ProtectedRoute>} />
+      <Route path="/institute/dashboard" element={<ProtectedRoute><InstituteDashboardPage /></ProtectedRoute>} />
+      <Route path="/branch/dashboard" element={<ProtectedRoute><BranchDashboardPage /></ProtectedRoute>} />
       <Route
         path="/account/profile"
         element={
