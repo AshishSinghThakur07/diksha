@@ -9,6 +9,7 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { safePath } from '../../utils/dashboardPresentation';
 
 const BASE = 'flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-medium';
 
@@ -26,9 +27,9 @@ export const QuickActions = ({ actions, columns = 'sm:grid-cols-2 xl:grid-cols-1
     <ul className={`grid grid-cols-1 gap-2 ${columns}`} aria-label="Quick actions">
       {actions.map((a) => (
         <li key={a.id}>
-          {a.enabled && a.to ? (
+          {a.enabled && safePath(a.to) ? (
             <Link
-              to={a.to}
+              to={safePath(a.to)}
               className={`${BASE} border-slate-200 bg-white text-slate-800 shadow-sm hover:border-primary-300 hover:bg-primary-50/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500`}
             >
               <span>{a.label}</span>

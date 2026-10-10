@@ -13,3 +13,5 @@ export { SubscriptionSummary } from './SubscriptionSummary';
 export { InstituteProfile } from './InstituteProfile';
 export { BranchProfile } from './BranchProfile';
 export { BranchConfiguration } from './BranchConfiguration';
+export { DistributionList } from './DistributionList';
+export { PlatformAlerts } from './PlatformAlerts';

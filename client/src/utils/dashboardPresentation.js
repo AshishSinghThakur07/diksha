@@ -139,6 +139,30 @@ export const describeSubscriptionTiming = (subscription, formatDate) => {
   return lines;
 };
 
+// ─── distributions (platform) ────────────────────────────────────────────────
+export const INSTITUTE_STATUS_LABELS = Object.freeze({ active: 'Active', inactive: 'Inactive', suspended: 'Suspended', archived: 'Archived', pending: 'Pending' });
+
+export const instituteStatusLabel = (status) => (typeof status === 'string' && Object.hasOwn(INSTITUTE_STATUS_LABELS, status) ? INSTITUTE_STATUS_LABELS[status] : 'Unknown');
+
+/** `{ key: count }` → `[{ key, label, count }]` in the order the server sent; entries that are not counts are dropped, never shown as 0. */
+export const distributionRows = (counts, labelOf) =>
+  (counts && typeof counts === 'object' && !Array.isArray(counts)
+    ? Object.entries(counts).filter(([, n]) => Number.isSafeInteger(n) && n >= 0).map(([key, count]) => ({ key, label: labelOf(key), count }))
+    : []);
+
+/** Whole percentage (0–100) of `count` in `total`; 0 when it cannot be computed. Arithmetic on two real counts — nothing estimated. */
+export const sharePercent = (count, total) =>
+  (Number.isSafeInteger(count) && Number.isSafeInteger(total) && count >= 0 && total > 0 ? Math.min(100, Math.round((count / total) * 100)) : 0);
+
+// ─── links that come from the server ─────────────────────────────────────────
+const SAFE_PATH = /^\/(?!\/)[A-Za-z0-9._~/-]*(\?[A-Za-z0-9._~=&%-]*)?$/;
+
+/**
+ * A path the server supplied (quick action, checklist action, alert), or null when it is not a plain in-app path: no scheme, no host,
+ * no "//", no backslash, no ".." segment. The server's registry only produces such paths; this makes the client not depend on that.
+ */
+export const safePath = (value) => (typeof value === 'string' && SAFE_PATH.test(value) && !value.split('?')[0].split('/').includes('..') ? value : null);
+
 // ─── generic ─────────────────────────────────────────────────────────────────
 /** "Not set" for an empty string; a non-string is also "Not set". */
 export const orNotSet = (value) => (typeof value === 'string' && value.trim() !== '' ? value : 'Not set');

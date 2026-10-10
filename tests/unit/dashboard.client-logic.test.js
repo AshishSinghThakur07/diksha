@@ -212,6 +212,47 @@ describe('presentation helpers: format what the server returned, never invent', 
     for (const bad of ['x', null, undefined, 5, 'constructor', '__proto__']) assert.equal(pres.branchStatusMeta(bad).label, 'Unknown', String(bad));
   });
 
+  test('a server-supplied link is used only when it is a plain in-app path', () => {
+    for (const ok of ['/dashboard', '/dashboard/branches', '/platform/subscriptions', '/dashboard/branches/0123456789abcdef01234567?tab=settings', '/dashboard/branches/0123456789abcdef01234567/edit']) {
+      assert.equal(pres.safePath(ok), ok, ok);
+    }
+    for (const bad of ['', 'dashboard', '//evil.test', '/\\evil', 'https://evil.test', 'http://localhost/x', 'javascript:alert(1)', 'data:text/html,x', '/a/../b', '/..', '/x?y=<script>', '/x y', '/x\n', '/x#frag', null, undefined, 5, {}, [], ['/dashboard']]) {
+      assert.equal(pres.safePath(bad), null, JSON.stringify(bad));
+    }
+  });
+
+  test('every path the server registry produces is accepted by the client guard (so no real link is ever dropped)', () => {
+    const id = '0123456789abcdef01234567';
+    for (const [name, value] of Object.entries(ROUTES)) {
+      const concrete = typeof value === 'function' ? value(id) : value;
+      assert.equal(pres.safePath(concrete), concrete, name);
+    }
+  });
+
+  test('distributions: real counts in server order, a share that is plain arithmetic, anything else dropped', () => {
+    const label = (k) => k.toUpperCase();
+    assert.deepEqual(pres.distributionRows({ a: 3, b: 0, c: 1 }, label), [{ key: 'a', label: 'A', count: 3 }, { key: 'b', label: 'B', count: 0 }, { key: 'c', label: 'C', count: 1 }]);
+    assert.deepEqual(pres.distributionRows({ a: 1, b: -1, c: 1.5, d: '2', e: null, f: NaN }, label), [{ key: 'a', label: 'A', count: 1 }]);
+    for (const none of [null, undefined, [], 'x', 5]) assert.deepEqual(pres.distributionRows(none, label), [], String(none));
+    assert.equal(pres.sharePercent(1, 4), 25);
+    assert.equal(pres.sharePercent(1, 3), 33);
+    assert.equal(pres.sharePercent(4, 4), 100);
+    for (const [c, t] of [[1, 0], [0, 0], [-1, 4], [5, 4.5], ['1', 4], [null, 4], [1, null], [NaN, 4]]) assert.equal(pres.sharePercent(c, t), 0, `${c}/${t}`);
+    assert.equal(pres.sharePercent(9, 4), 100, 'a share never exceeds 100');
+  });
+
+  test('institute status labels: the five real states, "Unknown" for anything else', () => {
+    for (const s of ['active', 'inactive', 'suspended', 'archived', 'pending']) assert.notEqual(pres.instituteStatusLabel(s), 'Unknown', s);
+    for (const bad of ['x', null, undefined, 5, 'constructor', '__proto__']) assert.equal(pres.instituteStatusLabel(bad), 'Unknown', String(bad));
+  });
+
+  test('the institute statuses the client labels are the ones the server counts', () => {
+    const service = fs.readFileSync(path.join(__dirname, '../../server/src/services/dashboard.service.js'), 'utf8');
+    const m = /const INSTITUTE_STATUSES = \[([^\]]+)\]/.exec(service);
+    const serverStatuses = [...m[1].matchAll(/'([a-z]+)'/g)].map((x) => x[1]);
+    assert.deepEqual(Object.keys(pres.INSTITUTE_STATUS_LABELS), serverStatuses);
+  });
+
   test('a branch that is not operational says why; an operational one says nothing', () => {
     assert.equal(pres.operationalNote({ operational: true, status: 'active' }), null);
     assert.match(pres.operationalNote({ operational: false, status: 'suspended' }), /suspended/);

@@ -9,7 +9,7 @@
 import React, { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge } from '../data-display';
-import { checklistSummary } from '../../utils/dashboardPresentation';
+import { checklistSummary, safePath } from '../../utils/dashboardPresentation';
 
 const Done = () => (
   <svg className="h-5 w-5 shrink-0 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -61,9 +61,9 @@ export const SetupChecklist = ({ checklist }) => {
                 </p>
                 <p className="text-sm text-slate-600">{item.description}</p>
                 {complete && item.evidence && <p className="mt-0.5 text-xs text-slate-600">{item.evidence}</p>}
-                {!complete && item.action && (
+                {!complete && item.action && safePath(item.action.to) && (
                   <Link
-                    to={item.action.to}
+                    to={safePath(item.action.to)}
                     className="mt-1.5 inline-flex min-h-[32px] items-center rounded-md text-sm font-medium text-primary-700 underline underline-offset-2 hover:no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                   >
                     {item.action.label}
