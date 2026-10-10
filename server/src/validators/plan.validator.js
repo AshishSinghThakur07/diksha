@@ -56,7 +56,12 @@ const updatePlanSchema = z
   .refine(hasAnyValue, 'Provide at least one field to update.');
 
 // The entitlement set is validated key by key in subscription/entitlements.js (keys contain dots).
-const entitlementsBodySchema = z.strictObject({ entitlements: z.record(z.string(), z.unknown(), 'Entitlements must be an object.') });
+// Deliberately NOT z.record(): zod builds its result with plain assignment, which silently DROPS a "__proto__" key — a body that
+// carried one was read as a smaller (even empty) set and wiped the plan's entitlements instead of failing. The raw object goes
+// to parseEntitlementInput, which inspects every own key and rejects what is not in the catalog.
+const entitlementsBodySchema = z.strictObject({
+  entitlements: z.custom((v) => v !== null && typeof v === 'object' && !Array.isArray(v), 'Entitlements must be an object.'),
+});
 
 const listPlansQuerySchema = z.object({
   status: z.enum(Object.values(PLAN_STATUS), 'Status must be active, inactive or archived.').optional(),

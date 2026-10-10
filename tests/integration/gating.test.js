@@ -255,3 +255,37 @@ describe('permission AND entitlement', () => {
     assert.equal(await gating.canUseFeature(owner(), 'not.a.permission', 'ai_assistant.enabled'), false);
   });
 });
+
+describe('the helpers grant nothing when the subscription is not entitled — even if the plan lists it', () => {
+  const owner = () => buildAccessContext({ user: { _id: String(w.ownerA._id), role: 'owner' }, instituteId: String(w.A._id), memberships: [] });
+  const ended = { currentPeriodStart: addDays(NOW, -60), currentPeriodEnd: addDays(NOW, -30) };
+  const STATES = [
+    ['paused', { status: 'paused', pausedAt: NOW }],
+    ['cancelled', { status: 'cancelled', endedAt: addDays(NOW, -1), ...ended }],
+    ['expired', { status: 'expired', endedAt: addDays(NOW, -1), ...ended }],
+    ['a trial that has ended', { ...trialing, trialStart: addDays(NOW, -20), trialEnd: addDays(NOW, -2) }],
+  ];
+
+  for (const [label, overrides] of STATES) {
+    test(`${label}: features are off, limits are zero and canUseFeature is false`, async () => {
+      await subscribe(w.A._id, await planWith({ 'ai_assistant.enabled': true, 'branches.max': 50 }), overrides);
+      const ctx = await gating.loadSubscriptionContext(w.A._id);
+      assert.equal(ctx.active, false);
+      // the plan itself does list the entitlements…
+      assert.equal(ctx.entitlements['ai_assistant.enabled'].enabled, true);
+      assert.equal(ctx.entitlements['branches.max'].limit, 50);
+      // …but nothing is granted while the subscription is not entitled
+      assert.equal(gating.hasEntitlement(ctx, 'ai_assistant.enabled'), false);
+      assert.equal(gating.getLimit(ctx, 'branches.max'), 0);
+      assert.equal(await gating.canUseFeature(owner(), 'branch.create', 'ai_assistant.enabled'), false);
+    });
+  }
+
+  test('the same plan grants them again once the subscription is entitled', async () => {
+    await subscribe(w.A._id, await planWith({ 'ai_assistant.enabled': true, 'branches.max': 50 }));
+    const ctx = await gating.loadSubscriptionContext(w.A._id);
+    assert.equal(gating.hasEntitlement(ctx, 'ai_assistant.enabled'), true);
+    assert.equal(gating.getLimit(ctx, 'branches.max'), 50);
+    assert.equal(await gating.canUseFeature(owner(), 'branch.create', 'ai_assistant.enabled'), true);
+  });
+});

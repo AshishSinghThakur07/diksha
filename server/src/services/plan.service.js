@@ -6,8 +6,8 @@
 //   • Plans are never deleted. Price, currency and billing interval of a plan that any subscription references are frozen
 //     (create a new plan instead), so history cannot be rewritten.
 
-const mongoose = require('mongoose');
 const Plan = require('../models/Plan');
+const Subscription = require('../models/Subscription');
 const AppError = require('../utils/AppError');
 const { PERMISSIONS } = require('../authorization/permissions');
 const { decide } = require('../authorization/accessContext');
@@ -29,9 +29,11 @@ const assertCan = (access, permission) => {
 };
 const isPlatform = (access) => access.isPlatformAdmin === true;
 
-/** Is any subscription (any status) pointing at this plan? Raw collection: works before/without the Subscription model. */
-const isPlanInUse = async (planId) =>
-  (await mongoose.connection.collection('subscriptions').countDocuments({ planId: new mongoose.Types.ObjectId(String(planId)) }, { limit: 1 })) > 0;
+/**
+ * Is any subscription (any status, any institute) pointing at this plan? A platform-level question, so the tenant guard is
+ * bypassed EXPLICITLY (never through the raw collection). Every caller is platform-only: plan.manage, or an isPlatform() branch.
+ */
+const isPlanInUse = async (planId) => !!(await Subscription.exists({ planId }).unscoped());
 
 const toPlanDTO = (plan, entitlementRows, { includeAdminFields = false, inUse = false } = {}) => ({
   id: String(plan._id),
@@ -92,7 +94,7 @@ const listPlans = async (access, query = {}) => {
 
   let inUse = new Set();
   if (isPlatform(access) && plans.length > 0) {
-    const used = await mongoose.connection.collection('subscriptions').distinct('planId', { planId: { $in: plans.map((p) => p._id) } });
+    const used = await Subscription.distinct('planId', { planId: { $in: plans.map((p) => p._id) } }).unscoped();
     inUse = new Set(used.map(String));
   }
 
