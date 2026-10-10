@@ -14,6 +14,7 @@ const SignupPage = () => {
   const { signup } = useAuth();
 
   const [form, setForm] = useState({
+    instituteName: '',
     fullName: '',
     email: '',
     password: '',
@@ -26,6 +27,7 @@ const SignupPage = () => {
 
   const validate = () => {
     const errs = {};
+    if (!form.instituteName.trim()) errs.instituteName = 'Institute name is required.';
     if (!form.fullName.trim()) errs.fullName = 'Full name is required.';
     if (!form.email.trim()) errs.email = 'Email is required.';
     else if (!/^\S+@\S+\.\S+$/.test(form.email)) errs.email = 'Enter a valid email address.';
@@ -53,6 +55,7 @@ const SignupPage = () => {
     setIsLoading(true);
     try {
       await signup({
+        instituteName: form.instituteName.trim(),
         fullName: form.fullName.trim(),
         email: form.email.trim(),
         password: form.password,
@@ -60,6 +63,8 @@ const SignupPage = () => {
       });
       navigate('/dashboard', { replace: true });
     } catch (error) {
+      // The server reports field-level problems keyed by the request field names.
+      if (error.response?.data?.errors) setErrors(error.response.data.errors);
       setAlert({ variant: 'error', message: error.message || 'Signup failed. Please try again.' });
     } finally {
       setIsLoading(false);
@@ -71,7 +76,7 @@ const SignupPage = () => {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-primary-700">DIKSHA</h1>
-          <p className="mt-1 text-gray-500 text-sm">Create your account</p>
+          <p className="mt-1 text-gray-500 text-sm">Register your coaching institute</p>
         </div>
 
         <Card>
@@ -89,6 +94,17 @@ const SignupPage = () => {
             )}
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+              <Input
+                label="Institute name"
+                name="instituteName"
+                type="text"
+                autoComplete="organization"
+                placeholder="Bright Future Academy"
+                value={form.instituteName}
+                onChange={handleChange}
+                error={errors.instituteName}
+                required
+              />
               <Input
                 label="Full name"
                 name="fullName"
@@ -116,7 +132,7 @@ const SignupPage = () => {
                 name="phone"
                 type="tel"
                 autoComplete="tel"
-                placeholder="+91 98765 43210"
+                placeholder="9876543210"
                 value={form.phone}
                 onChange={handleChange}
                 error={errors.phone}

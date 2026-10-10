@@ -1,3 +1,7 @@
+> **MERN branch (`migration/mern-javascript`):** the documents in this folder describe the original Next.js +
+> Supabase design, except [`mern-authentication.md`](./mern-authentication.md), which is the contract for the current
+> Express + MongoDB implementation (institute-onboarding signup, response shape, reset-token design, limitations).
+
 # Module 03 — Authentication, Session & Identity Management
 
 ## 1. Overview

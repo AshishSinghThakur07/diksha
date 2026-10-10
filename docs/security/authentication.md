@@ -1,3 +1,7 @@
+> **MERN branch (`migration/mern-javascript`):** this document describes the original Supabase design. The
+> implementation is now Express + MongoDB with a JWT in an HTTP-only cookie; see
+> [`docs/modules/module-03/mern-authentication.md`](../modules/module-03/mern-authentication.md) for the current contract.
+
 # Authentication
 
 Authentication in DIKSHA is powered by Supabase Auth, providing a secure and scalable identity solution.

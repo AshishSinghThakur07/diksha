@@ -56,15 +56,15 @@ So Module 06 follows the brief's *intent* and adapts the *mechanism*:
 | A2 | `Branch.code` is optional, defaults to `''`, and is **not unique**. | Medium | Required, upper-cased, pattern-checked, unique per institute. |
 | A3 | `Branch.status` reuses the shared enum, which allows `inactive`/`pending` — states with no branch meaning. | Low | Restricted to `active | suspended | archived`. |
 | A4 | `Branch.address` lacks `line2`/`country`; no contact person; no localization settings. | Low | Added (Sprint 02). |
-| A5 | `/auth/login` and `/auth/me` do not return `role`/`instituteId`, but `DashboardLayout` reads `user.role`. | Medium | Both fields added to the response. |
+| A5 | `/auth/login` and `/auth/me` do not return `role`/`instituteId`, but `DashboardLayout` reads `user.role`. | Medium | Both fields added to the response. *(Already done for login, signup, me and account/profile by the auth-onboarding change — `utils/serializers.js`; see [mern-authentication.md](../module-03/mern-authentication.md).)* |
 | A6 | Tenant doc says cross-tenant access returns **403**, which confirms the resource exists (ID enumeration). | Medium | Out-of-scope branches return **404**. 403 is used only when the resource *is* visible but the action is not permitted. |
 
 ### Unsafe (pre-existing, outside Module 06)
 
 | # | Finding | Severity | Decision |
 | --- | --- | --- | --- |
-| U1 | `routes/institute.routes.js`: any authenticated user can create, list, read, update (including `status`/`subscriptionPlan`) and archive **any** institute. The file says authorization "will be added in Module 05". | **High** | **Out of scope** (Institute Management). Not changed here; flagged in `VERIFICATION.md` and raised as a follow-up. Branch isolation does not depend on it: branch queries are tenant-scoped from the authenticated user, never from the institute routes. |
-| U2 | `auth.controller.signup` creates a `User` without the schema-required `instituteId`/`role`, and writes `preferredLanguage`/`avatarUrl` fields that are not in the schema, so self-signup cannot succeed. | Medium | **Out of scope** (Authentication). Flagged. No branch feature relies on signup. |
+| U1 | `routes/institute.routes.js`: any authenticated user can create, list, read, update (including `status`/`subscriptionPlan`) and archive **any** institute. The file says authorization "will be added in Module 05". | **High** | **Out of scope** (Institute Management) for Module 06. *Mitigated by the auth-onboarding change* (it made signup work, which turned this from latent into exploitable): `middleware/instituteAccess.middleware.js` limits create/list to platform admins, read to the caller's own institute (others: 404), update/archive to its owner, and status/plan/limits to platform admins — see [mern-authentication.md](../module-03/mern-authentication.md). Full RBAC for institutes is still a follow-up. Branch isolation does not depend on it: branch queries are tenant-scoped from the authenticated user, never from the institute routes. |
+| U2 | `auth.controller.signup` creates a `User` without the schema-required `instituteId`/`role`, and writes `preferredLanguage`/`avatarUrl` fields that are not in the schema, so self-signup cannot succeed. | Medium | **Resolved outside Module 06** by the auth-onboarding change: signup is now institute onboarding (new institute + `owner`, rollback on failure; `role`/`instituteId` never taken from the client) — [ADR-002](../../decisions/ADR-002-mern-institute-onboarding.md). No branch is created at onboarding; an institute starts with none. |
 
 ## 3. Layered design
 
