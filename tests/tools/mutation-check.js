@@ -303,6 +303,163 @@ const MUTATIONS = [
     from: "  if (count > limit) {\n    await rollback();",
     to: "  if (false) {\n    await rollback();",
   },
+  // ─── Module 08: dashboards ───────────────────────────────────────────────────
+  {
+    name: 'm08 permissions: a branch administrator may open the institute dashboard',
+    file: 'authorization/permissions.js',
+    from: '    SAAS.ENTITLEMENT_READ, // may see what the plan allows; never billing\n    DASHBOARD.DASHBOARD_BRANCH,',
+    to: '    SAAS.ENTITLEMENT_READ, // may see what the plan allows; never billing\n    DASHBOARD.DASHBOARD_BRANCH,\n    DASHBOARD.DASHBOARD_INSTITUTE,',
+  },
+  {
+    name: 'm08 permissions: an institute administrator may open the platform dashboard',
+    file: 'authorization/permissions.js',
+    from: '    DASHBOARD.DASHBOARD_INSTITUTE,\n    DASHBOARD.DASHBOARD_BRANCH,\n  ]),',
+    to: '    DASHBOARD.DASHBOARD_INSTITUTE,\n    DASHBOARD.DASHBOARD_BRANCH,\n    DASHBOARD.DASHBOARD_PLATFORM,\n  ]),',
+  },
+  {
+    name: 'm08 permissions: the platform administrator may open an institute dashboard',
+    file: 'authorization/permissions.js',
+    from: '    DASHBOARD.DASHBOARD_PLATFORM,\n  ]),',
+    to: '    DASHBOARD.DASHBOARD_PLATFORM,\n    DASHBOARD.DASHBOARD_INSTITUTE,\n  ]),',
+  },
+  {
+    name: 'm08 permissions: tutors may open the branch dashboard',
+    file: 'authorization/permissions.js',
+    from: '[ROLES.TUTOR]:   new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ]),',
+    to: '[ROLES.TUTOR]:   new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ, DASHBOARD.DASHBOARD_BRANCH]),',
+  },
+  {
+    name: 'm08 router: the platform dashboard route has no gate in front of its controller',
+    file: 'routes/dashboard.routes.js',
+    from: "router.get('/platform', requirePermission(PERMISSIONS.DASHBOARD_PLATFORM), controller.platform);",
+    to: "router.get('/platform', controller.platform);",
+  },
+  {
+    name: 'm08 router: the institute dashboard route has no gate in front of its controller',
+    file: 'routes/dashboard.routes.js',
+    from: "router.get('/institute', requirePermission(PERMISSIONS.DASHBOARD_INSTITUTE), controller.institute);",
+    to: "router.get('/institute', controller.institute);",
+  },
+  {
+    name: 'm08 router: honour the platform support header X-Institute-Id',
+    file: 'routes/dashboard.routes.js',
+    from: "  delete req.headers['x-institute-id'];",
+    to: '',
+  },
+  {
+    name: 'm08 controller: drop Cache-Control no-store',
+    file: 'controllers/dashboard.controller.js',
+    from: "  res.set('Cache-Control', 'no-store');",
+    to: '',
+  },
+  {
+    name: 'm08 service: the platform dashboard skips its own permission check',
+    file: 'services/dashboard.service.js',
+    from: '  assertCan(access, PERMISSIONS.DASHBOARD_PLATFORM);',
+    to: '',
+  },
+  {
+    name: 'm08 service: the institute dashboard skips its own permission check',
+    file: 'services/dashboard.service.js',
+    from: '  assertCan(access, PERMISSIONS.DASHBOARD_INSTITUTE);',
+    to: '',
+  },
+  {
+    name: 'm08 service: the branch dashboard skips its own permission check',
+    file: 'services/dashboard.service.js',
+    from: '  assertCan(access, PERMISSIONS.DASHBOARD_BRANCH);',
+    to: '',
+  },
+  {
+    name: 'm08 service: the platform administrator is routed to the institute dashboard',
+    file: 'services/dashboard.service.js',
+    from: "if (role === ROLES.SUPER_ADMIN) return { dashboard: 'platform', path: ROUTES.platformDashboard, role, reason: null };",
+    to: "if (role === ROLES.SUPER_ADMIN) return { dashboard: 'institute', path: ROUTES.instituteDashboard, role, reason: null };",
+  },
+  {
+    name: 'm08 service: institute branch counts bypass the tenant guard (every tenant is counted)',
+    file: 'services/dashboard.service.js',
+    from: ".option({ tenantId: tenant }),",
+    to: ".option({ skipTenantScope: true }),",
+  },
+  {
+    name: 'm08 service: the branch overview reads every tenant',
+    file: 'services/dashboard.service.js',
+    from: "Branch.find({ status: { $ne: BRANCH_STATUS.ARCHIVED } })\n      .byTenant(tenant)",
+    to: "Branch.find({ status: { $ne: BRANCH_STATUS.ARCHIVED } })\n      .unscoped()",
+  },
+  {
+    name: 'm08 service: a supplied institute document is trusted without checking whose it is',
+    file: 'services/dashboard.service.js',
+    from: 'if (supplied && String(supplied._id) === String(access.instituteId)) return supplied;',
+    to: 'if (supplied) return supplied;',
+  },
+  {
+    name: 'm08 service: an explicit ?branch= skips the tenant and branch-scope check',
+    file: 'services/dashboard.service.js',
+    from: 'return { branch: await loadScopedBranch(access, branchId) };',
+    to: 'return { branch: await Branch.findById(branchId).unscoped().lean() };',
+  },
+  {
+    name: 'm08 service: team size is shown to callers who may not see the team',
+    file: 'services/dashboard.service.js',
+    from: '  const teamCount = canSeeTeam\n',
+    to: '  const teamCount = true\n',
+  },
+  {
+    name: 'm08 service: a suspended or archived branch reads as operational',
+    file: 'services/dashboard.service.js',
+    from: 'operational: branch.status === BRANCH_STATUS.ACTIVE,',
+    to: 'operational: true,',
+  },
+  {
+    name: 'm08 service: "Edit branch details" is always enabled',
+    file: 'services/dashboard.service.js',
+    from: "{ id: 'edit', label: 'Edit branch details', to: ROUTES.branchEdit(id), enabled: decide(access, PERMISSIONS.BRANCH_UPDATE, branch).allowed,",
+    to: "{ id: 'edit', label: 'Edit branch details', to: ROUTES.branchEdit(id), enabled: true,",
+  },
+  {
+    name: 'm08 service: "Create a branch" ignores whether the plan allows it',
+    file: 'services/dashboard.service.js',
+    from: 'enabled: decide(access, PERMISSIONS.BRANCH_CREATE).allowed && entitled,',
+    to: 'enabled: decide(access, PERMISSIONS.BRANCH_CREATE).allowed,',
+  },
+  {
+    name: 'm08 service: platform alerts are shown even when their count is zero',
+    file: 'services/dashboard.service.js',
+    from: 'count > 0 && alerts.push(',
+    to: 'alerts.push(',
+  },
+  {
+    name: 'm08 service: trials that already ended count as "ending soon"',
+    file: 'services/dashboard.service.js',
+    from: 'trialEnd: { $gt: now, $lte: soon } }',
+    to: 'trialEnd: { $lte: soon } }',
+  },
+  {
+    name: 'm08 service: the head office is no longer listed first',
+    file: 'services/dashboard.service.js',
+    from: '.sort({ isHeadOffice: -1, name: 1, _id: 1 })\n      .limit(OVERVIEW_BRANCHES)',
+    to: '.sort({ name: 1, _id: 1 })\n      .limit(OVERVIEW_BRANCHES)',
+  },
+  {
+    name: 'm08 activity: a missing timestamp becomes 1 January 1970',
+    file: 'services/dashboard.activity.js',
+    from: "  if (value === null || value === undefined || value === '') return null;\n",
+    to: '',
+  },
+  {
+    name: 'm08 activity: the feed is no longer capped at ten items',
+    file: 'services/dashboard.activity.js',
+    from: 'const MAX_ITEMS = 10;',
+    to: 'const MAX_ITEMS = 1000;',
+  },
+  {
+    name: 'm08 checklist: steps nobody can act on stay in the progress denominator',
+    file: 'services/dashboard.checklist.js',
+    from: "const total = items.filter((i) => i.status === 'complete' || i.available).length;",
+    to: 'const total = items.length;',
+  },
   {
     name: 'error handler: leak internals of unexpected failures',
     file: 'middleware/error.middleware.js',
@@ -336,6 +493,13 @@ for (const m of MUTATIONS) {
   m.tests = subset ? subset[1] : M07_DEFAULT;
 }
 
+// Module 08 mutations: the dashboard tests (every layer: unit, service, API, security, performance), plus the permission-table tests for
+// the permission mutations. Same rule as above — a SURVIVED mutation means the subset or the tests must grow.
+for (const m of MUTATIONS) {
+  if (!m.name.startsWith('m08') || FULL) continue;
+  m.tests = /^m08 permissions/.test(m.name) ? ['dashboard', 'authorization.test'] : ['dashboard'];
+}
+
 const filter = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const selected = filter ? MUTATIONS.filter((m) => m.name.toLowerCase().includes(filter.toLowerCase())) : MUTATIONS;
 
@@ -364,20 +528,26 @@ for (const m of selected) {
   originals.set(file, original);
   fs.writeFileSync(file, original.replace(from, () => to));
 
-  const run = spawnSync(process.execPath, ['scripts/run-tests.js', ...(m.tests || [])], { cwd: SERVER, encoding: 'utf8', timeout: 240000 });
+  const run = spawnSync(process.execPath, ['scripts/run-tests.js', ...(m.tests || [])], { cwd: SERVER, encoding: 'utf8', timeout: 420000 });
   restore();
 
   const out = `${run.stdout}\n${run.stderr}`;
   const failMatch = out.match(/ℹ fail (\d+)/);
   const failed = failMatch ? Number(failMatch[1]) : null;
+  // A run that was killed by the timeout proves nothing: it must never be counted as "caught".
+  const timedOut = run.status === null;
   results.push({
     name: m.name,
-    outcome: run.status !== 0 ? `CAUGHT (${failed === null ? 'suite crashed' : `${failed} failing tests`})` : 'SURVIVED  <-- the tests did not notice',
+    outcome: timedOut
+      ? 'INCONCLUSIVE (timed out — re-run it)'
+      : run.status !== 0
+        ? `CAUGHT (${failed === null ? 'suite crashed' : `${failed} failing tests`})`
+        : 'SURVIVED  <-- the tests did not notice',
   });
   console.log(`${results[results.length - 1].outcome.padEnd(34)} ${m.name}`);
 }
 
-const survived = results.filter((r) => r.outcome.startsWith('SURVIVED') || r.outcome.startsWith('STALE'));
+const survived = results.filter((r) => r.outcome.startsWith('SURVIVED') || r.outcome.startsWith('STALE') || r.outcome.startsWith('INCONCLUSIVE'));
 console.log(`\n${results.length - survived.length}/${results.length} mutations caught.`);
 if (survived.length) {
   console.log('Problems:');

@@ -31,6 +31,12 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
         runtimeCaching: [
+          // Dashboards are personal, per-caller data (the API answers `Cache-Control: no-store`, which Workbox does NOT honour). They are
+          // never stored by the service worker, whatever host the API lives on: this rule is first, and the first match wins.
+          {
+            urlPattern: ({ url }) => url.pathname === '/api/dashboard' || url.pathname.startsWith('/api/dashboard/'),
+            handler: 'NetworkOnly',
+          },
           {
             urlPattern: /^https:\/\/api\./,
             handler: 'NetworkFirst',

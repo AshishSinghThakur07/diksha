@@ -6,12 +6,16 @@ const assert = require('node:assert/strict');
 const db = require('../helpers/db');
 const { build } = require('../helpers/world');
 const { Plan, PlanEntitlement, Subscription, Branch, Institute, createPlan, createBranch, createInstitute, createUser, createMembership, provisionSubscription } = require('../helpers/factories');
-const { src } = require('../helpers/server');
+const fs = require('fs');
+const path = require('path');
+const { src, serverDir } = require('../helpers/server');
 
 const SubscriptionEvent = src('models/SubscriptionEvent');
 const clock = src('subscription/clock');
 const { addDays } = src('subscription/time');
 const { loadAccessContext } = src('authorization/accessContext');
+const { ROLES } = src('authorization/roles');
+const { recordQueries } = require('../helpers/queryLog');
 const { recordEvent } = src('subscription/events');
 const dashboard = src('services/dashboard.service');
 const subscriptionService = src('services/subscription.service');
@@ -77,6 +81,24 @@ describe('platform dashboard: aggregates only', () => {
     const d = await dashboard.getPlatformDashboard(access.superAdmin);
     assert.deepEqual(d.subscriptions.attention, { pastDue: 1, lapsed: 2, paused: 1 });
     assert.deepEqual(d.subscriptions.byPlan.map((p) => `${p.code}:${p.count}`).sort(), ['GROWTH:2', 'PRO:2']);
+  });
+
+  test('"trials ending soon" is the window (now, now + 7 days]: not a trial that already ended, not one further out', async () => {
+    const trialEndingIn = async (days) => {
+      const inst = await createInstitute();
+      // every trial starts 5 days before it ends (an ended trial therefore started in the past too)
+      await provisionSubscription(inst._id, growth, { status: 'trialing', trialStart: addDays(NOW, days - 5), trialEnd: addDays(NOW, days), currentPeriodStart: null, currentPeriodEnd: null });
+    };
+    await trialEndingIn(3); // inside
+    await trialEndingIn(7); // the boundary is included
+    await trialEndingIn(8); // outside: further out
+    await trialEndingIn(30);
+    await trialEndingIn(-2); // outside: the trial has already ended — that is "lapsed", not "ending soon"
+
+    const d = await dashboard.getPlatformDashboard(access.superAdmin);
+    assert.equal(d.subscriptions.trialsEndingSoon, 2);
+    assert.equal(d.subscriptions.attention.lapsed, 1, 'the ended trial is counted where it belongs');
+    assert.equal(d.subscriptions.current.byStatus.trialing, 5);
   });
 
   test('alerts exist only for non-zero counts, with a destination that exists', async () => {
@@ -372,6 +394,31 @@ describe('branch dashboard', () => {
     assert.deepEqual(d.configuration.currency, { value: 'INR', source: 'institute' });
   });
 
+  test('a suspended or archived branch is reported as NOT operational (its status is shown, never papered over)', async () => {
+    const open = (status) => Branch.updateOne({ _id: w.a2._id }, { status }).byTenant(w.A._id);
+    const read = async () => (await dashboard.getBranchDashboard(access.ownerA, { branchId: String(w.a2._id) })).branch;
+    assert.deepEqual([(await read()).status, (await read()).operational], ['active', true]);
+    await open('suspended');
+    assert.deepEqual([(await read()).status, (await read()).operational], ['suspended', false]);
+    await open('archived');
+    assert.deepEqual([(await read()).status, (await read()).operational], ['archived', false]);
+  });
+
+  test('the team size is withheld by the dashboard\'s own check when the caller lacks branch.read_members — whatever the role table says', async () => {
+    const { ROLE_PERMISSIONS } = src('authorization/permissions');
+    const held = ROLE_PERMISSIONS[ROLES.BRANCH_ADMIN];
+    held.delete('branch.read_members'); // a future role with a dashboard but without team visibility
+    try {
+      const { ops, result } = await recordQueries(() => dashboard.getBranchDashboard(access.adminA1));
+      assert.equal(result.team, null, 'no team size without the permission');
+      assert.equal(result.quickActions.find((q) => q.id === 'members').enabled, false);
+      assert.ok(!ops.some((o) => o.collection === 'memberships'), 'and the memberships are not even counted');
+    } finally {
+      held.add('branch.read_members');
+    }
+    assert.deepEqual((await dashboard.getBranchDashboard(access.adminA1)).team, { total: 4 }, 'restored');
+  });
+
   test('team size counts active memberships of THIS branch only, and only for those who may see the team', async () => {
     const d = await dashboard.getBranchDashboard(access.adminA1);
     assert.deepEqual(d.team, { total: 4 }); // adminA1, tutorA1, studentA1, parentA1
@@ -421,5 +468,89 @@ describe('branch dashboard', () => {
       await assert.rejects(() => dashboard.getBranchDashboard(access[who]), forbidden, who);
     }
     await assert.rejects(() => dashboard.getBranchDashboard(null), forbidden);
+  });
+});
+
+describe('the JSDoc typedefs ARE the DTOs (services/dashboard.types.js)', () => {
+  // The project is plain JavaScript, so the typed contract is a set of JSDoc typedefs. This test makes them binding: each typedef must list
+  // EXACTLY the keys of the real response, and every typedef must be exercised — so a field added to a DTO (or a typedef left behind) fails here.
+  const parseTypedefs = () => {
+    const code = fs.readFileSync(path.join(serverDir, 'src', 'services', 'dashboard.types.js'), 'utf8');
+    const defs = {};
+    for (const m of code.matchAll(/@typedef \{Object\} (\w+)([\s\S]*?)\*\//g)) {
+      defs[m[1]] = [...m[2].matchAll(/@property \{[^}]*\} (\w+)/g)].map((p) => p[1]).sort();
+    }
+    return defs;
+  };
+
+  test('platform, institute and branch responses match their typedefs, nested shapes included', async () => {
+    const defs = parseTypedefs();
+    assert.ok(Object.keys(defs).length >= 25, `parsed only ${Object.keys(defs).length} typedefs`);
+    const used = new Set();
+    const is = (name, value, where) => {
+      assert.ok(defs[name], `no typedef ${name}`);
+      assert.ok(value && typeof value === 'object', `${where}: nothing to compare against ${name}`);
+      assert.deepEqual(Object.keys(value).sort(), defs[name], `${where}: typedef ${name} and the real keys differ`);
+      used.add(name);
+    };
+
+    await provisionSubscription(w.A._id, growth);
+    await provisionSubscription(w.B._id, growth);
+
+    const p = await dashboard.getPlatformDashboard(access.superAdmin);
+    is('PlatformDashboard', p, 'platform');
+    is('CountsByStatus', p.institutes, 'platform.institutes');
+    is('CountsByStatus', p.branches, 'platform.branches');
+    is('PlatformSubscriptions', p.subscriptions, 'platform.subscriptions');
+    is('CountsByStatus', p.subscriptions.current, 'platform.subscriptions.current');
+    is('PlanCount', p.subscriptions.byPlan[0], 'platform.subscriptions.byPlan[0]');
+    is('SubscriptionAttention', p.subscriptions.attention, 'platform.subscriptions.attention');
+    is('PlatformAlert', p.alerts[0], 'platform.alerts[0]'); // the platform institute has no subscription, so there is an alert
+    is('QuickAction', p.quickActions[0], 'platform.quickActions[0]');
+
+    const i = await dashboard.getInstituteDashboard(access.ownerA);
+    is('InstituteDashboard', i, 'institute');
+    is('InstituteIdentity', i.institute, 'institute.institute');
+    is('InstituteBranches', i.branches, 'institute.branches');
+    is('BranchCounts', i.branches.counts, 'institute.branches.counts');
+    is('BranchOverviewItem', i.branches.overview[0], 'institute.branches.overview[0]');
+    is('SubscriptionSummary', i.subscription, 'institute.subscription');
+    is('UsageSummary', i.usage, 'institute.usage');
+    is('UsageItem', i.usage.items[0], 'institute.usage.items[0]');
+    is('Checklist', i.checklist, 'institute.checklist');
+    is('ChecklistItem', i.checklist.items[0], 'institute.checklist.items[0]');
+    is('ChecklistProgress', i.checklist.progress, 'institute.checklist.progress');
+    is('ChecklistAction', i.checklist.items.find((item) => item.action).action, 'institute.checklist action');
+    is('Activity', i.activity, 'institute.activity');
+    is('ActivityItem', i.activity.items[0], 'institute.activity.items[0]');
+    is('QuickAction', i.quickActions[0], 'institute.quickActions[0]');
+
+    const b = await dashboard.getBranchDashboard(access.adminA1);
+    is('BranchDashboard', b, 'branch');
+    is('BranchContext', b.context, 'branch.context');
+    is('BranchDetails', b.branch, 'branch.branch');
+    is('BranchAddress', b.branch.address, 'branch.branch.address');
+    is('BranchConfiguration', b.configuration, 'branch.configuration');
+    is('SettingLine', b.configuration.language, 'branch.configuration.language');
+    is('BranchTeam', b.team, 'branch.team');
+    // the explained empty state has the same top-level keys
+    const empty = await dashboard.getBranchDashboard(await loadAccessContext(await createUser(w.A._id, 'admin'), w.A._id));
+    assert.equal(empty.branch, null);
+    is('BranchDashboard', empty, 'branch (empty state)');
+
+    is('DashboardResolution', dashboard.resolveDashboard(access.ownerA), 'resolver');
+
+    assert.deepEqual([...used].sort(), Object.keys(defs).sort(), 'a typedef that no response uses is stale (or this test misses a DTO)');
+  });
+
+  test('the unavailable variants are the documented { available: false } and nothing else', async () => {
+    const original = subscriptionService.getCurrentSubscription;
+    subscriptionService.getCurrentSubscription = async () => { throw new Error('boom'); };
+    try {
+      const d = await dashboard.getInstituteDashboard(access.ownerA);
+      assert.deepEqual(d.subscription, { available: false });
+    } finally {
+      subscriptionService.getCurrentSubscription = original;
+    }
   });
 });

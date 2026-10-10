@@ -71,7 +71,7 @@ const section = async (name, fn, fallback) => {
 // ─── entry: which dashboard applies? ───────────────────────────────────────────
 /**
  * Pure: decides from the AccessContext alone. The browser's idea of its role is never consulted.
- * @returns {{ dashboard: 'platform'|'institute'|'branch'|null, path: string|null, role: string|null, reason: string|null }}
+ * @returns {import('./dashboard.types').DashboardResolution}
  */
 const resolveDashboard = (access) => {
   const role = (access && access.role) || null;
@@ -96,6 +96,8 @@ const INSTITUTE_STATUSES = ['active', 'inactive', 'suspended', 'archived', 'pend
  * Platform-level aggregates. COUNTS ONLY — no institute is ever named, listed or described here.
  * The cross-tenant reads below are the explicit, allow-listed bypass of the tenant guard (tests/security/dashboard.rls.test.js);
  * they are reachable only after `dashboard.platform` has been asserted.
+ * @param {object} access  the AccessContext of the authenticated caller
+ * @returns {Promise<import('./dashboard.types').PlatformDashboard>}
  */
 const getPlatformDashboard = async (access) => {
   assertCan(access, PERMISSIONS.DASHBOARD_PLATFORM);
@@ -218,6 +220,13 @@ const usageSummary = (view) => ({
   denial: view.active ? null : view.denial,
 });
 
+/**
+ * The caller's own institute. `institute` is the document resolveAccess already loaded for THIS caller; anything that is not the caller's
+ * institute is ignored and reloaded.
+ * @param {object} access  the AccessContext of the authenticated caller
+ * @param {{ institute?: object }} [options]
+ * @returns {Promise<import('./dashboard.types').InstituteDashboard>}
+ */
 const getInstituteDashboard = async (access, { institute: supplied } = {}) => {
   assertCan(access, PERMISSIONS.DASHBOARD_INSTITUTE);
   const now = clock.now();
@@ -333,6 +342,12 @@ const pickBranch = async (access, { branchId, hint }) => {
 
 const settingLine = (settings, key) => ({ value: settings.effective[key], source: settings.sources[key] });
 
+/**
+ * One branch inside the caller's tenant and branch scope (see pickBranch for how it is chosen).
+ * @param {object} access  the AccessContext of the authenticated caller
+ * @param {{ branchId?: string, hint?: string, institute?: object }} [options]  branchId and hint are UNTRUSTED client input
+ * @returns {Promise<import('./dashboard.types').BranchDashboard>}
+ */
 const getBranchDashboard = async (access, { branchId, hint, institute: supplied } = {}) => {
   assertCan(access, PERMISSIONS.DASHBOARD_BRANCH);
   const now = clock.now();

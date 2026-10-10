@@ -66,17 +66,31 @@ No subscription, pricing or institute-wide figure appears on the branch dashboar
   documents, so it is identical across refreshes and across devices.
 * Each item carries its evidence (`"3 branches"`, `"Trial · 12 days left"`) so a "complete" mark can always be explained.
 
+## Presentation-only figures (not new metrics)
+
+Two things on screen are arithmetic or labelling on a metric defined above, never a new measurement:
+
+* **Share of a distribution** (platform "by status" / "by plan" lists): `round(count ÷ total × 100)` computed in the browser from two counts the
+  server returned (`sharePercent`), shown in brackets beside the count — the counts are the text, the bar is decorative. A value that is not a
+  non-negative integer is dropped from the list, never shown as `0`.
+* **"As of" time** (platform): the server's `generatedAt`, formatted. It is a statement of when the figures were counted, not a figure.
+
 ## Deliberately absent
 
-Students, tutors (as people), parents, batches, attendance, fees, revenue, exam performance, charts, trend arrows, percentages of anything not
-defined above, "growth" figures. A single note says more insights arrive with their modules.
+Students, tutors (as people), parents, batches, attendance, fees, revenue, exam performance, trend charts, trend arrows, percentages of anything
+other than the share of a defined count in its own total (above), "growth" figures. A single note says more insights arrive with their modules.
 
 ## Test map
 
 | Metrics | Test |
 | --- | --- |
-| P1–P8 | `tests/api/dashboard.platform.test.js` (counts against hand-built data, empty platform, isolation of detail) |
-| I1–I7, checklist | `tests/api/dashboard.institute.test.js`, `tests/unit/dashboard.checklist.test.js` |
-| B1–B5 | `tests/api/dashboard.branch.test.js` |
-| scope / manipulation | `tests/security/dashboard.attacks.test.js`, `tests/security/dashboard.authorization-matrix.test.js` |
+| P1–P8 | `tests/integration/dashboard.service.test.js` — *platform dashboard* (counts against hand-built data, exclusive buckets, alerts only above zero, empty platform, no institute named, DTO shape) |
+| I1–I7 | `tests/integration/dashboard.service.test.js` — *institute dashboard* (identity, Module 07 summary and usage, trial days from the server clock, caps, merged activity, isolation) |
+| checklist | `tests/unit/dashboard.logic.test.js` (pure rules, progress denominator) and the *institute dashboard* service tests (fresh signup, plan, branch) |
+| B1–B5 | `tests/integration/dashboard.service.test.js` — *branch dashboard* (scope, empty states, configuration sources, team size permission, quick actions) |
+| activity | `tests/unit/dashboard.logic.test.js` (merge, order, cap, no invented timestamps) |
+| presentation (share, "not set", address, statuses, links) | `tests/unit/dashboard.client-logic.test.js` |
+| scope / manipulation | `tests/security/dashboard.attacks.test.js`, `tests/security/dashboard.authorization-matrix.test.js`, `tests/api/dashboard.routing.test.js` |
+| tenant isolation | `tests/security/dashboard.rls.test.js` (static bypass allow-list + differential) |
+| route and service gates | `tests/security/dashboard.service-authorization.test.js` |
 | query efficiency | `tests/integration/dashboard.performance.test.js` |

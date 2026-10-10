@@ -1,6 +1,7 @@
 # Module 08 — Admin Dashboard: audit and architecture
 
-> Sprint 01. Everything here is derived from the code as it is on `main` (2026-10-10), not from the brief's assumptions.
+> Sprint 01. Sections 1–8 are derived from the code as it was on `main` (2026-10-10), not from the brief's assumptions. [§9](#9-as-built)
+> records what the later sprints built and what testing changed — where the two differ, §9 is current.
 
 ## 1. How the brief maps to this repository
 
@@ -130,3 +131,50 @@ dashboard sync, and an institute-profile editor. Placeholders are labelled; no f
 | Students / tutors | real counts replace the "accounts counted against your plan" usage lines |
 | An audit-log service | the activity feed switches its source; the feed contract (`{ type, at, title, source }`) stays |
 | Attendance, fees, exams | new cards through the same DTO + permission pattern |
+
+## 9. As built
+
+### Server (`server/src`)
+
+| File | Role |
+| --- | --- |
+| `routes/dashboard.routes.js` · `controllers/dashboard.controller.js` | the four `GET` routes; the router drops `X-Institute-Id`, then `protect → resolveAccess`; the controller passes only `req.query.branch`, the cookie hint and `req.institute`, and sets `Cache-Control: no-store` |
+| `services/dashboard.service.js` | `resolveDashboard` (pure), `getPlatformDashboard`, `getInstituteDashboard`, `getBranchDashboard`; each authorizes first; non-critical sections go through `section()` and degrade to `available: false` |
+| `services/dashboard.routes.js` | frozen registry of client destinations (every entry is checked against `client/src/App.jsx` by a test) |
+| `services/dashboard.checklist.js` · `dashboard.activity.js` | pure functions: persisted facts → checklist; subscription events + branch creations → feed |
+| `authorization/permissions.js` | `dashboard.platform` / `dashboard.institute` / `dashboard.branch`, kept out of the branch and subscription permission sets |
+
+Measured cost per request (Mongoose operations, from `dashboard.performance.test.js`): **platform 11, institute 14, branch 3** — identical for 3 and for
+250 branches, and for 3 and 63 institutes. Every document read carries a limit (the lists the page shows are read with 5 and 10).
+
+### Client (`client/src`)
+
+```
+App.jsx                    /dashboard (entry) · /platform/dashboard (PlatformOnly) · /institute/dashboard · /branch/dashboard
+pages/dashboard/           DashboardEntryPage · PlatformDashboardPage · InstituteDashboardPage · BranchDashboardPage
+hooks/useDashboard.js      loading → ready | refreshing | forbidden | notFound | error; a late response for a page the user left is ignored
+services/dashboardService  the four GETs
+constants/dashboardPaths   the ONLY map from a dashboard type to a client path (the entry never navigates to a string from a response)
+constants/implementedRoutes + navigation   sidebar items whose route does not exist are disabled "Soon" items, not links
+utils/dashboardPresentation   pure formatting (no imports): counts, shares, addresses, statuses, activity, safePath — unit-tested in Node
+components/dashboard/      DashboardFrame · DashboardHeader · DashboardSection · MetricGrid/MetricCard · QuickActions · SetupChecklist ·
+                           ActivityFeed · DashboardSkeletons · BranchOverview · SubscriptionSummary · InstituteProfile · BranchProfile ·
+                           BranchConfiguration · DistributionList · PlatformAlerts · RefreshButton · RolePlaceholder
+```
+
+States every page shares (`DashboardFrame`): a skeleton shaped like the page (no layout shift) · `forbidden` and `notFound` as plain explanations with a
+link to `/dashboard` (never an automatic redirect, so routing cannot loop) · `error` with a retry · content that stays visible but dimmed and
+`aria-busy` while it refreshes. A section that could not be loaded says so ("unavailable") instead of showing zero.
+
+### What testing changed (found by the accessibility audit, the keyboard pass, and the security suite)
+
+| Finding | Change |
+| --- | --- |
+| a non-platform user at `/platform/dashboard` got a page with no `h1`; "not found" / "not for your role" jumped from `h1` to `h3` | `EmptyState` takes `headingLevel` (default 3 — every other screen unchanged): 1 where the state *is* the page, 2 under a dashboard title |
+| no way past the sidebar and header for keyboard users (WCAG 2.4.1) | skip link in `DashboardLayout` (visible on focus, moves focus to `<main>` without touching the URL); sidebar `<nav>` labelled |
+| a malformed `?branch=` showed "Validation failed. Please check the highlighted fields." with a useless retry | `useDashboard` treats a `400` as `notFound` (the link is not valid) |
+| an explicit `?branch=` re-fetched whenever the header's active branch changed | the fetcher depends on the active branch only when no explicit branch is given |
+| standalone text links were 16–20 px high; branch names were truncated, which clipped the keyboard focus ring | 44 px hit areas by padding with an equal negative margin; names wrap |
+| nothing refreshed the (deliberately uncached) data | `RefreshButton` on every dashboard: stays focusable while it works (`aria-disabled`, not `disabled`) and announces "Refreshing the dashboard" / "Dashboard updated" |
+| counts and shares read as one number ("150%") to a screen reader | explicit space and brackets: `1 (50%)` |
+| a quick-action path could in principle be any string | `safePath` guard on every server-supplied link; a branch link is built only by `branchPath` from a 24-hex id |

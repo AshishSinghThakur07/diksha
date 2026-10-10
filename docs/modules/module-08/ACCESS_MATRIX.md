@@ -32,7 +32,7 @@ to read a tenant.
 | any single institute's identity, contacts, usage | ✘ | own only | ✘ |
 | branch list of the institute | ✘ | ✔ (own institute) | ✘ |
 | one branch's identity, status, settings | ✘ | any branch of own institute | granted branches |
-| branch team size | ✘ | ✔ | ✔ (`branch.read_members`) |
+| branch team size | ✘ | ✔ on a branch's dashboard (`branch.read_members`) | ✔ (`branch.read_members`) |
 | subscription plan / status / usage | ✘ | ✔ (`subscription.read`, `entitlement.read`) | ✘ |
 | price, currency, billing period, invoice-like data | ✘ | ✘ (on the Subscription page only) | ✘ |
 | setup checklist | ✘ | ✔ | ✘ |
@@ -59,16 +59,30 @@ parameter the server-validated *active branch* (cookie hint) is used, falling ba
 | role, institute id, branch id in body / query / header / cookie | never a source of authority. Role and institute come from the authenticated user in the database; `X-Institute-Id` is ignored; the only accepted identifier is the validated `?branch=` / active-branch hint |
 | `subscription`, `plan`, `status`, `entitlements`, `limit`, `price` parameters | ignored; the DTO is built from Module 07 services |
 | unknown query parameters | ignored (the endpoints are read-only; there is nothing to mass-assign) |
-| non-`GET` methods | `404` — there is no write endpoint in this module |
+| non-`GET` methods | `404` for a signed-in caller (`401` for an anonymous one — authentication comes first); `HEAD` is judged exactly like `GET` and returns no body |
+| `X-HTTP-Method-Override`, `X-Original-URL`, `X-Forwarded-*`, `X-Tenant-Id`, `X-User-Id` | have no effect (a spoofed request returns the same dashboard as a plain one) |
+| a `?branch=` that is an operator object, array, JSON text, NUL byte, absurdly long, or another tenant's id | `400` or `404`, never data, never an echo of the input, never a stack |
+| a server-supplied link (quick action, checklist action, alert) in the **browser** | used only when it is a plain in-app path (`safePath`): no scheme, host, `//`, backslash or `..` |
 
 ## 6. Isolation guarantees (and the tests that prove them)
 
+All paths are under `tests/`.
+
 | Guarantee | Test |
 | --- | --- |
-| institute A's dashboard never contains institute B's data (names, ids, counts, activity, subscription) | `dashboard.institute.test`, `dashboard.attacks.test` |
-| a branch admin never sees a sibling branch's or other tenant's branch | `dashboard.branch.test`, `dashboard.attacks.test` |
-| platform data requires platform permission; institute roles get `403` | `dashboard.authorization-matrix.test` |
-| every route × every caller, route list read from the router | `dashboard.authorization-matrix.test` |
-| the route gate and the service check each refuse on their own | `dashboard.service-authorization.test` |
-| `.unscoped()` / aggregate bypass appears only in the platform dashboard path, behind `dashboard.platform` | `dashboard.rls.test` (static inspection) |
-| tutors / students / parents get no admin dashboard | `dashboard.authorization-matrix.test` |
+| institute A's dashboards never contain institute B's data (names, ids, counts, activity, subscription), and growing B (or adding C) leaves A's responses byte-identical | `integration/dashboard.service.test.js` ("another institute never appears"), `security/dashboard.rls.test.js` (differential, with a control that can fail) |
+| a branch admin never sees a sibling branch's or another tenant's branch; both read as "does not exist" | `integration/dashboard.service.test.js`, `security/dashboard.attacks.test.js` (identical 404 bodies), `security/dashboard.rls.test.js` |
+| platform data requires `dashboard.platform`; institute roles get `403` | `security/dashboard.authorization-matrix.test.js` |
+| every route × every caller; the route list is read from the router, so a new route cannot escape | `security/dashboard.authorization-matrix.test.js` |
+| the route gate and the service check each refuse on their own, and a refused service call issues **zero** queries | `security/dashboard.service-authorization.test.js` |
+| a missing / partial / forged-looking access context is refused (deny by default), never a crash | `security/dashboard.service-authorization.test.js` |
+| `.unscoped()` / `skipTenantScope` appear only inside `getPlatformDashboard`, behind `dashboard.platform`; every tenant id comes from the `AccessContext` | `security/dashboard.rls.test.js` (static inspection) |
+| no dashboard file can write; the controller reads only `req.query.branch`, the cookie hint and what `resolveAccess` attached | `security/dashboard.rls.test.js` |
+| tutors / students / parents get no admin dashboard | `security/dashboard.authorization-matrix.test.js`, `api/dashboard.routing.test.js` |
+| forged, expired, `alg:none` and malformed sessions are refused; a deactivated or deleted user loses the dashboard at once | `security/dashboard.attacks.test.js` |
+| no credential, internal field, stack or other user's e-mail in any response of any role | `security/dashboard.attacks.test.js` |
+| parallel requests of different tenants never see each other (nothing is cached or shared) | `security/dashboard.attacks.test.js` |
+| a dashboard costs the same number of queries however much data exists (no N+1), every read is bounded, responses stay small | `integration/dashboard.performance.test.js` |
+
+Findings in *shared* middleware that these tests surfaced, and that are outside this module, are listed in
+[VERIFICATION.md](./VERIFICATION.md#known-follow-ups-outside-this-module).
