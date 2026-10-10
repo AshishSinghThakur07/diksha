@@ -10,6 +10,7 @@ const Branch = src('models/Branch');
 const Membership = src('models/Membership');
 const Plan = src('models/Plan');
 const PlanEntitlement = src('models/PlanEntitlement');
+const Subscription = src('models/Subscription');
 const { parseEntitlementInput, replacePlanEntitlements } = src('subscription/entitlements');
 
 let counter = 0;
@@ -75,6 +76,6 @@ const createPlan = async (overrides = {}, entitlements = { 'branches.max': 5 }) 
 };
 
 module.exports = {
-  Institute, User, Branch, Membership, Plan, PlanEntitlement,
+  Institute, User, Branch, Membership, Plan, PlanEntitlement, Subscription,
   createInstitute, createUser, createBranch, createMembership, createPlan,
 };

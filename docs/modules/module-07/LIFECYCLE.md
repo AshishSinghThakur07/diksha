@@ -75,9 +75,12 @@ Evaluated by `computeState(subscription, now)` on every read and persisted by `r
 | `active` | `cancelAtPeriodEnd` and `now ≥ periodEnd` | `cancelled` | `SUBSCRIPTION_CANCELLED` (system) |
 | `active` | `now ≥ periodEnd` (no cancel flag) | `past_due` | `SUBSCRIPTION_PAST_DUE` (system) |
 | `past_due` | `cancelAtPeriodEnd` and `now ≥ periodEnd` | `cancelled` | `SUBSCRIPTION_CANCELLED` (system) |
-| `past_due` | `now ≥ periodEnd + grace` (default 7 days, `SUBSCRIPTION_GRACE_DAYS`) | `expired` | `SUBSCRIPTION_EXPIRED` (system) |
+| `past_due` | `now ≥ pastDueSince + grace` (default 7 days, `SUBSCRIPTION_GRACE_DAYS`, 0–90) | `expired` | `SUBSCRIPTION_EXPIRED` (system) |
 
 Because the effective status is computed on read, **access is correct even if the reconcile job has not run** (a lapsed trial is denied immediately).
+
+Implemented as the pure function `computeState(subscription, now)` (`server/src/subscription/state.js`); the clock is `subscription/clock.js` (server time, replaceable in tests). The end of a
+trial/period is **exclusive**: at exactly `trialEnd` the trial is already over.
 
 ## Concurrency
 
