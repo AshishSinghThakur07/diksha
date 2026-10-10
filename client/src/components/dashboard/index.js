@@ -2,3 +2,9 @@
 export { DashboardFrame } from './DashboardFrame';
 export { DashboardHeader } from './DashboardHeader';
 export { RolePlaceholder } from './RolePlaceholder';
+export { MetricCard, MetricGrid } from './MetricCard';
+export { DashboardSection, SectionNote } from './DashboardSection';
+export { QuickActions } from './QuickActions';
+export { SetupChecklist } from './SetupChecklist';
+export { ActivityFeed } from './ActivityFeed';
+export { MetricGridSkeleton, SectionSkeleton, DashboardBodySkeleton } from './DashboardSkeletons';

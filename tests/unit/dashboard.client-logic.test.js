@@ -90,3 +90,96 @@ describe('every destination a dashboard can point at is a real client route', ()
     assert.equal(isDefined('/dashboard/branches/abc/edit/more'), false);
   });
 });
+
+describe('navigation: the sidebar never links to a route that does not exist', () => {
+  let implemented;
+  let navPaths;
+  before(async () => {
+    implemented = await import(pathToFileURL(path.join(CLIENT, 'constants/implementedRoutes.js')).href);
+    const nav = fs.readFileSync(path.join(CLIENT, 'constants/navigation.jsx'), 'utf8');
+    navPaths = [...nav.matchAll(/path:\s*'([^']+)'/g)].map((m) => m[1]);
+  });
+
+  test('every path declared as implemented is a route App.jsx defines', () => {
+    assert.ok(implemented.IMPLEMENTED_NAV_PATHS.length >= 8);
+    for (const p of implemented.IMPLEMENTED_NAV_PATHS) assert.ok(isDefined(p), `${p} is listed as implemented but App.jsx has no such route`);
+  });
+
+  test('two-way agreement: a sidebar item is a live link exactly when its route exists', () => {
+    assert.ok(navPaths.length >= 20, `found ${navPaths.length} nav items`);
+    for (const p of navPaths) {
+      assert.equal(implemented.isImplementedNavPath(p), isDefined(p), `${p}: ${isDefined(p) ? 'the route exists but the item is flagged coming soon' : 'the item would be a link to a route that does not exist'}`);
+    }
+  });
+
+  test('every role starts at its own dashboard; none of them points at the entry by accident', () => {
+    const nav = fs.readFileSync(path.join(CLIENT, 'constants/navigation.jsx'), 'utf8');
+    // the first item after "  <role>: [" is the role's Overview (the leading spaces keep "admin" from matching "super_admin")
+    const firstOf = (role) => /path: '([^']+)'/.exec(nav.slice(nav.indexOf(`  ${role}: [`)))[1];
+    assert.equal(firstOf('owner'), '/institute/dashboard');
+    assert.equal(firstOf('admin'), '/branch/dashboard');
+    assert.equal(firstOf('super_admin'), '/platform/dashboard');
+    for (const role of ['teacher', 'student', 'parent']) assert.equal(firstOf(role), '/dashboard');
+  });
+});
+
+describe('presentation helpers: format what the server returned, never invent', () => {
+  let pres;
+  before(async () => {
+    pres = await import(pathToFileURL(path.join(CLIENT, 'utils/dashboardPresentation.js')).href);
+  });
+
+  test('a count is a safe non-negative integer — anything else is NOT a number to show', () => {
+    assert.equal(pres.formatCount(0), '0');
+    assert.equal(pres.formatCount(1234), '1,234');
+    assert.equal(pres.formatCount(1234567), '12,34,567'); // Indian grouping, like the rest of the product
+    for (const bad of [-1, 1.5, NaN, Infinity, null, undefined, '3', {}, [], Number.MAX_SAFE_INTEGER + 1]) assert.equal(pres.formatCount(bad), null, String(bad));
+    assert.equal(pres.pluralize(1, 'branch', 'branches'), '1 branch');
+    assert.equal(pres.pluralize(3, 'branch', 'branches'), '3 branches');
+    assert.equal(pres.pluralize(null, 'branch', 'branches'), '— branches');
+  });
+
+  test('the branch empty states have words, and an unknown reason still says something', () => {
+    for (const reason of ['NO_BRANCH_ASSIGNED', 'NO_OPERATIONAL_BRANCH', 'NO_BRANCHES']) {
+      const r = pres.describeBranchReason(reason);
+      assert.ok(r.title.length > 10 && r.description.length > 10, reason);
+    }
+    for (const bad of ['SOMETHING_ELSE', null, undefined, 5, 'constructor', '__proto__']) assert.equal(pres.describeBranchReason(bad).title, 'No branch to show');
+  });
+
+  test('the branch reasons are the ones the server can answer with', () => {
+    const service = fs.readFileSync(path.join(__dirname, '../../server/src/services/dashboard.service.js'), 'utf8');
+    const serverReasons = [...service.matchAll(/'(NO_[A-Z_]+)'/g)].map((m) => m[1]).filter((r) => r !== 'NO_ROLE');
+    assert.deepEqual([...new Set(serverReasons)].sort(), Object.keys(pres.BRANCH_REASONS).sort());
+  });
+
+  test('activity: labels, actors and times never show "Invalid Date" or crash', () => {
+    assert.equal(pres.activitySourceLabel('subscription'), 'Subscription');
+    assert.equal(pres.activitySourceLabel('branch'), 'Branch');
+    for (const bad of ['x', null, undefined, 'constructor']) assert.equal(pres.activitySourceLabel(bad), 'Activity');
+    assert.equal(pres.activityActorLabel('platform'), 'DIKSHA team');
+    assert.equal(pres.activityActorLabel('system'), 'Automatically');
+    for (const bad of [null, undefined, 'hacker', '__proto__']) assert.equal(pres.activityActorLabel(bad), null);
+    assert.match(pres.formatActivityTime('2026-10-10T08:35:00.000Z', 'en-GB'), /2026/);
+    for (const bad of ['', 'not a date', null, undefined, 5, {}]) assert.equal(pres.formatActivityTime(bad), '', String(bad));
+  });
+
+  test('the checklist caption is the same words everywhere', () => {
+    assert.equal(pres.checklistSummary({ complete: 2, total: 3, percent: 67 }), '2 of 3 steps complete');
+    assert.equal(pres.checklistSummary({ complete: 1, total: 1, percent: 100 }), 'All steps complete');
+    assert.equal(pres.checklistSummary({ complete: 0, total: 1, percent: 0 }), '0 of 1 step complete');
+    for (const bad of [null, undefined, {}, { complete: 0, total: 0 }, { complete: 1, total: 'x' }]) assert.equal(pres.checklistSummary(bad), 'No steps to complete right now');
+  });
+
+  test('alert tones, "not set" and location joining', () => {
+    assert.equal(pres.alertTone('warning').variant, 'warning');
+    assert.equal(pres.alertTone('info').variant, 'info');
+    for (const bad of ['critical', null, undefined, 'constructor']) assert.equal(pres.alertTone(bad).variant, 'info');
+    assert.equal(pres.orNotSet('Delhi'), 'Delhi');
+    for (const empty of ['', '   ', null, undefined, 5]) assert.equal(pres.orNotSet(empty), 'Not set');
+    assert.equal(pres.joinLocation('Delhi', 'Delhi'), 'Delhi, Delhi');
+    assert.equal(pres.joinLocation('Delhi', ''), 'Delhi');
+    assert.equal(pres.joinLocation('', ''), '');
+    assert.equal(pres.joinLocation(null, undefined), '');
+  });
+});

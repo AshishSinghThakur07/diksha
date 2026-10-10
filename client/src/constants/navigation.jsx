@@ -1,5 +1,6 @@
 ﻿// client/src/constants/navigation.jsx
 import React from 'react';
+import { isImplementedNavPath } from './implementedRoutes';
 
 // Common SVG Icons
 const Icons = {
@@ -71,10 +72,11 @@ const Icons = {
   ),
 };
 
-export const NAVIGATION_CONFIG = {
+// Items are declared as plain data; availability is derived below from the list of routes that really exist.
+const RAW_NAVIGATION = {
   // ── 1. OWNER ───────────────────────────────────────────────────
   owner: [
-    { label: 'Overview',      path: '/dashboard',            icon: Icons.Dashboard },
+    { label: 'Overview',      path: '/institute/dashboard',  icon: Icons.Dashboard },
     { label: 'Branches',      path: '/dashboard/branches',    icon: Icons.Branches },
     { label: 'Batches',       path: '/dashboard/batches',     icon: Icons.Batches },
     { label: 'Students',      path: '/dashboard/students',    icon: Icons.Students },
@@ -89,14 +91,14 @@ export const NAVIGATION_CONFIG = {
 
   // ── 1b. PLATFORM (DIKSHA team) — plans and every institute's subscription; the server restricts these to platform administrators
   super_admin: [
-    { label: 'Overview',      path: '/dashboard',             icon: Icons.Dashboard },
+    { label: 'Overview',      path: '/platform/dashboard',    icon: Icons.Dashboard },
     { label: 'Plans',         path: '/platform/plans',         icon: Icons.Plans },
     { label: 'Subscriptions', path: '/platform/subscriptions', icon: Icons.Subscription },
   ],
 
   // ── 2. ADMIN ───────────────────────────────────────────────────
   admin: [
-    { label: 'Overview',      path: '/dashboard',            icon: Icons.Dashboard },
+    { label: 'Overview',      path: '/branch/dashboard',     icon: Icons.Dashboard },
     { label: 'Branches',      path: '/dashboard/branches',    icon: Icons.Branches },
     { label: 'Batches',       path: '/dashboard/batches',     icon: Icons.Batches },
     { label: 'Students',      path: '/dashboard/students',    icon: Icons.Students },
@@ -134,3 +136,16 @@ export const NAVIGATION_CONFIG = {
     { label: 'Fee Payments',  path: '/dashboard/fees',        icon: Icons.Fees },
   ],
 };
+
+/**
+ * The sidebar by stored role. Each item carries `comingSoon`: true when its route does not exist yet, so the sidebar renders it as a
+ * disabled item instead of a link that would drop the user on the home page.
+ */
+export const NAVIGATION_CONFIG = Object.freeze(
+  Object.fromEntries(
+    Object.entries(RAW_NAVIGATION).map(([role, items]) => [
+      role,
+      Object.freeze(items.map((item) => Object.freeze({ ...item, comingSoon: !isImplementedNavPath(item.path) }))),
+    ])
+  )
+);

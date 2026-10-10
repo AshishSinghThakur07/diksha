@@ -7,7 +7,9 @@ import { NAVIGATION_CONFIG } from '../../constants/navigation';
  * Helper to get role navigation with fallback
  */
 export const getNavigationForRole = (role = 'owner') => {
-  return NAVIGATION_CONFIG[role.toLowerCase()] || NAVIGATION_CONFIG.owner;
+  const key = String(role).toLowerCase();
+  // own keys only: a role such as "constructor" must not resolve to something inherited from Object.prototype
+  return (Object.hasOwn(NAVIGATION_CONFIG, key) && NAVIGATION_CONFIG[key]) || NAVIGATION_CONFIG.owner;
 };
 
 /**
@@ -24,6 +26,26 @@ export const SidebarNav = ({ role = 'owner', onItemClick, className = '' }) => {
         const isActive =
           location.pathname === item.path ||
           (item.path !== '/dashboard' && location.pathname.startsWith(`${item.path}/`));
+
+        // A destination that does not exist yet is NOT a link: it is shown, labelled, and cannot be followed.
+        if (item.comingSoon) {
+          return (
+            <div
+              key={item.path}
+              aria-disabled="true"
+              className="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-slate-500 cursor-not-allowed select-none"
+            >
+              <div className="flex items-center gap-3">
+                <span className="text-slate-300">{item.icon}</span>
+                <span>{item.label}</span>
+              </div>
+              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                Soon<span className="sr-only"> — not available yet</span>
+              </span>
+            </div>
+          );
+        }
+
         return (
           <Link
             key={item.path}
