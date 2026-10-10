@@ -59,6 +59,7 @@ New keys are added to the catalog only; no schema change.
 | `cancelAtPeriodEnd` | Boolean | scheduled cancellation |
 | `cancelledAt` | Date \| null | when the cancellation was requested / happened |
 | `pausedAt` | Date \| null | |
+| `pastDueSince` | Date \| null | start of the grace window (the period end for a lapse; "now" when the platform marks it past due) |
 | `endedAt` | Date \| null | when it reached `cancelled` / `expired` |
 | `createdBy` / `updatedBy` | ObjectId \| null | `null` = system |
 
