@@ -28,6 +28,7 @@ import PlanListPage from './pages/platform/PlanListPage';
 import PlanEditorPage from './pages/platform/PlanEditorPage';
 import SubscriptionListPage from './pages/platform/SubscriptionListPage';
 import InstituteSubscriptionPage from './pages/platform/InstituteSubscriptionPage';
+import { PlatformOnly } from './components/layout/PlatformOnly';
 
 /**
  * ProtectedRoute — redirects to login if not authenticated
@@ -128,13 +129,16 @@ const AppRoutes = () => (
       <Route path="/dashboard/branches/:branchId" element={<ProtectedRoute><BranchDetailsPage /></ProtectedRoute>} />
       <Route path="/dashboard/branches/:branchId/edit" element={<ProtectedRoute><BranchEditPage /></ProtectedRoute>} />
 
-      {/* Subscription (institute) and platform administration. Routes only require a session: the server authorizes every request. */}
+      {/* Subscription (institute): needs a session; the server authorizes every request. */}
       <Route path="/dashboard/subscription" element={<ProtectedRoute><SubscriptionPage /></ProtectedRoute>} />
-      <Route path="/platform/plans" element={<ProtectedRoute><PlanListPage /></ProtectedRoute>} />
-      <Route path="/platform/plans/new" element={<ProtectedRoute><PlanEditorPage /></ProtectedRoute>} />
-      <Route path="/platform/plans/:planId" element={<ProtectedRoute><PlanEditorPage /></ProtectedRoute>} />
-      <Route path="/platform/subscriptions" element={<ProtectedRoute><SubscriptionListPage /></ProtectedRoute>} />
-      <Route path="/platform/subscriptions/:instituteId" element={<ProtectedRoute><InstituteSubscriptionPage /></ProtectedRoute>} />
+
+      {/* Platform administration: a session AND the platform role. The role check here only hides screens that are not for
+          the caller — the server refuses every platform action to everyone else regardless. */}
+      <Route path="/platform/plans" element={<ProtectedRoute><PlatformOnly><PlanListPage /></PlatformOnly></ProtectedRoute>} />
+      <Route path="/platform/plans/new" element={<ProtectedRoute><PlatformOnly><PlanEditorPage /></PlatformOnly></ProtectedRoute>} />
+      <Route path="/platform/plans/:planId" element={<ProtectedRoute><PlatformOnly><PlanEditorPage /></PlatformOnly></ProtectedRoute>} />
+      <Route path="/platform/subscriptions" element={<ProtectedRoute><PlatformOnly><SubscriptionListPage /></PlatformOnly></ProtectedRoute>} />
+      <Route path="/platform/subscriptions/:instituteId" element={<ProtectedRoute><PlatformOnly><InstituteSubscriptionPage /></PlatformOnly></ProtectedRoute>} />
 
       {/* Catch-all — 404 redirect to home */}
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -102,5 +102,34 @@ calendar in UTC with end-of-month clamping (31 Jan + 1 month = 28/29 Feb). The b
 
 ## Migration
 
-`server/scripts/migrate-subscriptions.js` (idempotent) gives every institute that has **no subscription at all** a subscription on a chosen plan
-(`--plan CODE`, default `FREE`; `--trial` to start a trial instead) and builds the indexes. A second run changes nothing.
+`server/scripts/migrate-subscriptions.js --plan CODE [--dry-run]` (idempotent) gives every institute that has **never had a subscription** an
+ACTIVE subscription on the plan the operator names (there is deliberately **no default**: which plan an existing customer belongs on is a
+commercial decision), records a `SUBSCRIPTION_ACTIVATED` event, builds the indexes, and lists institutes already over the plan's limits (their data
+is never touched). A second run changes nothing; `--dry-run` writes nothing. See USAGE_LIMITS.md §8.
+
+## Constraints and integrity (what MongoDB cannot do for us)
+
+MongoDB has no foreign keys, check constraints or triggers, so each guarantee a relational schema would give has an explicit counterpart:
+
+| Relational guarantee | Here |
+| --- | --- |
+| unique code / one row per (plan, key) | unique indexes `plans.code`, `plan_entitlements (planId, key)` |
+| **one effective subscription per institute** | partial unique index `idx_subscription_one_effective` on `{ instituteId }` where `status ∈ trialing, active, past_due, paused` — concurrent creations cannot both succeed |
+| NOT NULL / CHECK (status ⇄ dates, money, currency, entitlement shape) | Mongoose validators and `pre('validate')` invariants on every model |
+| immutable columns | `immutable: true` (`instituteId`, plan `code`, event fields); the append-only plugin refuses updates / deletes of events |
+| foreign keys (subscription → plan / institute, event → subscription / plans) | checked by the services before writing, and **audited** by `server/scripts/verify-subscription-data.js` |
+| row-level security | `tenantScope` (see AUTHORIZATION.md §6) |
+| triggers (history for every change) | audit-or-nothing in the service: change → event, compensated when the event cannot be written |
+
+### Integrity audit
+
+```bash
+node server/scripts/verify-subscription-data.js     # read-only; exit code 1 on any problem
+```
+
+Checks: every subscription has a plan and an institute; every event has its subscription, plans and the **same tenant** as that subscription;
+no institute has two effective subscriptions; plan codes are unique case-insensitively; one entitlement row per (plan, key); status ⇄ date
+invariants (trial window, period, ended / paused / cancellation); money is an integer and the currency valid; entitlements are in the catalog
+with the catalog's shape; an active plan grants something; every subscription has history; the required unique / partial-unique indexes exist.
+`tests/integration/saas.database.test.js` proves a healthy database passes and that each of 27 deliberate corruptions is detected. Run it after
+a migration, a restore or a manual fix.

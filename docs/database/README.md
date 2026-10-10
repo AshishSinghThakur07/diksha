@@ -95,3 +95,8 @@ erDiagram
 
 The `branches` collection (fields, indexes, uniqueness per institute, lifecycle, settings inheritance, migration script) is documented in
 `docs/modules/module-06/DATA_MODEL.md`. Branch membership reuses the existing `memberships` collection (`branchIds[]`).
+
+## MongoDB implementation: plans and subscriptions (Module 07)
+
+`plans`, `plan_entitlements`, `subscriptions` and `subscription_events` (fields, indexes, the partial unique index that allows one
+effective subscription per institute, money as integer minor units, migration) are documented in `docs/modules/module-07/DATA_MODEL.md`.

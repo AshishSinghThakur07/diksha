@@ -88,3 +88,9 @@ three independent layers (details: `docs/modules/module-06/ARCHITECTURE.md`):
 2. **Service**: every service function authorizes first (`decide()`), looks resources up through the caller's scope, and answers
    **404** for anything outside it (never confirming existence).
 3. **Model**: the `tenantScope` Mongoose plugin refuses any query/aggregate that does not declare its tenant.
+
+### Subscription data (Module 07)
+
+`subscriptions` and `subscription_events` are tenant-owned and guarded by `tenantScope` (the events are also append-only). `plans` and
+`plan_entitlements` are **global** — one catalogue for every tenant — and are written only by the platform (`plan.manage`). Which plan an
+institute is on never changes what another institute sees. Details: `docs/modules/module-07/AUTHORIZATION.md` §6.

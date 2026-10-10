@@ -1,8 +1,8 @@
 # AI_PROJECT_CONTEXT
 
-**Version:** 1.3  
+**Version:** 1.4  
 **Created Date:** 2026-09-10  
-**Last Updated:** 2026-10-09  
+**Last Updated:** 2026-10-10  
 **Applicable Modules:** All Modules  
 **Dependencies:** None  
 
@@ -99,8 +99,15 @@ maps to `BRANCH_ADMIN` (least privilege) and only gains branch access through a 
 - **Module 05** (Design system: tokens, components, layouts, role-based navigation, PWA, showcase page).
 - **Module 06** (Branch Management): branch data model, tenant-scope guard, RBAC foundation, CRUD, lifecycle (active/suspended/archived),
   branch membership, settings inheritance, branch switching, UI, security test suite. See `docs/modules/module-06/`.
-- Known open items: institute routes lack authorization; self-signup cannot create a user (schema requires institute + role); subscription
-  limits (`maxBranches`) are not enforced.
+- **Module 07** (SaaS Subscription Foundation): Plan → Entitlements → Subscription → Usage → Feature access, kept separate from Payment and
+  Invoice (not built). Integer-minor-unit money, an entitlement catalog (boolean features + numeric limits, `null` = unlimited, missing = none),
+  a subscription lifecycle (trialing / active / past_due / paused / cancelled / expired) with a DB-enforced single effective subscription per
+  institute, an append-only event history, server-side gating (`subscription/gating.js`, `requireEntitlement` / `requireCapacity`), usage meters
+  counted from real data, `branches.max` enforced, platform plan management and an institute subscription UI. **No payment gateway**: a plan
+  change is a request the platform applies. See `docs/modules/module-07/`.
+- Known open items: institute routes lack authorization; self-signup cannot create a user (schema requires institute + role); the legacy
+  `Institute.subscriptionPlan` / `settings.max*` fields are deprecated and ignored (limits now come from plan entitlements); the API has no
+  rate limiting or security-headers middleware yet.
 
 ## 6. Active Constraints
 - **Infrastructure**: Free-first policy. No paid infrastructure without explicit justification.
@@ -141,6 +148,7 @@ maps to `BRANCH_ADMIN` (least privilege) and only gains branch access through a 
 - Module 02 Verification: `docs/modules/module-02/verification.md`
 - Module 03 Verification: `docs/modules/module-03/verification.md`
 - Module 06 (Branch Management, MERN): `docs/modules/module-06/` — start with `README.md`, `ARCHITECTURE.md`, `VERIFICATION.md`
+- Module 07 (SaaS Subscription Foundation, MERN): `docs/modules/module-07/` — start with `README.md`, `ARCHITECTURE.md`, `VERIFICATION.md`
 
 ## 11. How to Update This Document
 Update this document whenever fundamental architectural changes, new modules, or structural modifications occur. Increment the version and update the "Last Updated" timestamp.

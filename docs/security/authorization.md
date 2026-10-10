@@ -55,3 +55,9 @@ The system defines the following primary roles:
 Roles, the `resource.action` permission catalogue (`branch.*`), the role→permission matrix, status gates and the membership rules are
 implemented in `server/src/authorization/` and documented in `docs/modules/module-06/AUTHORIZATION.md`. `authorize()` in
 `auth.middleware.js` now fails closed (it used to be a pass-through no-op).
+
+## MERN implementation (Module 07)
+
+The subscription-domain permissions (`plan.*`, `subscription.*`, `entitlement.read`), their role matrix, the platform / institute split and
+the tamper-protection table are in `docs/modules/module-07/AUTHORIZATION.md`. Permission and entitlement are separate checks: a feature is
+usable only when the role may *and* the plan includes it.

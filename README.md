@@ -117,6 +117,20 @@ powershell -ExecutionPolicy Bypass -File .\tools\verify-diksha.ps1
 | GET / POST / DELETE | `/api/branches/:id/members`, `/member-candidates` | `branch.read_members` / `branch.manage_members` |
 | GET / POST | `/api/branches/context`, `/api/branches/active` | `branch.read` (branch switching) |
 
+### Plans and subscriptions (Module 07, see docs/modules/module-07/API.md)
+
+| Method | Endpoint | Permission |
+|---|---|---|
+| GET | `/api/plans`, `/api/plans/catalog`, `/api/plans/:id` | `plan.read` (institutes see only plans on offer) |
+| POST / PATCH / PUT / POST | `/api/plans`, `/api/plans/:id`, `/:id/entitlements`, `/:id/{activate,deactivate,archive}` | `plan.manage` (platform only) |
+| GET | `/api/subscription`, `/api/subscription/events` | `subscription.read` (your institute) |
+| GET | `/api/subscription/entitlements` | `entitlement.read` (every role: what the plan allows + usage, no billing) |
+| POST | `/api/subscription/{trial,cancel,revoke-cancellation,plan-change-request}` | `subscription.start_trial` / `.cancel` / `.request_change` |
+| POST | `/api/subscription/{assign,activate,pause,past-due,renew,expire,change-plan}` | `subscription.manage` (platform only) |
+| GET | `/api/subscriptions`, `/api/subscriptions/unsubscribed` | `subscription.manage` (platform overview) |
+
+No payment gateway yet: a plan change is a *request* the platform applies. Limits (`branches.max`) are enforced on the server.
+
 ## Tests
 
 ```bash

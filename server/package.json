@@ -6,12 +6,15 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
-    "lint": "eslint src scripts",
+    "lint": "eslint src scripts seeds",
     "lint:fix": "eslint src/ --fix",
     "seed": "node seeds/seed.js",
     "test": "node scripts/run-tests.js",
     "lint:all": "eslint src scripts ../tests",
     "migrate": "node scripts/migrate-branches.js",
+    "migrate:subscriptions": "node scripts/migrate-subscriptions.js",
+    "reconcile:subscriptions": "node scripts/reconcile-subscriptions.js",
+    "verify:subscriptions": "node scripts/verify-subscription-data.js",
     "dev:demo": "node scripts/dev-demo.js"
   },
   "dependencies": {

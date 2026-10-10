@@ -4,7 +4,7 @@ Establishes the subscription architecture beneath an Institute — **Plan → En
 entitlement/limit enforcement, a trial foundation, an append-only history, platform plan management and an institute subscription page.
 **No payment processing**: the boundary to the future payment module is documented (ARCHITECTURE §5).
 
-**Status:** see [`VERIFICATION.md`](./VERIFICATION.md) (written in Sprint 10).
+**Status: PASS** — see [`VERIFICATION.md`](./VERIFICATION.md) (839 tests, 28/28 mutations caught, production build, database integrity audit).
 
 ## Documents
 
@@ -14,7 +14,7 @@ entitlement/limit enforcement, a trial foundation, an append-only history, platf
 | [DATA_MODEL.md](./DATA_MODEL.md) | `plans`, `plan_entitlements`, `subscriptions`, `subscription_events`, money, dates, migration |
 | [LIFECYCLE.md](./LIFECYCLE.md) | Plan and subscription state machines, actions, cancellation, time-driven transitions |
 | [ENTITLEMENTS.md](./ENTITLEMENTS.md) · [USAGE_LIMITS.md](./USAGE_LIMITS.md) · [UI.md](./UI.md) | the entitlement catalog, usage & feature gating, and the screens |
-| AUTHORIZATION.md · API.md · TESTING.md · VERIFICATION.md | added as the sprints land |
+| [AUTHORIZATION.md](./AUTHORIZATION.md) · [API.md](./API.md) · [TESTING.md](./TESTING.md) · [VERIFICATION.md](./VERIFICATION.md) | permissions and tenant isolation, endpoints and error codes, how it is tested, the PASS / FAIL report |
 
 ## Sprints
 
@@ -28,5 +28,5 @@ entitlement/limit enforcement, a trial foundation, an append-only history, platf
 | 06 | Subscription events & audit |
 | 07 | Feature gating & usage foundation (`branches.max` enforced) |
 | 08 | Platform + institute subscription UI |
-| 09 | Security, tamper tests, UX/accessibility |
-| 10 | Full verification |
+| 09 | Security audit: tamper, IDOR, isolation, authorization matrix, RLS, mutation testing |
+| 10 | Full verification: database integrity audit, UI states / responsive / direct URLs, build, audit, documentation |

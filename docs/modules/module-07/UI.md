@@ -37,6 +37,13 @@ A platform administrator who opens this URL is redirected to `/platform/subscrip
 The institute is named in the URL and sent as the `X-Institute-Id` header, which the server honours **only** for platform
 administrators. A URL that is not a 24-hex id never reaches the API.
 
+**Direct URLs.** Every `/platform/*` route is wrapped in `PlatformOnly`: anyone who is not a platform administrator sees "This area is
+for platform administrators" instead of the screen. (Found during verification: without it an institute owner typing `/platform/plans`
+saw the on-offer plans with a "New plan" button, and `/platform/subscriptions/<id>` showed *their own* subscription under a platform
+heading, because the server ignores the institute header for them. No data leaked and every write was refused, but the screens should
+not be reachable.) The guard is a convenience; the API refuses every platform action to everyone else regardless. Anonymous visitors are
+redirected to the sign-in page.
+
 **Change plan** shows the server's refusal when the institute already uses more than the new plan allows
 ("Branches: currently 2, the new plan allows 1") and then offers an explicit **Apply anyway** (existing data is kept, adding more
 stays blocked).
@@ -85,9 +92,14 @@ levels) — now paragraphs; required asterisks on `Select` / `Textarea` / `DateI
 ## 5. Responsiveness and PWA
 
 Verified at 375 px (no horizontal scroll, stacked full-width actions, cards instead of tables) and at 1024 px (the plan editor's
-two-column layout moves to `xl` because the sidebar leaves too little width at `lg`). Subscription and entitlement requests are
-same-origin `/api` calls that the service worker does **not** cache, so a stale plan is never served offline; the app shell keeps
-working offline and the existing offline banner explains failed requests.
+two-column layout moves to `xl` because the sidebar leaves too little width at `lg`). The production build was checked as an
+installable PWA: the manifest (standalone, scope `/`, 192 / 512 / maskable icons — all present) and a generated service worker
+that precaches the app shell and the new pages' bundle.
+
+Caching of subscription data: the existing runtime rule caches only `GET`s to an `https://api.*` origin (`NetworkFirst`, 24 h);
+same-origin `/api` requests (the development proxy and a same-origin deployment) are not cached at all. Either way the cached
+data is used only for **display** when offline — every write is re-checked by the server and fails offline with the existing
+offline banner, so a stale plan can never enable anything.
 
 ## 6. Verification performed
 
@@ -97,8 +109,10 @@ working offline and the existing offline banner explains failed requests.
 | Client logic parity | `tests/unit/subscription.client-logic.test.js` | passes |
 | Mechanical accessibility audit | `tests/tools/a11y-audit.browser.js` run on every new page and dialog | 0 findings after fixes |
 | Keyboard behaviour of dialogs | focus in / Escape / focus return | verified |
-| Responsive | 375 px and 1024 px in the in-app browser | verified |
-| End-to-end flows | institute: view, request refused with numbers, request recorded, plan-limit notice on branch create; platform: assign list, forced plan change, create / validate / save entitlements / put a plan on offer | verified against the demo stack |
+| Responsive | 375 px, 768 px (tablet) and 1024 px in the in-app browser: no horizontal scroll, layouts adapt (cards ↔ tables, 1 / 2 / 4 plan columns, hamburger navigation below `lg`) | verified |
+| End-to-end flows | institute: view, request refused with numbers, request recorded, trial state with days left, plan-limit notice on branch create; platform: assign list, assign a plan to an institute with none, forced plan change, create / validate / save entitlements / put a plan on offer | verified against the demo stack |
+| Direct URLs | anonymous → sign-in; institute owner on every `/platform/*` URL → "for platform administrators", with the underlying API answering 403 | verified |
+| States | loading skeleton, error with retry (network failure injected for the subscription call only, then recovered), empty ("never had a subscription", "No history yet"), forbidden | verified |
 
 `axe-core` was **not** run: it is not a dependency of the repository and was not installed without approval. The audit script covers
 the mechanical rules (names, labels, ids, ARIA references, headings, landmarks, contrast); a screen-reader pass and an axe run remain

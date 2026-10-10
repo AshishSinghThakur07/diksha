@@ -63,3 +63,10 @@ tenant-owned models (`Branch`, `Membership`): `Model.find(...).byTenant(institut
 never widen it); a query without `.byTenant()`/`.unscoped()` **throws**; `instituteId` is `immutable`. Tests prove this independently
 of the HTTP layer (`tests/integration/tenantScope.test.js`) and through a 440-probe authorization matrix
 (`tests/security/branch.authorization-matrix.test.js`). Out-of-scope ids return 404, not 403.
+
+### Subscription data (Module 07)
+
+`subscriptions` and `subscription_events` use the same guard. `tests/security/subscription.rls.test.js` attacks it below the HTTP layer (every
+operation refuses an unscoped query, filters cannot widen the scope, writes cannot cross tenants, history is append-only) and pins by
+static inspection where `.unscoped()` may be used; `tests/security/subscription.authorization-matrix.test.js` and
+`subscription.attacks.test.js` cover the API (IDOR, tampering, escalation, injection).
