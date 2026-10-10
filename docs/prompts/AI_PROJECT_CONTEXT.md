@@ -1,6 +1,6 @@
 # AI_PROJECT_CONTEXT
 
-**Version:** 1.4  
+**Version:** 1.5  
 **Created Date:** 2026-09-10  
 **Last Updated:** 2026-10-10  
 **Applicable Modules:** All Modules  
@@ -105,6 +105,15 @@ maps to `BRANCH_ADMIN` (least privilege) and only gains branch access through a 
   institute, an append-only event history, server-side gating (`subscription/gating.js`, `requireEntitlement` / `requireCapacity`), usage meters
   counted from real data, `branches.max` enforced, platform plan management and an institute subscription UI. **No payment gateway**: a plan
   change is a request the platform applies. See `docs/modules/module-07/`.
+- **Module 08** (Admin Dashboard): role-aware dashboards built only from real, authorized data — platform (aggregates: institutes, branches and
+  subscriptions, counts only), institute (branches, subscription + usage via the Module 07 services, setup checklist, activity from real
+  subscription events and branch creation) and branch (identity, status, settings with their source, team size, quick actions). Read-only API
+  `/api/dashboard` (`GET` only, `no-store`), new permissions `dashboard.platform` / `dashboard.institute` / `dashboard.branch`, fixed DTOs
+  (JSDoc typedefs enforced by a test), server-side authorization at route and service, tenant isolation proven by static checks and a
+  differential test, a fixed number of queries per dashboard, and a client entry route that asks the server which dashboard applies. The sidebar
+  shows unimplemented destinations as disabled "Soon" items; a skip link, `headingLevel` on `EmptyState` and a service-worker rule that never
+  caches dashboards came out of the accessibility / PWA verification. No metric is invented; unavailable figures are labelled. No new collection or
+  dependency. See `docs/modules/module-08/` (`README.md`, `ARCHITECTURE.md`, `VERIFICATION.md`).
 - Known open items: institute routes lack authorization; self-signup cannot create a user (schema requires institute + role); the legacy
   `Institute.subscriptionPlan` / `settings.max*` fields are deprecated and ignored (limits now come from plan entitlements); the API has no
   rate limiting or security-headers middleware yet.
@@ -149,6 +158,7 @@ maps to `BRANCH_ADMIN` (least privilege) and only gains branch access through a 
 - Module 03 Verification: `docs/modules/module-03/verification.md`
 - Module 06 (Branch Management, MERN): `docs/modules/module-06/` — start with `README.md`, `ARCHITECTURE.md`, `VERIFICATION.md`
 - Module 07 (SaaS Subscription Foundation, MERN): `docs/modules/module-07/` — start with `README.md`, `ARCHITECTURE.md`, `VERIFICATION.md`
+- Module 08 (Admin Dashboard, MERN): `docs/modules/module-08/` — start with `README.md`, `ARCHITECTURE.md`, `VERIFICATION.md`
 
 ## 11. How to Update This Document
 Update this document whenever fundamental architectural changes, new modules, or structural modifications occur. Increment the version and update the "Last Updated" timestamp.
