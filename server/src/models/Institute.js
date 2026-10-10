@@ -74,7 +74,8 @@ const instituteSchema = new mongoose.Schema(
     slug: {
       type: String,
       required: [true, 'Slug is required'],
-      unique: true,
+      // Uniqueness lives in the named index below — `unique: true` here would make Mongoose build a
+      // second, auto-named `slug_1` index on the same key and fail with IndexOptionsConflict (code 85).
       lowercase: true,
       trim: true,
       validate: slugValidator,
@@ -112,6 +113,8 @@ const instituteSchema = new mongoose.Schema(
 );
 
 // ─── Indexes ───────────────────────────────────────────────────────────────────
+// Databases built before this was fixed may still carry an auto-named `slug_1` index on the same key,
+// which blocks building this one: run `npm run migrate:institutes` (docs/database/indexes.md).
 instituteSchema.index({ slug: 1 },   { unique: true, name: 'idx_institute_slug_unique' });
 instituteSchema.index({ status: 1 },  { name: 'idx_institute_status' });
 instituteSchema.index({ createdAt: -1 }, { name: 'idx_institute_created_desc' });

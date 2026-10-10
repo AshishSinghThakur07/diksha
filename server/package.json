@@ -12,6 +12,7 @@
     "test": "node scripts/run-tests.js",
     "lint:all": "eslint src scripts ../tests",
     "migrate": "node scripts/migrate-branches.js",
+    "migrate:institutes": "node scripts/migrate-institute-indexes.js",
     "migrate:subscriptions": "node scripts/migrate-subscriptions.js",
     "reconcile:subscriptions": "node scripts/reconcile-subscriptions.js",
     "verify:subscriptions": "node scripts/verify-subscription-data.js",
