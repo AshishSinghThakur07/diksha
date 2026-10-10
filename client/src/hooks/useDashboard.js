@@ -3,7 +3,8 @@
 //
 //   forbidden  the server said this dashboard is not for this caller (403) — shown as a "not for you" state, never auto-redirected,
 //              which is what keeps role-aware routing free of redirect loops
-//   notFound   a branch outside the caller's scope or a missing institute (404) — indistinguishable by design
+//   notFound   a branch outside the caller's scope or a missing institute (404) — indistinguishable by design — or a malformed
+//              branch id in the link (400)
 //   error      network / server failure, with a retry
 //
 // The data is exactly what the server returned; nothing is derived or "fixed up" here.
@@ -30,7 +31,9 @@ export const useDashboard = (fetcher) => {
     } catch (e) {
       if (!mounted.current || id !== requestId.current) return;
       const info = describeError(e);
-      const status = info.kind === 'forbidden' ? 'forbidden' : info.kind === 'notFound' ? 'notFound' : 'error';
+      // 400 can only come from a malformed ?branch= (the one input a dashboard takes): that link is not valid, which reads the same as
+      // "not found" — a form-style "check the highlighted fields" message, or a retry, would help nobody
+      const status = info.kind === 'forbidden' ? 'forbidden' : info.kind === 'notFound' || info.kind === 'validation' ? 'notFound' : 'error';
       setState({ status, data: null, error: info });
     }
   }, [fetcher]);

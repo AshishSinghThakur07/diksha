@@ -1,5 +1,5 @@
 ﻿// client/src/layouts/DashboardLayout.jsx
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Avatar } from '../components/data-display/Avatar';
@@ -15,6 +15,7 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
   const instituteName = instituteNameProp || (institute && institute.name) || 'DIKSHA';
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mainRef = useRef(null);
 
   const userRole = user?.role || role;
 
@@ -52,6 +53,18 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
 
   return (
     <div className="min-h-screen bg-slate-50 flex">
+      {/* First stop for keyboard users: jump past the sidebar and header (WCAG 2.4.1). It moves focus in code, so the URL stays clean. */}
+      <a
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault();
+          if (mainRef.current) mainRef.current.focus();
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-primary-700 focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
+      >
+        Skip to main content
+      </a>
+
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 bg-white border-r border-slate-200/80 shrink-0 select-none">
         {/* Brand & Institute Header */}
@@ -141,7 +154,7 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
         </header>
 
         {/* Content Area */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+        <main id="main-content" ref={mainRef} tabIndex={-1} className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto focus:outline-none">
           {children}
         </main>
       </div>

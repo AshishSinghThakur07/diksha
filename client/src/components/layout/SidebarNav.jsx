@@ -20,7 +20,7 @@ export const SidebarNav = ({ role = 'owner', onItemClick, className = '' }) => {
   const items = getNavigationForRole(role);
 
   return (
-    <nav className={`space-y-1 ${className}`}>
+    <nav aria-label="Main navigation" className={`space-y-1 ${className}`}>
       {items.map((item) => {
         // Exact match for the dashboard root; prefix match elsewhere so /dashboard/branches/123 keeps "Branches" active
         const isActive =

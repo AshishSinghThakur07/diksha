@@ -17,6 +17,7 @@ import {
   MetricGrid,
   PlatformAlerts,
   QuickActions,
+  RefreshButton,
 } from '../../components/dashboard';
 import { useDashboard } from '../../hooks/useDashboard';
 import { getPlatformDashboard } from '../../services/dashboardService';
@@ -79,6 +80,7 @@ export const PlatformDashboardPage = () => {
         <DashboardHeader
           title="Platform dashboard"
           subtitle={asOf ? `Institutes, branches and subscriptions across DIKSHA · as of ${asOf}` : 'Institutes, branches and subscriptions across DIKSHA.'}
+          actions={data ? <RefreshButton onRefresh={reload} refreshing={status === 'refreshing'} /> : null}
         />
         <DashboardFrame status={status} error={error} onRetry={reload} skeleton={<DashboardBodySkeleton />} label="platform dashboard">
           {data && <PlatformBody data={data} />}

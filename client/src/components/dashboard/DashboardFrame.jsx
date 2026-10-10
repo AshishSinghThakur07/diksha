@@ -26,6 +26,7 @@ export const DashboardFrame = ({ status, error, onRetry, skeleton, label = 'dash
   if (status === 'forbidden') {
     return (
       <EmptyState
+        headingLevel={2}
         title="This dashboard is not for your role"
         description="You do not have access to it. Your own dashboard is one click away."
         action={<Link to="/dashboard" className="text-sm font-medium text-primary-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded">Go to my dashboard</Link>}
@@ -36,6 +37,7 @@ export const DashboardFrame = ({ status, error, onRetry, skeleton, label = 'dash
   if (status === 'notFound') {
     return (
       <EmptyState
+        headingLevel={2}
         title="We could not find that"
         description="It may have been removed, or you may not have access to it."
         action={<Link to="/dashboard" className="text-sm font-medium text-primary-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded">Go to my dashboard</Link>}

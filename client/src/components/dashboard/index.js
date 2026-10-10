@@ -15,3 +15,4 @@ export { BranchProfile } from './BranchProfile';
 export { BranchConfiguration } from './BranchConfiguration';
 export { DistributionList } from './DistributionList';
 export { PlatformAlerts } from './PlatformAlerts';
+export { RefreshButton } from './RefreshButton';

@@ -22,6 +22,7 @@ import {
   MetricCard,
   MetricGrid,
   QuickActions,
+  RefreshButton,
 } from '../../components/dashboard';
 import { useDashboard } from '../../hooks/useDashboard';
 import { getBranchDashboard } from '../../services/dashboardService';
@@ -36,6 +37,7 @@ const BranchBody = ({ data }) => {
     const reason = describeBranchReason(data.reason);
     return (
       <EmptyState
+        headingLevel={2}
         title={reason.title}
         description={reason.description}
         action={data.reason === 'NO_BRANCHES' ? <Link to="/dashboard/branches" className={LINK}>Go to branches</Link> : null}
@@ -88,9 +90,11 @@ const BranchBody = ({ data }) => {
 export const BranchDashboardPage = () => {
   const [params] = useSearchParams();
   const branch = params.get('branch') || undefined;
-  // Switching the active branch in the header re-reads the dashboard (the server re-validates the new hint)
+  // Switching the active branch in the header re-reads the dashboard (the server re-validates the new hint). With an explicit ?branch=
+  // the server ignores the hint, so a change of the active branch must not trigger a second, identical request.
   const { activeBranchId } = useBranches();
-  const fetcher = useCallback(() => getBranchDashboard({ branch }), [branch, activeBranchId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hintKey = branch ? null : activeBranchId;
+  const fetcher = useCallback(() => getBranchDashboard({ branch }), [branch, hintKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const { status, data, error, reload } = useDashboard(fetcher);
 
   const institute = data && data.context && data.context.institute ? data.context.institute.name : null;
@@ -101,6 +105,7 @@ export const BranchDashboardPage = () => {
         <DashboardHeader
           title={data && data.branch ? data.branch.name : 'Branch dashboard'}
           subtitle={institute ? `${institute} · One branch at a glance.` : 'One branch at a glance.'}
+          actions={data ? <RefreshButton onRefresh={reload} refreshing={status === 'refreshing'} /> : null}
         />
         <DashboardFrame status={status} error={error} onRetry={reload} skeleton={<DashboardBodySkeleton />} label="branch dashboard">
           {data && <BranchBody data={data} />}

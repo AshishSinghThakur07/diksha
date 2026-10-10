@@ -150,6 +150,41 @@ describe('dashboard pages and components: every literal link is a route that exi
   });
 });
 
+describe('accessibility invariants that a browser audit found and that must not regress', () => {
+  const read = (rel) => fs.readFileSync(path.join(CLIENT, rel), 'utf8');
+
+  test('the layout starts with a skip link that targets the main landmark', () => {
+    const layout = read('layouts/DashboardLayout.jsx');
+    assert.match(layout, /href="#main-content"/);
+    assert.match(layout, /<main\b[^>]*id="main-content"/);
+    assert.match(layout, /<main\b[^>]*tabIndex=\{-1\}/);
+  });
+
+  test('a state that sits under the page title is an h2, and one that IS the page is the h1 — never an h3 under an h1', () => {
+    const empty = read('components/data-display/FeedbackDisplay.jsx');
+    assert.match(empty, /headingLevel = 3/, 'the default stays h3 so existing screens do not change');
+    for (const rel of ['components/dashboard/DashboardFrame.jsx', 'pages/dashboard/BranchDashboardPage.jsx']) {
+      const code = read(rel);
+      const uses = [...code.matchAll(/<EmptyState\b[^>]*>/g)];
+      assert.ok(uses.length > 0, rel);
+      for (const u of uses) assert.match(u[0], /headingLevel=\{2\}/, `${rel}: an EmptyState under the h1 must be an h2`);
+    }
+    assert.match(read('components/layout/PlatformOnly.jsx'), /headingLevel=\{1\}/);
+  });
+
+  test('the dashboard title takes focus on arrival, and the refresh control keeps focus while it works', () => {
+    assert.match(read('components/dashboard/DashboardHeader.jsx'), /headingRef\.current\?\.focus\(\)/);
+    const refresh = read('components/dashboard/RefreshButton.jsx');
+    assert.match(refresh, /aria-disabled/);
+    assert.ok(!/(?<![-\w])disabled=\{/.test(refresh), 'a disabled button drops keyboard focus');
+    assert.match(refresh, /role="status"/);
+  });
+
+  test('every dashboard page offers the refresh control', () => {
+    for (const page of ['Platform', 'Institute', 'Branch']) assert.match(read(`pages/dashboard/${page}DashboardPage.jsx`), /<RefreshButton\b/, page);
+  });
+});
+
 describe('presentation helpers: format what the server returned, never invent', () => {
   let pres;
   before(async () => {

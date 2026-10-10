@@ -19,6 +19,7 @@ import {
   MetricCard,
   MetricGrid,
   QuickActions,
+  RefreshButton,
   SetupChecklist,
   SubscriptionSummary,
 } from '../../components/dashboard';
@@ -36,7 +37,11 @@ export const InstituteDashboardPage = () => {
   return (
     <DashboardLayout>
       <div className="mx-auto max-w-6xl">
-        <DashboardHeader title={data ? data.institute.name : 'Institute dashboard'} subtitle={where ? `${where} · Your institute at a glance.` : 'Your institute at a glance.'} />
+        <DashboardHeader
+          title={data ? data.institute.name : 'Institute dashboard'}
+          subtitle={where ? `${where} · Your institute at a glance.` : 'Your institute at a glance.'}
+          actions={data ? <RefreshButton onRefresh={reload} refreshing={status === 'refreshing'} /> : null}
+        />
         <DashboardFrame status={status} error={error} onRetry={reload} skeleton={<DashboardBodySkeleton />} label="institute dashboard">
           {data && (
             <div className="space-y-6">

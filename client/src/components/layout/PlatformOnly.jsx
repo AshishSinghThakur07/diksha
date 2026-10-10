@@ -20,6 +20,7 @@ export const PlatformOnly = ({ children }) => {
     <DashboardLayout>
       <div className="mx-auto max-w-3xl">
         <EmptyState
+          headingLevel={1}
           title="This area is for platform administrators"
           description="You do not have access to it. Your own plan and usage are on the Subscription page."
           action={<Link to="/dashboard" className="text-sm font-medium text-primary-700 hover:underline">Back to the dashboard</Link>}
