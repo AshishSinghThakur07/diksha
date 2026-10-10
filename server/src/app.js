@@ -13,6 +13,7 @@ const planRoutes      = require('./routes/plan.routes');
 const subscriptionRoutes      = require('./routes/subscription.routes');
 const subscriptionAdminRoutes = require('./routes/subscriptionAdmin.routes');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
+const AppError = require('./utils/AppError');
 
 const app = express();
 
@@ -30,7 +31,8 @@ app.use(cors({
     if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
-      callback(new Error(`CORS: Origin "${origin}" not allowed.`));
+      // A refused origin is a 403 with the generic message — not an unhandled 500 that echoes the origin back
+      callback(AppError.forbidden());
     }
   },
   credentials: true,
