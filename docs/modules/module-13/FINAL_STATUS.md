@@ -140,10 +140,9 @@ Full evidence and the Module 14 direction note: [INTEGRATION_STATUS.md](./INTEGR
 
 ## Final commit
 
-See the commit log on `feature/module-13-course-subjects`; the sprint-by-sprint commits are:
+Branch: `feature/module-13-course-subjects`, branched from `main` at `586cb30`. Sprint-by-sprint commits:
 `5ecd9d7` (models/services/routes/permissions), `30b9ac9` (API tests), `677861d` (authorization fix + fixtures),
-`bd22db1` (client UI), and this documentation commit (hash recorded after it lands — see `git log -1` on this
-branch for the true final hash, since this file is written just before that commit).
+`bd22db1` (client UI), `0376735` (this documentation set). **Final commit hash: `0376735`.**
 
 ## Integration status and merge eligibility
 
