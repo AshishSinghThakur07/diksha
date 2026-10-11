@@ -25,6 +25,9 @@ const WRITE_PERMISSIONS = new Set([
   PERMISSIONS.STUDENT_UPDATE,
   PERMISSIONS.STUDENT_MANAGE_STATUS,
   PERMISSIONS.STUDENT_ARCHIVE,
+  // Guardian relationships are decided against the STUDENT's branch (see parent.policy.js / guardian.service.js):
+  // linking/unlinking a guardian changes data that belongs to that student's branch.
+  PERMISSIONS.PARENT_MANAGE_RELATIONSHIPS,
 ]);
 
 const OBJECT_ID_SHAPE = /^[a-f\d]{24}$/i;
