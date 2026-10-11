@@ -12,6 +12,8 @@ const Plan = src('models/Plan');
 const PlanEntitlement = src('models/PlanEntitlement');
 const Subscription = src('models/Subscription');
 const Student = src('models/Student');
+const Parent = src('models/Parent');
+const StudentGuardian = src('models/StudentGuardian');
 const { parseEntitlementInput, replacePlanEntitlements } = src('subscription/entitlements');
 const clock = src('subscription/clock');
 const { addDays } = src('subscription/time');
@@ -118,7 +120,27 @@ const provisionSubscription = async (instituteId, plan, overrides = {}) => {
   });
 };
 
+/**
+ * A parent record written straight to the model (the service is NOT involved), with a unique name and phone.
+ * Pass `{ status: 'archived' }` etc. to build other states.
+ */
+const createParent = (instituteId, overrides = {}) => {
+  const n = next();
+  return Parent.create({
+    instituteId,
+    firstName: `Parent${n}`,
+    lastName: 'Test',
+    phone: `9${String(200000000 + n).slice(-9)}`,
+    ...overrides,
+  });
+};
+
+/** An ACTIVE guardian relationship written straight to the model (the service is NOT involved). */
+const createGuardianLink = (instituteId, studentId, parentId, overrides = {}) =>
+  StudentGuardian.create({ instituteId, studentId, parentId, relationshipType: 'OTHER_GUARDIAN', ...overrides });
+
 module.exports = {
-  Institute, User, Branch, Membership, Plan, PlanEntitlement, Subscription, Student, ROOMY_ENTITLEMENTS,
+  Institute, User, Branch, Membership, Plan, PlanEntitlement, Subscription, Student, Parent, StudentGuardian, ROOMY_ENTITLEMENTS,
   createInstitute, createUser, createBranch, createMembership, createStudent, createPlan, provisionSubscription,
+  createParent, createGuardianLink,
 };
