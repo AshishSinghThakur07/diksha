@@ -7,7 +7,6 @@
 // unique index on (courseId, subjectId) means the same pair can be re-attached later as a new active row
 // without colliding with the archived one — see models/CourseSubject.js.
 
-const mongoose = require('mongoose');
 const CourseSubject = require('../models/CourseSubject');
 const Subject = require('../models/Subject');
 const AppError = require('../utils/AppError');
@@ -27,8 +26,8 @@ const toLinkDTO = (link, subject) => ({
   subject: subject ? toSubjectListItem(subject) : null,
   order: link.order,
   metadata: {
-    weeklyHours: link.metadata && link.metadata.weeklyHours != null ? link.metadata.weeklyHours : null,
-    weightage: link.metadata && link.metadata.weightage != null ? link.metadata.weightage : null,
+    weeklyHours: link.metadata && link.metadata.weeklyHours !== null && link.metadata.weeklyHours !== undefined ? link.metadata.weeklyHours : null,
+    weightage: link.metadata && link.metadata.weightage !== null && link.metadata.weightage !== undefined ? link.metadata.weightage : null,
     notes: (link.metadata && link.metadata.notes) || '',
   },
   status: link.status,
