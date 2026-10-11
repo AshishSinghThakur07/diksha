@@ -56,11 +56,32 @@ const STUDENT = Object.freeze({
   STUDENT_VIEW_SENSITIVE: 'student.view_sensitive_fields',  // date of birth, gender, phone, e-mail, address
 });
 
-const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT });
+// Courses & Subjects (Module 13). A reusable catalog owned by the institute — no enrollment, tutor or
+// batch concept lives here (those stay with Modules 09/11/12, which are out of scope for this module; see
+// docs/modules/module-13/INTEGRATION_STATUS.md). SUPER_ADMIN holds none of these: like Student, an
+// institute's academic catalog is not something the platform view browses.
+const COURSE = Object.freeze({
+  COURSE_CREATE:          'course.create',
+  COURSE_READ:            'course.read',
+  COURSE_UPDATE:          'course.update',
+  COURSE_ARCHIVE:         'course.archive',
+  COURSE_MANAGE_SUBJECTS: 'course.manage_subjects', // attach/detach/reorder subjects on a course
+});
+
+const SUBJECT = Object.freeze({
+  SUBJECT_CREATE:  'subject.create',
+  SUBJECT_READ:    'subject.read',
+  SUBJECT_UPDATE:  'subject.update',
+  SUBJECT_ARCHIVE: 'subject.archive',
+});
+
+const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...COURSE, ...SUBJECT });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
 const DASHBOARD_PERMISSIONS = Object.freeze(Object.values(DASHBOARD));
 const STUDENT_PERMISSIONS = Object.freeze(Object.values(STUDENT));
+const COURSE_PERMISSIONS = Object.freeze(Object.values(COURSE));
+const SUBJECT_PERMISSIONS = Object.freeze(Object.values(SUBJECT));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ROLE_PERMISSIONS = Object.freeze({
@@ -86,6 +107,8 @@ const ROLE_PERMISSIONS = Object.freeze({
     DASHBOARD.DASHBOARD_INSTITUTE,
     DASHBOARD.DASHBOARD_BRANCH,
     ...STUDENT_PERMISSIONS,
+    ...COURSE_PERMISSIONS,
+    ...SUBJECT_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -100,6 +123,9 @@ const ROLE_PERMISSIONS = Object.freeze({
     STUDENT.STUDENT_UPDATE,
     STUDENT.STUDENT_MANAGE_STATUS,
     STUDENT.STUDENT_VIEW_SENSITIVE,
+    // the course/subject catalog is managed institute-wide; a branch admin may see it (to use it later) but not edit it
+    COURSE.COURSE_READ,
+    SUBJECT.SUBJECT_READ,
   ]),
   // Future branch-scoped roles: see their own branch and what the plan allows (least privilege).
   [ROLES.TUTOR]:   new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ]),
@@ -124,6 +150,8 @@ module.exports = {
   BRANCH_PERMISSIONS,
   DASHBOARD_PERMISSIONS,
   STUDENT_PERMISSIONS,
+  COURSE_PERMISSIONS,
+  SUBJECT_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,

@@ -14,6 +14,8 @@ const subscriptionRoutes      = require('./routes/subscription.routes');
 const subscriptionAdminRoutes = require('./routes/subscriptionAdmin.routes');
 const dashboardRoutes = require('./routes/dashboard.routes');
 const studentRoutes   = require('./routes/student.routes');
+const courseRoutes    = require('./routes/course.routes');
+const subjectRoutes   = require('./routes/subject.routes');
 const noStore = require('./middleware/noStore');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 const AppError = require('./utils/AppError');
@@ -74,6 +76,8 @@ app.use('/api/subscription',  subscriptionRoutes);
 app.use('/api/subscriptions', subscriptionAdminRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/students',  studentRoutes);
+app.use('/api/courses',   courseRoutes);
+app.use('/api/subjects',  subjectRoutes);
 
 // ─── ERROR HANDLING ────────────────────────────────────────────────────────────
 app.use(notFound);
