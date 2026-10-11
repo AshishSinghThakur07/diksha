@@ -61,7 +61,8 @@ Query plans are checked in Sprint 09 (`explain` shows index use, no collection s
 | `note` | String ≤ 200 | optional reason supplied with the status change (not personal data by design — see PRIVACY.md) |
 
 **Invariant:** a student whose status is `active`, `inactive` or `suspended` has **exactly one open** enrollment; a `completed` or `withdrawn`
-student has **none**. A status change between `active` / `inactive` / `suspended` does not end an enrollment (the student is still enrolled, just not
+student has **none**. The model enforces it on every document save (and gives a newly created enrolled student its opening enrollment itself, so
+no creation path — service, seed, test factory — can produce an enrolled student without one). A status change between `active` / `inactive` / `suspended` does not end an enrollment (the student is still enrolled, just not
 participating); `completed` / `withdrawn` close it; reinstating opens a new one. Both halves of a change are written by one `findOneAndUpdate`.
 
 ## 3. Status lifecycle

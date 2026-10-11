@@ -64,10 +64,20 @@ const phoneValidator = {
   message: (props) => `"${props.value}" is not a valid 10-digit Indian phone number.`,
 };
 
+/**
+ * emailValidator
+ * Optional e-mail (empty is allowed): basic shape, at most 254 characters.
+ */
+const emailValidator = {
+  validator: (v) => !v || (v.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)),
+  message: () => 'Enter a valid email address.',
+};
+
 module.exports = {
   STATUS,
   ROLES,
   auditFields,
   slugValidator,
   phoneValidator,
+  emailValidator,
 };

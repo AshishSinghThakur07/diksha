@@ -11,6 +11,7 @@ const Membership = src('models/Membership');
 const Plan = src('models/Plan');
 const PlanEntitlement = src('models/PlanEntitlement');
 const Subscription = src('models/Subscription');
+const Student = src('models/Student');
 const { parseEntitlementInput, replacePlanEntitlements } = src('subscription/entitlements');
 const clock = src('subscription/clock');
 const { addDays } = src('subscription/time');
@@ -58,6 +59,23 @@ const createMembership = (userId, instituteId, role, branchIds = [], overrides =
   Membership.create({ userId, instituteId, role, branchIds, status: 'active', ...overrides });
 
 /**
+ * A student record written straight to the model (the service is NOT involved), with a unique admission number, name and phone.
+ * Pass `{ status: 'withdrawn', enrollments: [...] }` etc. to build other states; an enrolled student gets its opening enrollment from the model.
+ */
+const createStudent = (instituteId, branchId, overrides = {}) => {
+  const n = next();
+  return Student.create({
+    instituteId,
+    branchId,
+    admissionNumber: `STU-T-${String(n).padStart(4, '0')}`,
+    firstName: `Student${n}`,
+    lastName: 'Test',
+    phone: `9${String(100000000 + n).slice(-9)}`,
+    ...overrides,
+  });
+};
+
+/**
  * Roomy defaults: a plan that does not stand in the way of tests about something else. A missing numeric entitlement means
  * "0 allowed", so a test plan must state every limit it wants the world to fit inside.
  */
@@ -101,6 +119,6 @@ const provisionSubscription = async (instituteId, plan, overrides = {}) => {
 };
 
 module.exports = {
-  Institute, User, Branch, Membership, Plan, PlanEntitlement, Subscription, ROOMY_ENTITLEMENTS,
-  createInstitute, createUser, createBranch, createMembership, createPlan, provisionSubscription,
+  Institute, User, Branch, Membership, Plan, PlanEntitlement, Subscription, Student, ROOMY_ENTITLEMENTS,
+  createInstitute, createUser, createBranch, createMembership, createStudent, createPlan, provisionSubscription,
 };
