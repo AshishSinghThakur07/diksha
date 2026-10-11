@@ -56,11 +56,25 @@ const STUDENT = Object.freeze({
   STUDENT_VIEW_SENSITIVE: 'student.view_sensitive_fields',  // date of birth, gender, phone, e-mail, address
 });
 
-const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT });
+// Academic Sessions (Module 14). Institute-owned configuration data (like a Branch, not like a Student
+// record), so — unlike STUDENT — SUPER_ADMIN deliberately holds NONE of these either: the platform view
+// must not be a way to browse or change a tenant's academic calendar. There is no session.delete: a
+// session is archived, never removed (historical integrity, see DATA_MODEL.md §5).
+const SESSION = Object.freeze({
+  SESSION_CREATE:         'session.create',          // create a new academic session
+  SESSION_READ:           'session.read',            // list and open sessions
+  SESSION_UPDATE:         'session.update',          // edit name / description / dates (not status, code or current)
+  SESSION_MANAGE_STATUS:  'session.manage_status',   // move a session through upcoming → active → completed
+  SESSION_SET_CURRENT:    'session.set_current',     // switch which session is "current" for the institute
+  SESSION_ARCHIVE:        'session.archive',         // retire a session — institute level
+});
+
+const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...SESSION });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
 const DASHBOARD_PERMISSIONS = Object.freeze(Object.values(DASHBOARD));
 const STUDENT_PERMISSIONS = Object.freeze(Object.values(STUDENT));
+const SESSION_PERMISSIONS = Object.freeze(Object.values(SESSION));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ROLE_PERMISSIONS = Object.freeze({
@@ -86,6 +100,8 @@ const ROLE_PERMISSIONS = Object.freeze({
     DASHBOARD.DASHBOARD_INSTITUTE,
     DASHBOARD.DASHBOARD_BRANCH,
     ...STUDENT_PERMISSIONS,
+    // the institute's academic calendar is theirs to define, including which session is current
+    ...SESSION_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -100,6 +116,8 @@ const ROLE_PERMISSIONS = Object.freeze({
     STUDENT.STUDENT_UPDATE,
     STUDENT.STUDENT_MANAGE_STATUS,
     STUDENT.STUDENT_VIEW_SENSITIVE,
+    // a branch administrator operates WITHIN the institute's academic calendar but does not define it
+    SESSION.SESSION_READ,
   ]),
   // Future branch-scoped roles: see their own branch and what the plan allows (least privilege).
   [ROLES.TUTOR]:   new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ]),
@@ -124,6 +142,7 @@ module.exports = {
   BRANCH_PERMISSIONS,
   DASHBOARD_PERMISSIONS,
   STUDENT_PERMISSIONS,
+  SESSION_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,

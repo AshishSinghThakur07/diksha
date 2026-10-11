@@ -25,6 +25,13 @@ const WRITE_PERMISSIONS = new Set([
   PERMISSIONS.STUDENT_UPDATE,
   PERMISSIONS.STUDENT_MANAGE_STATUS,
   PERMISSIONS.STUDENT_ARCHIVE,
+  // A branch-scoped academic session (branchId set) is subject to the same branch-status gate as the
+  // branch's own data. An institute-wide session (branchId null) never reaches `decide()` with a branch.
+  PERMISSIONS.SESSION_CREATE,
+  PERMISSIONS.SESSION_UPDATE,
+  PERMISSIONS.SESSION_MANAGE_STATUS,
+  PERMISSIONS.SESSION_SET_CURRENT,
+  PERMISSIONS.SESSION_ARCHIVE,
 ]);
 
 const OBJECT_ID_SHAPE = /^[a-f\d]{24}$/i;
