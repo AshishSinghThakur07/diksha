@@ -15,6 +15,7 @@
     "migrate:institutes": "node scripts/migrate-institute-indexes.js",
     "migrate:subscriptions": "node scripts/migrate-subscriptions.js",
     "migrate:students": "node scripts/migrate-students.js",
+    "migrate:tutors": "node scripts/migrate-tutors.js",
     "reconcile:subscriptions": "node scripts/reconcile-subscriptions.js",
     "verify:subscriptions": "node scripts/verify-subscription-data.js",
     "dev:demo": "node scripts/dev-demo.js"
