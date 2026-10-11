@@ -26,6 +26,9 @@ import BranchListPage from './pages/branches/BranchListPage';
 import BranchCreatePage from './pages/branches/BranchCreatePage';
 import BranchDetailsPage from './pages/branches/BranchDetailsPage';
 import BranchEditPage from './pages/branches/BranchEditPage';
+import BatchListPage from './pages/batches/BatchListPage';
+import BatchCreatePage from './pages/batches/BatchCreatePage';
+import BatchDetailsPage from './pages/batches/BatchDetailsPage';
 import SubscriptionPage from './pages/subscription/SubscriptionPage';
 import PlanListPage from './pages/platform/PlanListPage';
 import PlanEditorPage from './pages/platform/PlanEditorPage';
@@ -131,6 +134,11 @@ const AppRoutes = () => (
       <Route path="/dashboard/branches/new" element={<ProtectedRoute><BranchCreatePage /></ProtectedRoute>} />
       <Route path="/dashboard/branches/:branchId" element={<ProtectedRoute><BranchDetailsPage /></ProtectedRoute>} />
       <Route path="/dashboard/branches/:branchId/edit" element={<ProtectedRoute><BranchEditPage /></ProtectedRoute>} />
+
+      {/* Batch management (the server authorizes every request; these routes only require a session) */}
+      <Route path="/dashboard/batches" element={<ProtectedRoute><BatchListPage /></ProtectedRoute>} />
+      <Route path="/dashboard/batches/new" element={<ProtectedRoute><BatchCreatePage /></ProtectedRoute>} />
+      <Route path="/dashboard/batches/:batchId" element={<ProtectedRoute><BatchDetailsPage /></ProtectedRoute>} />
 
       {/* Subscription (institute): needs a session; the server authorizes every request. */}
       <Route path="/dashboard/subscription" element={<ProtectedRoute><SubscriptionPage /></ProtectedRoute>} />

@@ -25,6 +25,11 @@ const WRITE_PERMISSIONS = new Set([
   PERMISSIONS.STUDENT_UPDATE,
   PERMISSIONS.STUDENT_MANAGE_STATUS,
   PERMISSIONS.STUDENT_ARCHIVE,
+  PERMISSIONS.BATCH_CREATE,
+  PERMISSIONS.BATCH_UPDATE,
+  PERMISSIONS.BATCH_ARCHIVE,
+  PERMISSIONS.BATCH_MANAGE_STUDENTS,
+  PERMISSIONS.BATCH_MANAGE_TUTORS,
 ]);
 
 const OBJECT_ID_SHAPE = /^[a-f\d]{24}$/i;
@@ -132,6 +137,15 @@ const branchScopeFilter = (access) => {
   return { _id: { $in: [...access.branchGrants.keys()] } };
 };
 
+/**
+ * Mongo filter fragment restricting a BATCH query to the branches the caller may see (the tenant is applied
+ * separately by `.byTenant`). Same shape as the student scope filter — a batch belongs to exactly one branch.
+ */
+const batchScopeFilter = (access) => {
+  if (access.isInstituteWide) return {};
+  return { branchId: { $in: [...access.branchGrants.keys()] } };
+};
+
 module.exports = {
   REASONS,
   buildAccessContext,
@@ -140,4 +154,5 @@ module.exports = {
   can,
   permissionsOn,
   branchScopeFilter,
+  batchScopeFilter,
 };
