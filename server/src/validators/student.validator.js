@@ -87,7 +87,7 @@ const required = (schema) => z.preprocess((v) => (v === undefined || v === null 
 // the institute (from the session), the admission number (generated), the status (always `active`), the enrollment, the audit fields, the plan.
 // A phone number or an e-mail is required — checked by the service so the error is reported on `phone` like an edit's.
 const createStudentSchema = z.strictObject({
-  branchId:      required(z.string().trim().refine((v) => OBJECT_ID.test(v), 'Choose a branch.')),
+  branchId:      required(z.string('Choose a branch.').trim().refine((v) => OBJECT_ID.test(v), 'Choose a branch.')),
   firstName:     required(fields.firstName()),
   middleName:    fields.middleName().optional(),
   lastName:      fields.lastName().optional(),
