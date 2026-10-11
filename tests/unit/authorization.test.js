@@ -56,11 +56,15 @@ describe('role → permission matrix', () => {
       P.SUBSCRIPTION_REQUEST_CHANGE, P.ENTITLEMENT_READ, P.DASHBOARD_INSTITUTE, P.DASHBOARD_BRANCH,
       // all six student permissions (docs/modules/module-09/AUTHORIZATION.md §2)
       P.STUDENT_CREATE, P.STUDENT_READ, P.STUDENT_UPDATE, P.STUDENT_MANAGE_STATUS, P.STUDENT_ARCHIVE, P.STUDENT_VIEW_SENSITIVE,
+      // all six parent permissions (docs/modules/module-10/AUTHORIZATION.md)
+      P.PARENT_CREATE, P.PARENT_READ, P.PARENT_UPDATE, P.PARENT_ARCHIVE, P.PARENT_MANAGE_RELATIONSHIPS, P.PARENT_VIEW_SENSITIVE,
     ],
     [ROLES.BRANCH_ADMIN]: [
       P.BRANCH_READ, P.BRANCH_UPDATE, P.BRANCH_MANAGE_SETTINGS, P.BRANCH_READ_MEMBERS, P.ENTITLEMENT_READ, P.DASHBOARD_BRANCH,
       // students of their granted branches — but NOT student.archive (a retention decision that stays at institute level)
       P.STUDENT_CREATE, P.STUDENT_READ, P.STUDENT_UPDATE, P.STUDENT_MANAGE_STATUS, P.STUDENT_VIEW_SENSITIVE,
+      // parents/guardians of students in their granted branches — but NOT parent.archive (same split as student.archive)
+      P.PARENT_CREATE, P.PARENT_READ, P.PARENT_UPDATE, P.PARENT_MANAGE_RELATIONSHIPS, P.PARENT_VIEW_SENSITIVE,
     ],
     [ROLES.TUTOR]: [P.BRANCH_READ, P.ENTITLEMENT_READ],
     [ROLES.STUDENT]: [P.BRANCH_READ, P.ENTITLEMENT_READ],
@@ -90,6 +94,20 @@ describe('role → permission matrix', () => {
   test('students: the platform administrator, tutors, students and parents hold NO student permission', () => {
     for (const role of [ROLES.SUPER_ADMIN, ROLES.TUTOR, ROLES.STUDENT, ROLES.PARENT]) {
       assert.deepEqual(permissionsForRole(role).filter((p) => p.startsWith('student.')), [], role);
+    }
+  });
+
+  test('parents: only enforced permissions exist — nothing deletes or exports (those features do not exist)', () => {
+    const parent = ALL_PERMISSIONS.filter((p) => p.startsWith('parent.')).sort();
+    assert.deepEqual(parent, [
+      'parent.archive', 'parent.create', 'parent.manage_relationships', 'parent.read', 'parent.update', 'parent.view_sensitive_fields',
+    ]);
+    for (const absent of ['parent.delete', 'parent.export']) assert.ok(!ALL_PERMISSIONS.includes(absent), absent);
+  });
+
+  test('parents: the platform administrator, tutors, students and parents (the role) hold NO parent permission', () => {
+    for (const role of [ROLES.SUPER_ADMIN, ROLES.TUTOR, ROLES.STUDENT, ROLES.PARENT]) {
+      assert.deepEqual(permissionsForRole(role).filter((p) => p.startsWith('parent.')), [], role);
     }
   });
 
