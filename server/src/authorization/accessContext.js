@@ -25,6 +25,10 @@ const WRITE_PERMISSIONS = new Set([
   PERMISSIONS.STUDENT_UPDATE,
   PERMISSIONS.STUDENT_MANAGE_STATUS,
   PERMISSIONS.STUDENT_ARCHIVE,
+  // Module 11: assigning/removing a tutor's branch association targets a specific branch, so it is gated the same way (see
+  // docs/modules/module-11/AUTHORIZATION.md §3). A tutor's own profile fields have no single branch to gate on, so tutor.create /
+  // tutor.update / tutor.manage_status / tutor.archive are deliberately NOT in this set.
+  PERMISSIONS.TUTOR_MANAGE_BRANCHES,
 ]);
 
 const OBJECT_ID_SHAPE = /^[a-f\d]{24}$/i;

@@ -56,11 +56,26 @@ const STUDENT = Object.freeze({
   STUDENT_VIEW_SENSITIVE: 'student.view_sensitive_fields',  // date of birth, gender, phone, e-mail, address
 });
 
-const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT });
+// Tutors (Module 11). Only permissions that are enforced exist: there is no tutor.delete (nothing is ever deleted), no
+// tutor.manage_documents (documents are not implemented) and no tutor.export (no export). SUPER_ADMIN holds NONE of them, for the same reason
+// Module 09 gave students none: tutor records are the institute's own staff data, and the platform view must not be a way to browse them.
+const TUTOR = Object.freeze({
+  TUTOR_CREATE:              'tutor.create',                  // create a tutor record in the institute
+  TUTOR_READ:                'tutor.read',                    // list and open tutor records
+  TUTOR_UPDATE:              'tutor.update',                  // edit profile / professional / employment fields (never status or tutorCode)
+  TUTOR_MANAGE_STATUS:       'tutor.manage_status',            // change status (active/inactive/suspended), including reinstating
+  TUTOR_ARCHIVE:             'tutor.archive',                 // archive a tutor — institute level
+  TUTOR_MANAGE_BRANCHES:     'tutor.manage_branches',          // assign / remove a tutor's branch associations
+  TUTOR_VIEW_SENSITIVE:      'tutor.view_sensitive_fields',    // date of birth, phone, alternate phone, e-mail, internal notes
+  TUTOR_MANAGE_ACCOUNT_LINK: 'tutor.manage_account_link',      // link / unlink a tutor record to a TUTOR-role login account — institute level
+});
+
+const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...TUTOR });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
 const DASHBOARD_PERMISSIONS = Object.freeze(Object.values(DASHBOARD));
 const STUDENT_PERMISSIONS = Object.freeze(Object.values(STUDENT));
+const TUTOR_PERMISSIONS = Object.freeze(Object.values(TUTOR));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ROLE_PERMISSIONS = Object.freeze({
@@ -86,6 +101,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     DASHBOARD.DASHBOARD_INSTITUTE,
     DASHBOARD.DASHBOARD_BRANCH,
     ...STUDENT_PERMISSIONS,
+    ...TUTOR_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -100,6 +116,13 @@ const ROLE_PERMISSIONS = Object.freeze({
     STUDENT.STUDENT_UPDATE,
     STUDENT.STUDENT_MANAGE_STATUS,
     STUDENT.STUDENT_VIEW_SENSITIVE,
+    // tutors assigned to their granted branches — everything except archiving and account-linking (institute level — AUTHORIZATION.md)
+    TUTOR.TUTOR_CREATE,
+    TUTOR.TUTOR_READ,
+    TUTOR.TUTOR_UPDATE,
+    TUTOR.TUTOR_MANAGE_STATUS,
+    TUTOR.TUTOR_MANAGE_BRANCHES,
+    TUTOR.TUTOR_VIEW_SENSITIVE,
   ]),
   // Future branch-scoped roles: see their own branch and what the plan allows (least privilege).
   [ROLES.TUTOR]:   new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ]),
@@ -124,6 +147,7 @@ module.exports = {
   BRANCH_PERMISSIONS,
   DASHBOARD_PERMISSIONS,
   STUDENT_PERMISSIONS,
+  TUTOR_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,
