@@ -109,6 +109,50 @@ describe('updateStudentSchema', () => {
   });
 });
 
+describe('createStudentSchema', () => {
+  const create = (data) => ok(v.createStudentSchema, data);
+  const bad = (data) => errorsOf(v.createStudentSchema, data);
+  const BRANCH = '64b64b64b64b64b64b64b64b';
+  const minimal = { branchId: BRANCH, firstName: 'Ravi', phone: '9876543210' };
+
+  test('a branch and a first name are all that is required (the service adds "a phone or an e-mail")', () => {
+    assert.equal(create({ branchId: BRANCH, firstName: 'Ravi' }).firstName, 'Ravi');
+    assert.equal(create(minimal).branchId, BRANCH);
+  });
+
+  test('a missing branch or name is reported on its own field in plain words', () => {
+    assert.equal(bad({ firstName: 'Ravi' }).branchId, 'Choose a branch.');
+    assert.equal(bad({ ...minimal, branchId: null }).branchId, 'Choose a branch.');
+    assert.equal(bad({ ...minimal, branchId: 'nope' }).branchId, 'Choose a branch.');
+    assert.equal(bad({ ...minimal, branchId: { $ne: null } }).branchId, 'Choose a branch.');
+    assert.ok(bad({ branchId: BRANCH }).firstName);
+    assert.ok(bad({ ...minimal, firstName: '' }).firstName);
+  });
+
+  test('server-controlled fields are refused by name: nothing but the person and the branch can be sent', () => {
+    for (const key of ['admissionNumber', 'status', 'instituteId', 'enrollments', 'archivedAt', 'createdBy', 'updatedBy', 'searchTerms', 'dedupeKey', 'userId', 'password',
+      'role', 'plan', 'limit', 'usage', 'subscription', '_id', 'id']) {
+      assert.deepEqual(bad({ ...minimal, [key]: 'x' }), { [key]: 'This field is not allowed.' }, key);
+    }
+  });
+
+  test('the optional fields follow the edit rules; the admission date is a real day, not in the future', () => {
+    const c = create({ ...minimal, dateOfBirth: '2008-05-05', gender: 'male', email: 'A@B.TEST', grade: 'Class 11', schoolName: 'City School', admissionDate: '2026-04-01', address: { city: 'Delhi' } });
+    assert.equal(c.dateOfBirth.toISOString(), '2008-05-05T00:00:00.000Z');
+    assert.equal(c.email, 'a@b.test');
+    assert.equal(c.admissionDate.toISOString(), '2026-04-01T00:00:00.000Z');
+    for (const d of ['2999-01-01', '2026-02-30', 'today', '']) assert.ok(bad({ ...minimal, admissionDate: d }).admissionDate, d);
+    assert.ok(bad({ ...minimal, dateOfBirth: '1899-01-01' }).dateOfBirth);
+    assert.equal(create({ ...minimal, dateOfBirth: null }).dateOfBirth, null);
+  });
+
+  test('the date check never throws on garbage (an impossible date is a 400, never a 500)', () => {
+    for (const d of ['0000-00-00', '9999-99-99', '2026-00-10', '2026-13-01', '2026-02-29', '-001-01-01', '2026-1-1', '１２３４-01-01']) {
+      assert.doesNotThrow(() => bad({ ...minimal, dateOfBirth: d }), d);
+    }
+  });
+});
+
 describe('changeStatusSchema', () => {
   test('a status from the closed set, with an optional short reason', () => {
     for (const s of ['active', 'inactive', 'suspended', 'completed', 'withdrawn']) assert.equal(ok(v.changeStatusSchema, { status: s }).status, s);

@@ -17,6 +17,11 @@ const get = handle(async (req, res) => {
   res.status(200).json({ success: true, data: { student } });
 });
 
+const create = handle(async (req, res) => {
+  const student = await studentService.createStudent(req.access, req.body);
+  res.status(201).json({ success: true, message: 'Student admitted.', data: { student } });
+});
+
 const update = handle(async (req, res) => {
   const student = await studentService.updateStudent(req.access, req.params.studentId, req.body);
   res.status(200).json({ success: true, message: 'Student updated.', data: { student } });
@@ -32,4 +37,4 @@ const archive = handle(async (req, res) => {
   res.status(200).json({ success: true, message: 'Student archived.', data: { student } });
 });
 
-module.exports = { list, get, update, changeStatus, archive };
+module.exports = { list, get, create, update, changeStatus, archive };

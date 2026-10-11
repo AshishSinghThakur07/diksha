@@ -78,6 +78,29 @@ const addressSchema = z
 const hasAnyValue = (obj) => Object.values(obj).some((v) => v !== undefined);
 
 // ─── Requests ─────────────────────────────────────────────────────────────────
+const OBJECT_ID = /^[a-f\d]{24}$/i;
+
+/** A required field: a missing / null value is reported with the field's own message, not zod's generic one. */
+const required = (schema) => z.preprocess((v) => (v === undefined || v === null ? '' : v), schema);
+
+// ADMISSION. The client names WHO the student is and WHICH branch (a claim, resolved inside the caller's scope). Everything else is the server's:
+// the institute (from the session), the admission number (generated), the status (always `active`), the enrollment, the audit fields, the plan.
+// A phone number or an e-mail is required — checked by the service so the error is reported on `phone` like an edit's.
+const createStudentSchema = z.strictObject({
+  branchId:      required(z.string().trim().refine((v) => OBJECT_ID.test(v), 'Choose a branch.')),
+  firstName:     required(fields.firstName()),
+  middleName:    fields.middleName().optional(),
+  lastName:      fields.lastName().optional(),
+  dateOfBirth:   birthDate().nullable().optional(),
+  gender:        fields.gender().nullable().optional(),
+  phone:         fields.phone().optional(),
+  email:         fields.email().optional(),
+  address:       addressSchema.optional(),
+  grade:         fields.grade().optional(),
+  schoolName:    fields.schoolName().optional(),
+  admissionDate: admissionDate().optional(), // defaults to today (server clock)
+});
+
 // null is a real value for the two nullable personal fields ("clear it"); only undefined means "not provided". The branch, the status and the
 // admission number are NOT editable here: a status changes only through the lifecycle, the branch is immutable, the number is the server's.
 const updateStudentSchema = z
@@ -123,6 +146,7 @@ module.exports = {
   birthDate,
   admissionDate,
   hasAnyValue,
+  createStudentSchema,
   updateStudentSchema,
   changeStatusSchema,
   archiveSchema,

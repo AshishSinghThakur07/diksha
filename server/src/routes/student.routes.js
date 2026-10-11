@@ -21,7 +21,8 @@ const router = express.Router();
 // (app.js already applies noStore before body parsing; repeated here so the router is safe on its own, e.g. when mounted in a test)
 router.use(noStore, protect, resolveAccess);
 
-router.get('/', requirePermission(PERMISSIONS.STUDENT_READ), controller.list);
+router.get('/',  requirePermission(PERMISSIONS.STUDENT_READ),   controller.list);
+router.post('/', requirePermission(PERMISSIONS.STUDENT_CREATE), controller.create); // admission: permission → validate → scope → PLAN → number → insert → verify
 
 router.get('/:studentId',   requirePermission(PERMISSIONS.STUDENT_READ),   controller.get);
 router.patch('/:studentId', requirePermission(PERMISSIONS.STUDENT_UPDATE), controller.update);
