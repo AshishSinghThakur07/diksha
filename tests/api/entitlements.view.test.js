@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const db = require('../helpers/db');
 const api = require('../helpers/api');
 const { build } = require('../helpers/world');
-const { Subscription, Plan, createPlan, provisionSubscription } = require('../helpers/factories');
+const { Subscription, Plan, createPlan, createStudent, provisionSubscription } = require('../helpers/factories');
 const { src } = require('../helpers/server');
 
 const clock = src('subscription/clock');
@@ -101,6 +101,9 @@ describe('what it says', () => {
   test('usage is the institute\'s own, counted now', async () => {
     await provisionSubscription(w.A._id, await plan({}, { 'branches.max': 10 }));
     assert.equal(byKey(await get())['branches.max'].used, 3);
+    // Students are counted as RECORDS (Module 09): the world's student login account is not a student record, so nothing is used yet …
+    assert.equal(byKey(await get(w.ownerA))['students.max'].used, 0);
+    await createStudent(w.A._id, w.a1._id);
     assert.equal(byKey(await get(w.ownerA))['students.max'].used, 1);
     await provisionSubscription(w.B._id, await plan({ code: 'OTHER' }, { 'branches.max': 10 }));
     assert.equal(byKey(await get(w.ownerB))['branches.max'].used, 2);

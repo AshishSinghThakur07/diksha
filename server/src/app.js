@@ -13,6 +13,8 @@ const planRoutes      = require('./routes/plan.routes');
 const subscriptionRoutes      = require('./routes/subscription.routes');
 const subscriptionAdminRoutes = require('./routes/subscriptionAdmin.routes');
 const dashboardRoutes = require('./routes/dashboard.routes');
+const studentRoutes   = require('./routes/student.routes');
+const noStore = require('./middleware/noStore');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 const AppError = require('./utils/AppError');
 
@@ -42,6 +44,10 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Institute-Id'],
 }));
 
+// ─── NO-STORE FOR PERSONAL DATA ────────────────────────────────────────────────
+// Before body parsing: an answer produced by the parser itself (malformed JSON, an oversized body) must carry the header too.
+app.use('/api/students', noStore);
+
 // ─── BODY PARSING ──────────────────────────────────────────────────────────────
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
@@ -67,6 +73,7 @@ app.use('/api/plans',      planRoutes);
 app.use('/api/subscription',  subscriptionRoutes);
 app.use('/api/subscriptions', subscriptionAdminRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/students',  studentRoutes);
 
 // ─── ERROR HANDLING ────────────────────────────────────────────────────────────
 app.use(notFound);

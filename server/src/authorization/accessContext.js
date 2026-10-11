@@ -15,11 +15,16 @@ const { BRANCH_STATUS } = require('../models/Branch');
 const { ROLES, toCanonicalRole } = require('./roles');
 const { PERMISSIONS, roleHasPermission, BRANCH_PERMISSIONS } = require('./permissions');
 
-// Permissions that modify a branch's own data. Subject to the branch status gate.
+// Permissions that modify a branch's own data (or data that belongs to a branch, such as its students). Subject to the branch status gate:
+// a suspended branch is writable only by institute-wide roles, an archived branch by nobody.
 const WRITE_PERMISSIONS = new Set([
   PERMISSIONS.BRANCH_UPDATE,
   PERMISSIONS.BRANCH_MANAGE_SETTINGS,
   PERMISSIONS.BRANCH_MANAGE_MEMBERS,
+  PERMISSIONS.STUDENT_CREATE,
+  PERMISSIONS.STUDENT_UPDATE,
+  PERMISSIONS.STUDENT_MANAGE_STATUS,
+  PERMISSIONS.STUDENT_ARCHIVE,
 ]);
 
 const OBJECT_ID_SHAPE = /^[a-f\d]{24}$/i;

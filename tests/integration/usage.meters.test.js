@@ -5,7 +5,7 @@ const { test, before, after, beforeEach, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../helpers/db');
 const { build } = require('../helpers/world');
-const { User, Branch, Subscription, Plan, createPlan, createUser, createBranch, createInstitute } = require('../helpers/factories');
+const { User, Branch, Student, Subscription, Plan, createPlan, createUser, createBranch, createInstitute, createStudent } = require('../helpers/factories');
 const { src } = require('../helpers/server');
 
 const usage = src('subscription/usage');
@@ -22,7 +22,7 @@ beforeEach(async () => {
   w = await build();
 });
 
-describe('interim meters count real documents, per tenant', () => {
+describe('meters count real documents, per tenant', () => {
   test('branches, students, tutors and administrators', async () => {
     assert.deepEqual(
       {
@@ -31,7 +31,9 @@ describe('interim meters count real documents, per tenant', () => {
         tutors: await usage.getUsage(w.A._id, 'tutors'),
         admins: await usage.getUsage(w.A._id, 'admins'),
       },
-      { branches: 3, students: 1, tutors: 1, admins: 4 } // admins = the owner + three branch admins
+      // students = student RECORDS (Module 09): the world has a student LOGIN account but no student record, so nothing is used.
+      // admins = the owner + three branch admins
+      { branches: 3, students: 0, tutors: 1, admins: 4 }
     );
     assert.equal(await usage.getUsage(w.B._id, 'branches'), 2);
     assert.equal(await usage.getUsage(w.B._id, 'admins'), 2);
@@ -40,9 +42,29 @@ describe('interim meters count real documents, per tenant', () => {
 
   test('another tenant\'s data never leaks into the count', async () => {
     const before = await usage.getUsage(w.A._id, 'students');
-    for (let i = 0; i < 5; i += 1) await createUser(w.B._id, 'student');
+    for (let i = 0; i < 5; i += 1) await createStudent(w.B._id, w.b1._id);
     assert.equal(await usage.getUsage(w.A._id, 'students'), before);
     assert.equal(await usage.getUsage(w.B._id, 'students'), 5);
+  });
+
+  test('the student meter counts RECORDS, never login accounts', async () => {
+    await createUser(w.A._id, 'student'); // another student login account
+    assert.equal(await usage.getUsage(w.A._id, 'students'), 0, 'accounts are not students');
+    await createStudent(w.A._id, w.a1._id);
+    assert.equal(await usage.getUsage(w.A._id, 'students'), 1);
+  });
+
+  test('only ENROLLED students occupy a seat: active, inactive and suspended count; completed, withdrawn and archived do not', async () => {
+    const ended = (status) => ({ status, enrollments: [{ branchId: w.a1._id, startedAt: new Date('2025-01-01'), endedAt: new Date('2025-12-01'), endReason: status }] });
+    await createStudent(w.A._id, w.a1._id);                                  // active
+    await createStudent(w.A._id, w.a1._id, { status: 'inactive' });
+    await createStudent(w.A._id, w.a2._id, { status: 'suspended' });
+    assert.equal(await usage.getUsage(w.A._id, 'students'), 3);
+    await createStudent(w.A._id, w.a1._id, ended('completed'));
+    await createStudent(w.A._id, w.a1._id, ended('withdrawn'));
+    await createStudent(w.A._id, w.a1._id, { archivedAt: new Date() });      // archived (an enrolled record that was retired)
+    assert.equal(await usage.getUsage(w.A._id, 'students'), 3, 'ended and archived students are free again');
+    assert.equal(await Student.countDocuments({}).byTenant(w.A._id), 6, 'but every record still exists — nothing is deleted');
   });
 
   test('archived branches no longer occupy the plan; suspended ones still do', async () => {
@@ -52,15 +74,15 @@ describe('interim meters count real documents, per tenant', () => {
     assert.equal(await usage.getUsage(w.A._id, 'branches'), 2);
   });
 
-  test('inactive and archived accounts do not count; suspended ones do', async () => {
-    const s1 = await createUser(w.A._id, 'student');
-    const s2 = await createUser(w.A._id, 'student');
-    const s3 = await createUser(w.A._id, 'student');
-    assert.equal(await usage.getUsage(w.A._id, 'students'), 4);
-    await User.updateOne({ _id: s1._id }, { status: 'inactive' });
-    await User.updateOne({ _id: s2._id }, { status: 'archived' });
-    await User.updateOne({ _id: s3._id }, { status: 'suspended' });
-    assert.equal(await usage.getUsage(w.A._id, 'students'), 2);
+  test('inactive and archived tutor accounts do not count; suspended ones do', async () => {
+    const t1 = await createUser(w.A._id, 'teacher');
+    const t2 = await createUser(w.A._id, 'teacher');
+    const t3 = await createUser(w.A._id, 'teacher');
+    assert.equal(await usage.getUsage(w.A._id, 'tutors'), 4);
+    await User.updateOne({ _id: t1._id }, { status: 'inactive' });
+    await User.updateOne({ _id: t2._id }, { status: 'archived' });
+    await User.updateOne({ _id: t3._id }, { status: 'suspended' });
+    assert.equal(await usage.getUsage(w.A._id, 'tutors'), 2);
   });
 
   test('usage reflects the data immediately — nothing is cached or stored', async () => {
@@ -97,7 +119,7 @@ describe('looking usage up', () => {
 
   test('the snapshot covers every numeric entitlement', async () => {
     assert.deepEqual(await usage.getUsageSnapshot(w.A._id), {
-      'branches.max': 3, 'students.max': 1, 'tutors.max': 1, 'admins.max': 4, 'storage.max': null,
+      'branches.max': 3, 'students.max': 0, 'tutors.max': 1, 'admins.max': 4, 'storage.max': null,
     });
   });
 });
@@ -150,7 +172,11 @@ describe('a plan change cannot leave the institute over a limit', () => {
 
   test('a limit the plan does not mention is 0 — the institute must fit inside what is granted', async () => {
     const plan = await planWith({ 'branches.max': 10 });
-    await assert.rejects(() => usage.assertUsageFitsPlan(w.A._id, plan), (err) => conflictsOf(err).includes('students.max'));
+    await assert.rejects(() => usage.assertUsageFitsPlan(w.A._id, plan), (err) => conflictsOf(err).includes('tutors.max') && !conflictsOf(err).includes('students.max'),
+      'tutors are in use (1) and the plan grants none; no students are in use, so a plan with no student allowance still fits');
+    await createStudent(w.A._id, w.a1._id);
+    await assert.rejects(() => usage.assertUsageFitsPlan(w.A._id, plan), (err) => conflictsOf(err).includes('students.max'),
+      'once a student exists, a plan that grants no student seats no longer fits');
   });
 
   test('exactly at the limit is fine; one over is not', async () => {

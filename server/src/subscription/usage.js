@@ -8,11 +8,12 @@
 //
 //   registerMeter('batches', (instituteId) => Batch.countDocuments({ ... }).byTenant(instituteId));
 //
-// Interim meters: students / tutors / admins count `User` documents (the only data that exists today). They will be replaced
-// by the student / tutor modules with `registerMeter(name, fn, { replace: true })`.
+// Interim meters: tutors / admins count `User` documents (the only data that exists for them today). They will be replaced by the tutor
+// module with `registerMeter(name, fn, { replace: true })`. The STUDENT meter is real since Module 09: it counts student RECORDS.
 
 const Branch = require('../models/Branch');
 const User = require('../models/User');
+const Student = require('../models/Student');
 const AppError = require('../utils/AppError');
 const { ENTITLEMENT_CATALOG, ENTITLEMENT_KEYS } = require('./catalog');
 const { resolveFromRows, loadPlanEntitlementRows } = require('./entitlements');
@@ -33,7 +34,9 @@ const hasMeter = (name) => METERS.has(name);
 
 // Counted from existing models. The tenant is always the explicit instituteId argument.
 registerMeter('branches', (instituteId) => Branch.countDocuments({ status: { $ne: 'archived' } }).byTenant(instituteId));
-registerMeter('students', (instituteId) => User.countDocuments({ instituteId, role: 'student', status: { $in: OCCUPYING_USER_STATUSES } }));
+// Students: real records in an ENROLLED status (active, inactive, suspended) that are not archived. Completed and withdrawn students no longer
+// occupy a seat; login accounts of role "student" are not counted (a student record is not an account). Reinstating a student takes a seat again.
+registerMeter('students', (instituteId) => Student.countDocuments({ status: { $in: Student.OCCUPYING_STATUSES }, archivedAt: null }).byTenant(instituteId));
 registerMeter('tutors', (instituteId) => User.countDocuments({ instituteId, role: 'teacher', status: { $in: OCCUPYING_USER_STATUSES } }));
 registerMeter('admins', (instituteId) => User.countDocuments({ instituteId, role: { $in: ['owner', 'admin'] }, status: { $in: OCCUPYING_USER_STATUSES } }));
 

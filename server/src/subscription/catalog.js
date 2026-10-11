@@ -18,7 +18,7 @@ const ENTITLEMENT_CATALOG = Object.freeze({
   }),
   'students.max': Object.freeze({
     type: 'number', label: 'Students', unit: 'students', meter: 'students',
-    description: 'Student accounts.',
+    description: 'Enrolled students (active, inactive or suspended). Completed, withdrawn and archived students are not counted.',
   }),
   'tutors.max': Object.freeze({
     type: 'number', label: 'Tutors', unit: 'tutors', meter: 'tutors',

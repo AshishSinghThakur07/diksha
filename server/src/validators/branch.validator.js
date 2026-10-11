@@ -158,16 +158,16 @@ const parse = (schema, data) => {
   if (result.success) return result.data;
 
   const errors = {};
+  // defineProperty, not `errors[path] = …`: a hostile key such as "__proto__" would otherwise be swallowed by the prototype setter and the
+  // caller would get a 400 that names nothing
+  const report = (path, message) => Object.defineProperty(errors, path, { value: message, enumerable: true, writable: true, configurable: true });
   for (const issue of result.error.issues) {
     if (issue.code === 'unrecognized_keys') {
-      for (const key of issue.keys) {
-        const path = [...issue.path, key].join('.');
-        errors[path] = 'This field is not allowed.';
-      }
+      for (const key of issue.keys) report([...issue.path, key].join('.'), 'This field is not allowed.');
       continue;
     }
     const path = issue.path.length ? issue.path.join('.') : '_';
-    if (!(path in errors)) errors[path] = issue.message;
+    if (!Object.hasOwn(errors, path)) report(path, issue.message);
   }
   throw AppError.badRequest('Validation failed. Please check the highlighted fields.', {
     code: 'VALIDATION_ERROR',

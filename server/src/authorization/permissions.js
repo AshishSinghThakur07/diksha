@@ -43,10 +43,24 @@ const DASHBOARD = Object.freeze({
   DASHBOARD_BRANCH:    'dashboard.branch',    // a branch inside the caller's scope
 });
 
-const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD });
+// Students (Module 09). Only permissions that are enforced exist: there is no student.delete (nothing is ever deleted), no
+// student.manage_documents (documents are not implemented) and no student.export (no export). SUPER_ADMIN holds NONE of them: student records are
+// personal data about minors owned by the institute, and the platform view must not be a way to browse them. Tutors, students and parents get
+// nothing automatically (tutor access will be assignment-scoped; a parent needs a verified guardian relationship).
+const STUDENT = Object.freeze({
+  STUDENT_CREATE:         'student.create',                 // admit a student into a branch
+  STUDENT_READ:           'student.read',                   // list and open students
+  STUDENT_UPDATE:         'student.update',                 // edit profile fields (never status, branch or admission number)
+  STUDENT_MANAGE_STATUS:  'student.manage_status',          // change status, including reinstating
+  STUDENT_ARCHIVE:        'student.archive',                // archive a completed / withdrawn student — institute level
+  STUDENT_VIEW_SENSITIVE: 'student.view_sensitive_fields',  // date of birth, gender, phone, e-mail, address
+});
+
+const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
 const DASHBOARD_PERMISSIONS = Object.freeze(Object.values(DASHBOARD));
+const STUDENT_PERMISSIONS = Object.freeze(Object.values(STUDENT));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ROLE_PERMISSIONS = Object.freeze({
@@ -71,6 +85,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     SAAS.ENTITLEMENT_READ,
     DASHBOARD.DASHBOARD_INSTITUTE,
     DASHBOARD.DASHBOARD_BRANCH,
+    ...STUDENT_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -79,6 +94,12 @@ const ROLE_PERMISSIONS = Object.freeze({
     BRANCH.BRANCH_READ_MEMBERS,
     SAAS.ENTITLEMENT_READ, // may see what the plan allows; never billing
     DASHBOARD.DASHBOARD_BRANCH,
+    // students of their granted branches — everything except archiving (a retention decision that stays at institute level)
+    STUDENT.STUDENT_CREATE,
+    STUDENT.STUDENT_READ,
+    STUDENT.STUDENT_UPDATE,
+    STUDENT.STUDENT_MANAGE_STATUS,
+    STUDENT.STUDENT_VIEW_SENSITIVE,
   ]),
   // Future branch-scoped roles: see their own branch and what the plan allows (least privilege).
   [ROLES.TUTOR]:   new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ]),
@@ -102,6 +123,7 @@ module.exports = {
   PERMISSIONS,
   BRANCH_PERMISSIONS,
   DASHBOARD_PERMISSIONS,
+  STUDENT_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,
