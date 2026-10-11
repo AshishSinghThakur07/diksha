@@ -56,11 +56,25 @@ const STUDENT = Object.freeze({
   STUDENT_VIEW_SENSITIVE: 'student.view_sensitive_fields',  // date of birth, gender, phone, e-mail, address
 });
 
-const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT });
+// Parents / guardians (Module 10). Only permissions that are enforced exist: there is no parent.delete (a parent
+// is archived, never deleted) and no parent.export (no export feature). SUPER_ADMIN holds NONE of them: guardian
+// contact data is personal data about a tenant's families, and the platform view must not be a way to browse it
+// (same reasoning as STUDENT). Tutors, students and parents get nothing automatically.
+const PARENT = Object.freeze({
+  PARENT_CREATE:               'parent.create',
+  PARENT_READ:                 'parent.read',
+  PARENT_UPDATE:               'parent.update',
+  PARENT_ARCHIVE:              'parent.archive',               // institute level, same split as student.archive
+  PARENT_MANAGE_RELATIONSHIPS: 'parent.manage_relationships',   // link / update / unlink a student–guardian relationship
+  PARENT_VIEW_SENSITIVE:       'parent.view_sensitive_fields',  // phone, alternate phone, e-mail
+});
+
+const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...PARENT });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
 const DASHBOARD_PERMISSIONS = Object.freeze(Object.values(DASHBOARD));
 const STUDENT_PERMISSIONS = Object.freeze(Object.values(STUDENT));
+const PARENT_PERMISSIONS = Object.freeze(Object.values(PARENT));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ROLE_PERMISSIONS = Object.freeze({
@@ -86,6 +100,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     DASHBOARD.DASHBOARD_INSTITUTE,
     DASHBOARD.DASHBOARD_BRANCH,
     ...STUDENT_PERMISSIONS,
+    ...PARENT_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -100,6 +115,12 @@ const ROLE_PERMISSIONS = Object.freeze({
     STUDENT.STUDENT_UPDATE,
     STUDENT.STUDENT_MANAGE_STATUS,
     STUDENT.STUDENT_VIEW_SENSITIVE,
+    // parents/guardians of students in their granted branches — everything except archiving a parent record
+    PARENT.PARENT_CREATE,
+    PARENT.PARENT_READ,
+    PARENT.PARENT_UPDATE,
+    PARENT.PARENT_MANAGE_RELATIONSHIPS,
+    PARENT.PARENT_VIEW_SENSITIVE,
   ]),
   // Future branch-scoped roles: see their own branch and what the plan allows (least privilege).
   [ROLES.TUTOR]:   new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ]),
@@ -124,6 +145,7 @@ module.exports = {
   BRANCH_PERMISSIONS,
   DASHBOARD_PERMISSIONS,
   STUDENT_PERMISSIONS,
+  PARENT_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,
