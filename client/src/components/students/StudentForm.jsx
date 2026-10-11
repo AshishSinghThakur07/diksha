@@ -24,7 +24,6 @@ import {
   EMPTY_STUDENT_FORM,
   isDirty,
   mapServerErrors,
-  normalizeStudentValues,
   studentToFormValues,
   toCreatePayload,
   toUpdatePayload,

@@ -1,0 +1,6 @@
+// client/src/components/students/index.js
+export { StudentStatusBadge } from './StudentStatusBadge';
+export { StudentFilters } from './StudentFilters';
+export { StudentList } from './StudentList';
+export { ListPagination } from './ListPagination';
+export { StudentForm } from './StudentForm';

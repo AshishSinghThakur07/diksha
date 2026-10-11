@@ -5,7 +5,8 @@
  * Handle 404 — route not found
  */
 const notFound = (req, res, next) => {
-  const error = new Error(`Route not found: ${req.method} ${req.originalUrl}`);
+  // the PATH only: a query string may carry personal data (a student search) and must not be echoed back or written to a log
+  const error = new Error(`Route not found: ${req.method} ${req.path}`);
   error.statusCode = 404;
   next(error);
 };

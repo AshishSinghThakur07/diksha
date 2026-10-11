@@ -73,6 +73,10 @@ const isDay = (v) => typeof v === 'string' && DAY.test(v) && !Number.isNaN(new D
 
 /**
  * URL parameters are untrusted input: anything unexpected falls back to the default instead of erroring or being sent on.
+ *
+ * The SEARCH TEXT is deliberately NOT read from (or written to) the URL: what a user types there is usually a student's name, and personal
+ * information must not end up in the address bar, the browser history or a link that is shared. The page keeps it in memory only and adds it to
+ * the filters itself; the other filters (status, branch, dates, sort, page) carry no personal data and live in the URL.
  * @param {URLSearchParams|{ get: (k: string) => string|null }} params
  */
 export const readFilters = (params) => {
@@ -85,7 +89,7 @@ export const readFilters = (params) => {
   const to = get('to');
   const page = parseInt(get('page'), 10);
   return {
-    search: (get('search') || '').slice(0, 100),
+    search: '',
     status: STATUSES.includes(status) ? status : '',
     branch: OBJECT_ID.test(branch || '') ? branch : '',
     from: isDay(from) ? from : '',
@@ -109,10 +113,9 @@ export const toApiParams = (filters, limit = PAGE_SIZE) => {
   return out;
 };
 
-/** The URL: only what differs from the defaults (a clean address bar, shareable links). */
+/** The URL: only what differs from the defaults (a clean address bar, shareable links). Never the search text (see readFilters). */
 export const toUrlParams = (filters) => {
   const next = new URLSearchParams();
-  if (filters.search.trim()) next.set('search', filters.search.trim());
   if (filters.status) next.set('status', filters.status);
   if (filters.branch) next.set('branch', filters.branch);
   if (filters.from) next.set('from', filters.from);

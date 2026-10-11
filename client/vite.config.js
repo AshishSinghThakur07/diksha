@@ -31,10 +31,11 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
         runtimeCaching: [
-          // Dashboards are personal, per-caller data (the API answers `Cache-Control: no-store`, which Workbox does NOT honour). They are
-          // never stored by the service worker, whatever host the API lives on: this rule is first, and the first match wins.
+          // API responses are personal, per-caller data — dashboards, branches, subscriptions and STUDENT RECORDS (about minors). The API answers
+          // `Cache-Control: no-store`, which Workbox does NOT honour. So the service worker never stores or replays an API response, whatever
+          // host the API lives on: this rule is first, and the first match wins (the generic rule below is kept only for compatibility).
           {
-            urlPattern: ({ url }) => url.pathname === '/api/dashboard' || url.pathname.startsWith('/api/dashboard/'),
+            urlPattern: ({ url }) => url.pathname === '/api' || url.pathname.startsWith('/api/'),
             handler: 'NetworkOnly',
           },
           {

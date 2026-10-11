@@ -128,19 +128,33 @@ const archiveSchema = z.strictObject({ reason: text(200, 'Reason').optional() })
 
 // ─── List query (stray parameters are stripped) ───────────────────────────────
 const SORTS = ['-admissionDate', 'admissionDate', 'name', '-name', 'admissionNumber', '-admissionNumber'];
+const ARCHIVED_MODES = ['exclude', 'include', 'only'];
 
-const listQuerySchema = z.object({
-  status: z.enum(Object.values(STUDENT_STATUS), MSG.status).optional(),
-  branch: objectIdSchema.optional(),
-  sort:   z.enum(SORTS, 'Unsupported sort order.').default('-admissionDate'),
-  page:   z.coerce.number('Page must be a number.').int().min(1).max(100000).default(1),
-  limit:  z.coerce.number('Limit must be a number.').int().min(1).max(50).default(20),
-});
+// Every parameter is validated BEFORE the query is built, and none of them can widen the caller's tenant or branch scope (the service applies that
+// first). `search` is plain text: it is split into words and matched as a literal prefix — never interpreted as a pattern or an operator.
+const listQuerySchema = z
+  .object({
+    search:       z.string('Search text must be text.').trim().max(100, 'Search text is too long.').optional(),
+    status:       z.enum(Object.values(STUDENT_STATUS), MSG.status).optional(),
+    branch:       objectIdSchema.optional(),
+    admittedFrom: dateOnly('Admitted from').optional(), // inclusive; a calendar day (any real day — a filter may look at the future too)
+    admittedTo:   dateOnly('Admitted to').optional(),   // inclusive
+    archived:     z.enum(ARCHIVED_MODES, 'Archived must be exclude, include or only.').default('exclude'),
+    sort:         z.enum(SORTS, 'Unsupported sort order.').default('-admissionDate'),
+    page:         z.coerce.number('Page must be a number.').int().min(1).max(100000).default(1),
+    limit:        z.coerce.number('Limit must be a number.').int().min(1).max(50).default(20),
+  })
+  .superRefine((q, ctx) => {
+    if (q.admittedFrom && q.admittedTo && q.admittedFrom > q.admittedTo) {
+      ctx.addIssue({ code: 'custom', path: ['admittedTo'], message: 'The end date must be on or after the start date.' });
+    }
+  });
 
 module.exports = {
   parse,
   SENSITIVE_FIELDS,
   SORTS,
+  ARCHIVED_MODES,
   fields,
   addressSchema,
   birthDate,
