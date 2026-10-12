@@ -1,0 +1,72 @@
+# DIKSHA Module Integration Registry
+
+**Last Updated:** 2026-10-12  
+**Canonical Root:** `C:\Users\ASUS\OneDrive\Desktop\DIKSHA`  
+**Target Branch:** `main`  
+**Maintainer:** Integration Manager
+
+---
+
+## 1. Description & Purpose
+
+This document serves as the authoritative single source of truth for tracking module integration lifecycle, git worktree mapping, branch tracking, dependency requirements, and merge readiness across the DIKSHA platform.
+
+Every module developed for DIKSHA must be registered here before development begins and tracked through its lifecycle until successfully integrated into `main`.
+
+---
+
+## 2. Status Lifecycle Legend
+
+Module transitions follow a strict unidirectional verification lifecycle:
+
+```
+PLANNED ➔ IN_PROGRESS ➔ DEVELOPMENT_COMPLETE ➔ VERIFICATION_IN_PROGRESS ➔ VERIFIED ➔ READY_TO_MERGE ➔ MERGED
+```
+
+### State Definitions
+- **`PLANNED`**: Requirements defined; branch/worktree not yet allocated or active.
+- **`IN_PROGRESS`**: Active development underway within canonical branch/worktree.
+- **`DEVELOPMENT_COMPLETE`**: Sprints/features completed by module team; ready for formal verification run.
+- **`VERIFICATION_IN_PROGRESS`**: Automated suites and gate validations actively executing (`tools/verify-diksha.ps1`, lint, build, test).
+- **`VERIFIED`**: All quality, architecture, isolation, and security gates passed cleanly on the isolated branch.
+- **`READY_TO_MERGE`**: Dependencies verified as `MERGED` on `main`; merge rehearsal passed without uncoordinated contract conflicts.
+- **`MERGED`**: Successfully integrated into target branch `main` with post-merge verification validated.
+- **`BLOCKED`**: Progress or merging halted due to an unmet upstream dependency or external constraint.
+- **`FAILED`**: Failed automated verification, test suites, or contract checks; returned to module developer.
+- **`CONFLICT`**: Unresolvable or unsanctioned git conflict detected against `main` or shared contract surface.
+- **`NEEDS_REWORK`**: Code review or architectural compliance issues identified; modifications required before reverification.
+
+---
+
+## 3. Module Registry Table
+
+| Module ID | Name | Status | Branch | Worktree Path | Commit SHA | Dependencies | Verification Status | Merge Readiness |
+|:---|:---|:---|:---|:---|:---|:---|:---|:---|
+| **Module 00** | Master Foundation & Project Constitution | `MERGED` | `main` | N/A (canonical root) | *(Merged)* | None | `VERIFIED` | Integrated into `main` |
+| **Module 01** | *(Unknown/Undocumented)* | `MERGED` | `main` | N/A (canonical root) | *(Merged)* | UNKNOWN | `VERIFIED` (Assumed) | Integrated into `main` (Note: UNKNOWN) |
+| **Module 02** | Database Architecture & Multi-Tenant Data Foundation | `MERGED` | `main` | N/A (canonical root) | *(Merged)* | Module 00 | `VERIFIED` | Integrated into `main` |
+| **Module 03** | Authentication, Session & Identity Management | `MERGED` | `main` | N/A (canonical root) | *(Merged)* | Module 00, 02 | `VERIFIED` | Integrated into `main` |
+| **Module 04** | MongoDB Foundation | `MERGED` | `main` | N/A (canonical root) | *(Merged)* | Module 02, 03 | `VERIFIED` | Integrated into `main` |
+| **Module 05** | Design System | `MERGED` | `main` | N/A (canonical root) | *(Merged)* | Module 04 | `VERIFIED` | Integrated into `main` |
+| **Module 06** | Branch Management | `MERGED` | `main` | N/A (canonical root) | *(Merged)* | Module 04 | `VERIFIED` | Integrated into `main` |
+| **Module 07** | SaaS Subscription Foundation | `MERGED` | `main` | N/A (canonical root) | *(Merged)* | Module 06 | `VERIFIED` | Integrated into `main` |
+| **Module 08** | Admin Dashboard | `MERGED` | `main` | N/A (canonical root) | *(Merged)* | Module 07 | `VERIFIED` | Integrated into `main` |
+| **Module 09** | Student Management | `IN_PROGRESS` | `main` | N/A (canonical root) | `cb5f1a7` (Sprints 01–08) | Module 06 | In Progress (Sprints 09–10 pending) | Not Ready — Sprints 09–10 pending completion on `main` |
+| **Module 10** | Parent/Guardian Management | `DEVELOPMENT_COMPLETE` | `feature/module-10-parent-management` | `C:\Users\ASUS\OneDrive\Desktop\diksha-module-10` | `546c9c0` | Module 09 | Clean / Committed | Blocked by Module 09 completion |
+| **Module 11** | Tutor/Teacher Management | `DEVELOPMENT_COMPLETE` | `feature/module-11-tutor-management` | `C:\Users\ASUS\OneDrive\Desktop\diksha-module-11` | `dd0ffc8` | Module 09 | Clean / Committed | Blocked by Module 09 completion |
+| **Module 12** | Batch/Class Management | `DEVELOPMENT_COMPLETE` | `feature/module-12-batch-management` | `C:\Users\ASUS\OneDrive\Desktop\diksha-module-12` | `03aa8e1` | Modules 11, 13, 14 | Clean / Committed | Blocked by Modules 11, 13, 14 integration |
+| **Module 13** | Course & Subject Management | `DEVELOPMENT_COMPLETE` | `feature/module-13-course-subjects` | `C:\Users\ASUS\OneDrive\Desktop\diksha-module-13` | `6241619` | Independent (Modules 02, 03 only) | Clean / Committed | Ready for Gate Verification & Integration Rehearsal |
+| **Module 14** | Academic Session Management | `DEVELOPMENT_COMPLETE` | `feature/module-14-academic-sessions` | `C:\Users\ASUS\OneDrive\Desktop\diksha-module-14` | `839c212` | Independent (Modules 02, 03 only) | Clean / Committed | Ready for Gate Verification & Integration Rehearsal |
+
+---
+
+## 4. How to Update This Registry
+
+1. **Role Constraint**: **Only the Integration Manager** is authorized to edit this registry. Feature module agents and contributors may propose status changes via integration PRs or checklist reviews, but shall not directly alter this file.
+2. **State Transition Rigor**: Never advance a module status to `READY_TO_MERGE` or `MERGED` without executing and logging all 7 gates from `docs/integration/INTEGRATION_CHECKLIST.md`.
+3. **Commit SHA Immutability**: Record the exact full or abbreviated 7-character commit SHA present in the clean worktree when setting status to `DEVELOPMENT_COMPLETE` or `VERIFIED`. Never fabricate commit hashes.
+4. **Post-Merge Maintenance**: Upon a successful merge into `main`:
+   - Update the module row to `MERGED`.
+   - Update the commit SHA to the merge commit SHA on `main`.
+   - Archive or release the corresponding git worktree directory.
+   - Update the Last-Updated timestamp at the top of this document.
