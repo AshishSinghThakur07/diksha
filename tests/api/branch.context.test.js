@@ -51,6 +51,7 @@ describe('GET /api/branches/context', () => {
     assert.equal(admin.body.data.activeBranchId, String(w.a1._id));
     assert.deepEqual(admin.body.data.permissions.sort(), [
       'branch.manage_settings', 'branch.read', 'branch.read_members', 'branch.update', 'course.read', 'dashboard.branch', 'entitlement.read',
+      'session.read',
       'student.create', 'student.manage_status', 'student.read', 'student.update', 'student.view_sensitive_fields', 'subject.read',
     ]);
 

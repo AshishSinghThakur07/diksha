@@ -35,6 +35,7 @@ import CourseFormPage from './pages/courses/CourseFormPage';
 import CourseDetailPage from './pages/courses/CourseDetailPage';
 import SubjectListPage from './pages/subjects/SubjectListPage';
 import SubjectFormPage from './pages/subjects/SubjectFormPage';
+import AcademicSessionListPage from './pages/academicSessions/AcademicSessionListPage';
 import SubscriptionPage from './pages/subscription/SubscriptionPage';
 import PlanListPage from './pages/platform/PlanListPage';
 import PlanEditorPage from './pages/platform/PlanEditorPage';
@@ -155,6 +156,9 @@ const AppRoutes = () => (
       <Route path="/dashboard/subjects" element={<ProtectedRoute><SubjectListPage /></ProtectedRoute>} />
       <Route path="/dashboard/subjects/new" element={<ProtectedRoute><SubjectFormPage /></ProtectedRoute>} />
       <Route path="/dashboard/subjects/:subjectId/edit" element={<ProtectedRoute><SubjectFormPage /></ProtectedRoute>} />
+
+      {/* Academic Sessions (Module 14): needs a session; the server authorizes every request. */}
+      <Route path="/dashboard/academic-sessions" element={<ProtectedRoute><AcademicSessionListPage /></ProtectedRoute>} />
 
       {/* Subscription (institute): needs a session; the server authorizes every request. */}
       <Route path="/dashboard/subscription" element={<ProtectedRoute><SubscriptionPage /></ProtectedRoute>} />

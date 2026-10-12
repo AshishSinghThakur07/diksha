@@ -1,4 +1,4 @@
-﻿// server/src/app.js
+// server/src/app.js
 // Express application setup
 
 const express = require('express');
@@ -16,6 +16,7 @@ const dashboardRoutes = require('./routes/dashboard.routes');
 const studentRoutes   = require('./routes/student.routes');
 const courseRoutes    = require('./routes/course.routes');
 const subjectRoutes   = require('./routes/subject.routes');
+const academicSessionRoutes = require('./routes/academicSession.routes');
 const noStore = require('./middleware/noStore');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 const AppError = require('./utils/AppError');
@@ -78,6 +79,7 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/students',  studentRoutes);
 app.use('/api/courses',   courseRoutes);
 app.use('/api/subjects',  subjectRoutes);
+app.use('/api/academic-sessions', academicSessionRoutes);
 
 // ─── ERROR HANDLING ────────────────────────────────────────────────────────────
 app.use(notFound);

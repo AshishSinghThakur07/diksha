@@ -56,10 +56,7 @@ const STUDENT = Object.freeze({
   STUDENT_VIEW_SENSITIVE: 'student.view_sensitive_fields',  // date of birth, gender, phone, e-mail, address
 });
 
-// Courses & Subjects (Module 13). A reusable catalog owned by the institute — no enrollment, tutor or
-// batch concept lives here (those stay with Modules 09/11/12, which are out of scope for this module; see
-// docs/modules/module-13/INTEGRATION_STATUS.md). SUPER_ADMIN holds none of these: like Student, an
-// institute's academic catalog is not something the platform view browses.
+// Courses & Subjects (Module 13). A reusable catalog owned by the institute
 const COURSE = Object.freeze({
   COURSE_CREATE:          'course.create',
   COURSE_READ:            'course.read',
@@ -75,13 +72,24 @@ const SUBJECT = Object.freeze({
   SUBJECT_ARCHIVE: 'subject.archive',
 });
 
-const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...COURSE, ...SUBJECT });
+// Academic Sessions (Module 14). Institute-owned configuration data
+const SESSION = Object.freeze({
+  SESSION_CREATE:         'session.create',          // create a new academic session
+  SESSION_READ:           'session.read',            // list and open sessions
+  SESSION_UPDATE:         'session.update',          // edit name / description / dates (not status, code or current)
+  SESSION_MANAGE_STATUS:  'session.manage_status',   // move a session through upcoming → active → completed
+  SESSION_SET_CURRENT:    'session.set_current',     // switch which session is "current" for the institute
+  SESSION_ARCHIVE:        'session.archive',         // retire a session — institute level
+});
+
+const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...COURSE, ...SUBJECT, ...SESSION });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
 const DASHBOARD_PERMISSIONS = Object.freeze(Object.values(DASHBOARD));
 const STUDENT_PERMISSIONS = Object.freeze(Object.values(STUDENT));
 const COURSE_PERMISSIONS = Object.freeze(Object.values(COURSE));
 const SUBJECT_PERMISSIONS = Object.freeze(Object.values(SUBJECT));
+const SESSION_PERMISSIONS = Object.freeze(Object.values(SESSION));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ROLE_PERMISSIONS = Object.freeze({
@@ -109,6 +117,8 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...STUDENT_PERMISSIONS,
     ...COURSE_PERMISSIONS,
     ...SUBJECT_PERMISSIONS,
+    // the institute's academic calendar is theirs to define, including which session is current
+    ...SESSION_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -126,6 +136,8 @@ const ROLE_PERMISSIONS = Object.freeze({
     // the course/subject catalog is managed institute-wide; a branch admin may see it (to use it later) but not edit it
     COURSE.COURSE_READ,
     SUBJECT.SUBJECT_READ,
+    // a branch administrator operates WITHIN the institute's academic calendar but does not define it
+    SESSION.SESSION_READ,
   ]),
   // Future branch-scoped roles: see their own branch and what the plan allows (least privilege).
   [ROLES.TUTOR]:   new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ]),
@@ -150,8 +162,12 @@ module.exports = {
   BRANCH_PERMISSIONS,
   DASHBOARD_PERMISSIONS,
   STUDENT_PERMISSIONS,
+  COURSE,
   COURSE_PERMISSIONS,
+  SUBJECT,
   SUBJECT_PERMISSIONS,
+  SESSION,
+  SESSION_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,

@@ -59,6 +59,8 @@ describe('role → permission matrix', () => {
       // the full course/subject catalog (docs/modules/module-13/AUTHORIZATION.md)
       P.COURSE_CREATE, P.COURSE_READ, P.COURSE_UPDATE, P.COURSE_ARCHIVE, P.COURSE_MANAGE_SUBJECTS,
       P.SUBJECT_CREATE, P.SUBJECT_READ, P.SUBJECT_UPDATE, P.SUBJECT_ARCHIVE,
+      // all six session permissions (docs/modules/module-14/AUTHORIZATION.md §2) — the institute defines its own academic calendar
+      P.SESSION_CREATE, P.SESSION_READ, P.SESSION_UPDATE, P.SESSION_MANAGE_STATUS, P.SESSION_SET_CURRENT, P.SESSION_ARCHIVE,
     ],
     [ROLES.BRANCH_ADMIN]: [
       P.BRANCH_READ, P.BRANCH_UPDATE, P.BRANCH_MANAGE_SETTINGS, P.BRANCH_READ_MEMBERS, P.ENTITLEMENT_READ, P.DASHBOARD_BRANCH,
@@ -66,6 +68,8 @@ describe('role → permission matrix', () => {
       P.STUDENT_CREATE, P.STUDENT_READ, P.STUDENT_UPDATE, P.STUDENT_MANAGE_STATUS, P.STUDENT_VIEW_SENSITIVE,
       // the course/subject catalog is read-only for a branch admin (docs/modules/module-13/AUTHORIZATION.md)
       P.COURSE_READ, P.SUBJECT_READ,
+      // operates within the institute's academic calendar but does not define it — read only
+      P.SESSION_READ,
     ],
     [ROLES.TUTOR]: [P.BRANCH_READ, P.ENTITLEMENT_READ],
     [ROLES.STUDENT]: [P.BRANCH_READ, P.ENTITLEMENT_READ],
@@ -95,6 +99,18 @@ describe('role → permission matrix', () => {
   test('students: the platform administrator, tutors, students and parents hold NO student permission', () => {
     for (const role of [ROLES.SUPER_ADMIN, ROLES.TUTOR, ROLES.STUDENT, ROLES.PARENT]) {
       assert.deepEqual(permissionsForRole(role).filter((p) => p.startsWith('student.')), [], role);
+    }
+  });
+
+  test('sessions: only enforced permissions exist — there is no session.delete (archived, never deleted)', () => {
+    const session = ALL_PERMISSIONS.filter((p) => p.startsWith('session.')).sort();
+    assert.deepEqual(session, ['session.archive', 'session.create', 'session.manage_status', 'session.read', 'session.set_current', 'session.update']);
+    assert.ok(!ALL_PERMISSIONS.includes('session.delete'));
+  });
+
+  test('sessions: the platform administrator, tutors, students and parents hold NO session permission (tenant-owned configuration)', () => {
+    for (const role of [ROLES.SUPER_ADMIN, ROLES.TUTOR, ROLES.STUDENT, ROLES.PARENT]) {
+      assert.deepEqual(permissionsForRole(role).filter((p) => p.startsWith('session.')), [], role);
     }
   });
 

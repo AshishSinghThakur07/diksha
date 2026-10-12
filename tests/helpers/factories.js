@@ -12,6 +12,7 @@ const Plan = src('models/Plan');
 const PlanEntitlement = src('models/PlanEntitlement');
 const Subscription = src('models/Subscription');
 const Student = src('models/Student');
+const AcademicSession = src('models/AcademicSession');
 const { parseEntitlementInput, replacePlanEntitlements } = src('subscription/entitlements');
 const clock = src('subscription/clock');
 const { addDays } = src('subscription/time');
@@ -76,6 +77,24 @@ const createStudent = (instituteId, branchId, overrides = {}) => {
 };
 
 /**
+ * An academic session written straight to the model (the service is NOT involved), with a unique session
+ * code. Institute-wide by default (branchId: null); pass { branchId } for a branch-scoped one.
+ */
+const createAcademicSession = (instituteId, overrides = {}) => {
+  const n = next();
+  return AcademicSession.create({
+    instituteId,
+    branchId: null,
+    name: `Session ${n}`,
+    sessionCode: `SESSION-T-${String(n).padStart(4, '0')}`,
+    startDate: new Date('2025-06-01T00:00:00.000Z'),
+    endDate: new Date('2026-04-30T00:00:00.000Z'),
+    status: 'upcoming',
+    ...overrides,
+  });
+};
+
+/**
  * Roomy defaults: a plan that does not stand in the way of tests about something else. A missing numeric entitlement means
  * "0 allowed", so a test plan must state every limit it wants the world to fit inside.
  */
@@ -119,6 +138,6 @@ const provisionSubscription = async (instituteId, plan, overrides = {}) => {
 };
 
 module.exports = {
-  Institute, User, Branch, Membership, Plan, PlanEntitlement, Subscription, Student, ROOMY_ENTITLEMENTS,
-  createInstitute, createUser, createBranch, createMembership, createStudent, createPlan, provisionSubscription,
+  Institute, User, Branch, Membership, Plan, PlanEntitlement, Subscription, Student, AcademicSession, ROOMY_ENTITLEMENTS,
+  createInstitute, createUser, createBranch, createMembership, createStudent, createPlan, provisionSubscription, createAcademicSession,
 };
