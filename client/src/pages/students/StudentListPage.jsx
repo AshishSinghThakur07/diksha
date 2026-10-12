@@ -19,7 +19,7 @@ import { useSubscription } from '../../context/SubscriptionContext';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useStudentList } from '../../hooks/useStudentList';
 import { usageText } from '../../utils/subscriptionPresentation';
-import { describeFilters, hasActiveFilters, readFilters, toApiParams, toUrlParams } from '../../utils/studentPresentation';
+import { describeFilters, hasActiveFilters, readFilters, studentPath, toApiParams, toUrlParams } from '../../utils/studentPresentation';
 
 const LINK = 'font-medium text-primary-700 underline underline-offset-2 hover:no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded';
 
@@ -158,7 +158,7 @@ export const StudentListPage = () => {
 
         {data && students.length > 0 && (
           <div className={status === 'refreshing' ? 'opacity-60 transition-opacity' : ''} aria-busy={status === 'refreshing'}>
-            <StudentList students={students} />
+            <StudentList students={students} getHref={(s) => studentPath(s.id)} />
             <ListPagination pagination={pagination} shown={students.length} onPage={goToPage} label="Students pagination" />
           </div>
         )}

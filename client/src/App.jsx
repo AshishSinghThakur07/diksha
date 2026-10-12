@@ -28,6 +28,8 @@ import BranchDetailsPage from './pages/branches/BranchDetailsPage';
 import BranchEditPage from './pages/branches/BranchEditPage';
 import StudentListPage from './pages/students/StudentListPage';
 import StudentCreatePage from './pages/students/StudentCreatePage';
+import StudentDetailsPage from './pages/students/StudentDetailsPage';
+import StudentEditPage from './pages/students/StudentEditPage';
 import SubscriptionPage from './pages/subscription/SubscriptionPage';
 import PlanListPage from './pages/platform/PlanListPage';
 import PlanEditorPage from './pages/platform/PlanEditorPage';
@@ -137,6 +139,8 @@ const AppRoutes = () => (
       {/* Students (Module 09): needs a session; the server authorizes every request (permission, tenant, branch scope, plan). */}
       <Route path="/dashboard/students" element={<ProtectedRoute><StudentListPage /></ProtectedRoute>} />
       <Route path="/dashboard/students/new" element={<ProtectedRoute><StudentCreatePage /></ProtectedRoute>} />
+      <Route path="/dashboard/students/:studentId" element={<ProtectedRoute><StudentDetailsPage /></ProtectedRoute>} />
+      <Route path="/dashboard/students/:studentId/edit" element={<ProtectedRoute><StudentEditPage /></ProtectedRoute>} />
 
       {/* Subscription (institute): needs a session; the server authorizes every request. */}
       <Route path="/dashboard/subscription" element={<ProtectedRoute><SubscriptionPage /></ProtectedRoute>} />

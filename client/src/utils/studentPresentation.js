@@ -47,6 +47,16 @@ export const rangeText = (pagination, shown) => {
   return `Showing ${from}–${from + shown - 1} of ${pagination.total}`;
 };
 
+// ─── where a student lives in the app ─────────────────────────────────────────
+const STUDENT_ID = /^[a-f\d]{24}$/i;
+
+/**
+ * The page of one student. The id is the ONLY thing put in the URL (never a name, number or contact); anything that is not a 24-hex id gets no link
+ * at all rather than a path built from arbitrary text.
+ */
+export const studentPath = (id) => (typeof id === 'string' && STUDENT_ID.test(id) ? `/dashboard/students/${id}` : null);
+export const studentEditPath = (id) => (studentPath(id) ? `${studentPath(id)}/edit` : null);
+
 // ─── list filters ↔ URL ───────────────────────────────────────────────────────
 export const PAGE_SIZE = 20;
 

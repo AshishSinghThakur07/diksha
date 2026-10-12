@@ -42,8 +42,9 @@ describe('the student client files', () => {
   test('there are student files to check (the scan itself is not broken)', () => {
     const names = FILES.map(rel);
     for (const expected of [
-      'utils/studentPresentation.js', 'utils/studentValidation.js', 'services/studentService.js', 'hooks/useStudentList.js',
-      'pages/students/StudentListPage.jsx', 'pages/students/StudentCreatePage.jsx', 'components/students/StudentForm.jsx', 'components/students/StudentList.jsx',
+      'utils/studentPresentation.js', 'utils/studentValidation.js', 'utils/studentLifecycle.js', 'services/studentService.js', 'hooks/useStudentList.js', 'hooks/useStudent.js',
+      'pages/students/StudentListPage.jsx', 'pages/students/StudentCreatePage.jsx', 'pages/students/StudentDetailsPage.jsx', 'pages/students/StudentEditPage.jsx',
+      'components/students/StudentForm.jsx', 'components/students/StudentList.jsx', 'components/students/StudentProfile.jsx', 'components/students/StudentLifecycleActions.jsx',
     ]) assert.ok(names.includes(expected), expected);
   });
 
@@ -130,7 +131,7 @@ describe('every link of the student pages is a route App.jsx defines', () => {
   });
 
   test('the student routes require a session, like the other dashboard pages', () => {
-    for (const route of ['/dashboard/students', '/dashboard/students/new']) {
+    for (const route of ['/dashboard/students', '/dashboard/students/new', '/dashboard/students/:studentId', '/dashboard/students/:studentId/edit']) {
       const line = app.split('\n').find((l) => l.includes(`path="${route}"`));
       assert.ok(line, `${route} is defined`);
       assert.match(line, /element=\{<ProtectedRoute>.*<\/ProtectedRoute>\}/, route);

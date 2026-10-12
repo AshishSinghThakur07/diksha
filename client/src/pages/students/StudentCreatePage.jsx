@@ -10,6 +10,7 @@ import { useToast } from '../../components/feedback';
 import { StudentForm } from '../../components/students';
 import { useBranches } from '../../context/BranchContext';
 import { useSubscription } from '../../context/SubscriptionContext';
+import { studentPath } from '../../utils/studentPresentation';
 
 export const StudentCreatePage = () => {
   const navigate = useNavigate();
@@ -38,7 +39,7 @@ export const StudentCreatePage = () => {
             onSaved={async (student) => {
               toast.success(`${student.fullName} admitted — admission number ${student.admissionNumber}.`);
               await plan.reload(); // the plan usage changed
-              navigate('/dashboard/students');
+              navigate(studentPath(student.id) || '/dashboard/students'); // the new student's own page
             }}
           />
         ) : (

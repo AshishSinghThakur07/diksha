@@ -4,3 +4,5 @@ export { StudentFilters } from './StudentFilters';
 export { StudentList } from './StudentList';
 export { ListPagination } from './ListPagination';
 export { StudentForm } from './StudentForm';
+export { StudentLifecycleActions } from './StudentLifecycleActions';
+export { StudentProfile } from './StudentProfile';
