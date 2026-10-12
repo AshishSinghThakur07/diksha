@@ -26,6 +26,10 @@ import BranchListPage from './pages/branches/BranchListPage';
 import BranchCreatePage from './pages/branches/BranchCreatePage';
 import BranchDetailsPage from './pages/branches/BranchDetailsPage';
 import BranchEditPage from './pages/branches/BranchEditPage';
+import TutorListPage from './pages/tutors/TutorListPage';
+import TutorCreatePage from './pages/tutors/TutorCreatePage';
+import TutorDetailsPage from './pages/tutors/TutorDetailsPage';
+import TutorEditPage from './pages/tutors/TutorEditPage';
 import SubscriptionPage from './pages/subscription/SubscriptionPage';
 import PlanListPage from './pages/platform/PlanListPage';
 import PlanEditorPage from './pages/platform/PlanEditorPage';
@@ -131,6 +135,12 @@ const AppRoutes = () => (
       <Route path="/dashboard/branches/new" element={<ProtectedRoute><BranchCreatePage /></ProtectedRoute>} />
       <Route path="/dashboard/branches/:branchId" element={<ProtectedRoute><BranchDetailsPage /></ProtectedRoute>} />
       <Route path="/dashboard/branches/:branchId/edit" element={<ProtectedRoute><BranchEditPage /></ProtectedRoute>} />
+
+      {/* Tutor management (the server authorizes every request; these routes only require a session) */}
+      <Route path="/dashboard/teachers" element={<ProtectedRoute><TutorListPage /></ProtectedRoute>} />
+      <Route path="/dashboard/teachers/new" element={<ProtectedRoute><TutorCreatePage /></ProtectedRoute>} />
+      <Route path="/dashboard/teachers/:tutorId" element={<ProtectedRoute><TutorDetailsPage /></ProtectedRoute>} />
+      <Route path="/dashboard/teachers/:tutorId/edit" element={<ProtectedRoute><TutorEditPage /></ProtectedRoute>} />
 
       {/* Subscription (institute): needs a session; the server authorizes every request. */}
       <Route path="/dashboard/subscription" element={<ProtectedRoute><SubscriptionPage /></ProtectedRoute>} />
