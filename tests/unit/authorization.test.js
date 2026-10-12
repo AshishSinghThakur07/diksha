@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { src } = require('../helpers/server');
 
 const { ROLES, toCanonicalRole } = src('authorization/roles');
-const { PERMISSIONS, ALL_PERMISSIONS, BRANCH_PERMISSIONS, roleHasPermission, permissionsForRole } = src('authorization/permissions');
+const { PERMISSIONS, ALL_PERMISSIONS, BRANCH_PERMISSIONS, TUTOR_PERMISSIONS, roleHasPermission, permissionsForRole } = src('authorization/permissions');
 const { buildAccessContext, decide, can, permissionsOn, branchScopeFilter, REASONS } = src('authorization/accessContext');
 
 const oid = (n) => String(n).padStart(24, '0');
@@ -63,6 +63,8 @@ describe('role → permission matrix', () => {
       P.SESSION_CREATE, P.SESSION_READ, P.SESSION_UPDATE, P.SESSION_MANAGE_STATUS, P.SESSION_SET_CURRENT, P.SESSION_ARCHIVE,
       // all six parent permissions (docs/modules/module-10/AUTHORIZATION.md)
       P.PARENT_CREATE, P.PARENT_READ, P.PARENT_UPDATE, P.PARENT_ARCHIVE, P.PARENT_MANAGE_RELATIONSHIPS, P.PARENT_VIEW_SENSITIVE,
+      // all eight tutor permissions (docs/modules/module-11/AUTHORIZATION.md §2)
+      ...TUTOR_PERMISSIONS,
     ],
     [ROLES.BRANCH_ADMIN]: [
       P.BRANCH_READ, P.BRANCH_UPDATE, P.BRANCH_MANAGE_SETTINGS, P.BRANCH_READ_MEMBERS, P.ENTITLEMENT_READ, P.DASHBOARD_BRANCH,
@@ -74,6 +76,8 @@ describe('role → permission matrix', () => {
       P.SESSION_READ,
       // parents/guardians of students in their granted branches — but NOT parent.archive (same split as student.archive)
       P.PARENT_CREATE, P.PARENT_READ, P.PARENT_UPDATE, P.PARENT_MANAGE_RELATIONSHIPS, P.PARENT_VIEW_SENSITIVE,
+      // tutors of their granted branches — but NOT tutor.archive or tutor.manage_account_link (institute level)
+      P.TUTOR_CREATE, P.TUTOR_READ, P.TUTOR_UPDATE, P.TUTOR_MANAGE_STATUS, P.TUTOR_MANAGE_BRANCHES, P.TUTOR_VIEW_SENSITIVE,
     ],
     [ROLES.TUTOR]: [P.BRANCH_READ, P.ENTITLEMENT_READ],
     [ROLES.STUDENT]: [P.BRANCH_READ, P.ENTITLEMENT_READ],
@@ -132,6 +136,27 @@ describe('role → permission matrix', () => {
     }
   });
 
+  test('tutors: only enforced permissions exist — nothing deletes, uploads or exports (those features do not exist)', () => {
+    const tutor = ALL_PERMISSIONS.filter((p) => p.startsWith('tutor.')).sort();
+    assert.deepEqual(tutor, [
+      'tutor.archive', 'tutor.create', 'tutor.manage_account_link', 'tutor.manage_branches',
+      'tutor.manage_status', 'tutor.read', 'tutor.update', 'tutor.view_sensitive_fields',
+    ]);
+    for (const absent of ['tutor.delete', 'tutor.manage_documents', 'tutor.export']) assert.ok(!ALL_PERMISSIONS.includes(absent), absent);
+  });
+
+  test('tutors: the platform administrator, the TUTOR login role itself, students and parents hold NO tutor permission', () => {
+    for (const role of [ROLES.SUPER_ADMIN, ROLES.TUTOR, ROLES.STUDENT, ROLES.PARENT]) {
+      assert.deepEqual(permissionsForRole(role).filter((p) => p.startsWith('tutor.')), [], role);
+    }
+  });
+
+  test('tutor.archive and tutor.manage_account_link stay institute-level: BRANCH_ADMIN holds neither', () => {
+    assert.equal(roleHasPermission(ROLES.BRANCH_ADMIN, P.TUTOR_ARCHIVE), false);
+    assert.equal(roleHasPermission(ROLES.BRANCH_ADMIN, P.TUTOR_MANAGE_ACCOUNT_LINK), false);
+    assert.equal(roleHasPermission(ROLES.INSTITUTE_ADMIN, P.TUTOR_ARCHIVE), true);
+    assert.equal(roleHasPermission(ROLES.INSTITUTE_ADMIN, P.TUTOR_MANAGE_ACCOUNT_LINK), true);
+  });
   test('unknown roles hold nothing', () => {
     for (const bad of [null, undefined, 'admin', 'constructor', '__proto__', '']) {
       assert.deepEqual(permissionsForRole(bad), []);

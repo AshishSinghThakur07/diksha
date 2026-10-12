@@ -34,6 +34,10 @@ import ParentListPage from './pages/parents/ParentListPage';
 import ParentCreatePage from './pages/parents/ParentCreatePage';
 import ParentDetailsPage from './pages/parents/ParentDetailsPage';
 import ParentEditPage from './pages/parents/ParentEditPage';
+import TutorListPage from './pages/tutors/TutorListPage';
+import TutorCreatePage from './pages/tutors/TutorCreatePage';
+import TutorDetailsPage from './pages/tutors/TutorDetailsPage';
+import TutorEditPage from './pages/tutors/TutorEditPage';
 import CourseListPage from './pages/courses/CourseListPage';
 import CourseFormPage from './pages/courses/CourseFormPage';
 import CourseDetailPage from './pages/courses/CourseDetailPage';
@@ -157,6 +161,12 @@ const AppRoutes = () => (
       <Route path="/dashboard/parents/new" element={<ProtectedRoute><ParentCreatePage /></ProtectedRoute>} />
       <Route path="/dashboard/parents/:parentId" element={<ProtectedRoute><ParentDetailsPage /></ProtectedRoute>} />
       <Route path="/dashboard/parents/:parentId/edit" element={<ProtectedRoute><ParentEditPage /></ProtectedRoute>} />
+
+      {/* Tutor management (Module 11): needs a session; the server authorizes every request */}
+      <Route path="/dashboard/teachers" element={<ProtectedRoute><TutorListPage /></ProtectedRoute>} />
+      <Route path="/dashboard/teachers/new" element={<ProtectedRoute><TutorCreatePage /></ProtectedRoute>} />
+      <Route path="/dashboard/teachers/:tutorId" element={<ProtectedRoute><TutorDetailsPage /></ProtectedRoute>} />
+      <Route path="/dashboard/teachers/:tutorId/edit" element={<ProtectedRoute><TutorEditPage /></ProtectedRoute>} />
 
       {/* Course & Subject catalog (Module 13): needs a session; the server authorizes every request. */}
       <Route path="/dashboard/courses" element={<ProtectedRoute><CourseListPage /></ProtectedRoute>} />

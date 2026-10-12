@@ -15,6 +15,8 @@ const Student = src('models/Student');
 const AcademicSession = src('models/AcademicSession');
 const Parent = src('models/Parent');
 const StudentGuardian = src('models/StudentGuardian');
+const Tutor = src('models/Tutor');
+const TutorBranchAssignment = src('models/TutorBranchAssignment');
 const { parseEntitlementInput, replacePlanEntitlements } = src('subscription/entitlements');
 const clock = src('subscription/clock');
 const { addDays } = src('subscription/time');
@@ -97,6 +99,26 @@ const createAcademicSession = (instituteId, overrides = {}) => {
 };
 
 /**
+ * A tutor record written straight to the model (the service is NOT involved), with a unique tutor code, name and phone.
+ * Pass `{ status: 'archived', ... }` etc. to build other states.
+ */
+const createTutor = (instituteId, overrides = {}) => {
+  const n = next();
+  return Tutor.create({
+    instituteId,
+    tutorCode: `TUT-T-${String(n).padStart(4, '0')}`,
+    firstName: `Tutor${n}`,
+    lastName: 'Test',
+    phone: `9${String(200000000 + n).slice(-9)}`,
+    ...overrides,
+  });
+};
+
+/** A tutor ↔ branch assignment row, written straight to the model. */
+const createTutorBranchAssignment = (instituteId, tutorId, branchId, overrides = {}) =>
+  TutorBranchAssignment.create({ instituteId, tutorId, branchId, ...overrides });
+
+/**
  * Roomy defaults: a plan that does not stand in the way of tests about something else. A missing numeric entitlement means
  * "0 allowed", so a test plan must state every limit it wants the world to fit inside.
  */
@@ -159,7 +181,7 @@ const createGuardianLink = (instituteId, studentId, parentId, overrides = {}) =>
   StudentGuardian.create({ instituteId, studentId, parentId, relationshipType: 'OTHER_GUARDIAN', ...overrides });
 
 module.exports = {
-  Institute, User, Branch, Membership, Plan, PlanEntitlement, Subscription, Student, AcademicSession, Parent, StudentGuardian, ROOMY_ENTITLEMENTS,
+  Institute, User, Branch, Membership, Plan, PlanEntitlement, Subscription, Student, AcademicSession, Parent, StudentGuardian, Tutor, TutorBranchAssignment, ROOMY_ENTITLEMENTS,
   createInstitute, createUser, createBranch, createMembership, createStudent, createPlan, provisionSubscription, createAcademicSession,
-  createParent, createGuardianLink,
+  createParent, createGuardianLink, createTutor, createTutorBranchAssignment,
 };

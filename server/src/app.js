@@ -19,6 +19,7 @@ const subjectRoutes   = require('./routes/subject.routes');
 const academicSessionRoutes = require('./routes/academicSession.routes');
 const parentRoutes    = require('./routes/parent.routes');
 const guardianRoutes  = require('./routes/guardian.routes');
+const tutorRoutes     = require('./routes/tutor.routes');
 const noStore = require('./middleware/noStore');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 const AppError = require('./utils/AppError');
@@ -52,7 +53,8 @@ app.use(cors({
 // ─── NO-STORE FOR PERSONAL DATA ────────────────────────────────────────────────
 // Before body parsing: an answer produced by the parser itself (malformed JSON, an oversized body) must carry the header too.
 app.use('/api/students', noStore);
-app.use('/api/parents', noStore);
+app.use('/api/parents',  noStore);
+app.use('/api/tutors',   noStore);
 
 // ─── BODY PARSING ──────────────────────────────────────────────────────────────
 app.use(express.json({ limit: '10kb' }));
@@ -83,6 +85,7 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/students/:studentId/guardians', guardianRoutes);
 app.use('/api/students',  studentRoutes);
 app.use('/api/parents',   parentRoutes);
+app.use('/api/tutors',    tutorRoutes);
 app.use('/api/courses',   courseRoutes);
 app.use('/api/subjects',  subjectRoutes);
 app.use('/api/academic-sessions', academicSessionRoutes);
