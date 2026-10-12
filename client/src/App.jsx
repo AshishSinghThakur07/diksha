@@ -30,6 +30,10 @@ import StudentListPage from './pages/students/StudentListPage';
 import StudentCreatePage from './pages/students/StudentCreatePage';
 import StudentDetailsPage from './pages/students/StudentDetailsPage';
 import StudentEditPage from './pages/students/StudentEditPage';
+import ParentListPage from './pages/parents/ParentListPage';
+import ParentCreatePage from './pages/parents/ParentCreatePage';
+import ParentDetailsPage from './pages/parents/ParentDetailsPage';
+import ParentEditPage from './pages/parents/ParentEditPage';
 import CourseListPage from './pages/courses/CourseListPage';
 import CourseFormPage from './pages/courses/CourseFormPage';
 import CourseDetailPage from './pages/courses/CourseDetailPage';
@@ -147,6 +151,12 @@ const AppRoutes = () => (
       <Route path="/dashboard/students/new" element={<ProtectedRoute><StudentCreatePage /></ProtectedRoute>} />
       <Route path="/dashboard/students/:studentId" element={<ProtectedRoute><StudentDetailsPage /></ProtectedRoute>} />
       <Route path="/dashboard/students/:studentId/edit" element={<ProtectedRoute><StudentEditPage /></ProtectedRoute>} />
+
+      {/* Parents & Guardians (Module 10): needs a session; the server authorizes every request */}
+      <Route path="/dashboard/parents" element={<ProtectedRoute><ParentListPage /></ProtectedRoute>} />
+      <Route path="/dashboard/parents/new" element={<ProtectedRoute><ParentCreatePage /></ProtectedRoute>} />
+      <Route path="/dashboard/parents/:parentId" element={<ProtectedRoute><ParentDetailsPage /></ProtectedRoute>} />
+      <Route path="/dashboard/parents/:parentId/edit" element={<ProtectedRoute><ParentEditPage /></ProtectedRoute>} />
 
       {/* Course & Subject catalog (Module 13): needs a session; the server authorizes every request. */}
       <Route path="/dashboard/courses" element={<ProtectedRoute><CourseListPage /></ProtectedRoute>} />

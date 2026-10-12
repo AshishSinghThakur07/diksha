@@ -82,7 +82,17 @@ const SESSION = Object.freeze({
   SESSION_ARCHIVE:        'session.archive',         // retire a session — institute level
 });
 
-const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...COURSE, ...SUBJECT, ...SESSION });
+// Parents / guardians (Module 10)
+const PARENT = Object.freeze({
+  PARENT_CREATE:               'parent.create',
+  PARENT_READ:                 'parent.read',
+  PARENT_UPDATE:               'parent.update',
+  PARENT_ARCHIVE:              'parent.archive',               // institute level, same split as student.archive
+  PARENT_MANAGE_RELATIONSHIPS: 'parent.manage_relationships',   // link / update / unlink a student–guardian relationship
+  PARENT_VIEW_SENSITIVE:       'parent.view_sensitive_fields',  // phone, alternate phone, e-mail
+});
+
+const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...COURSE, ...SUBJECT, ...SESSION, ...PARENT });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
 const DASHBOARD_PERMISSIONS = Object.freeze(Object.values(DASHBOARD));
@@ -90,6 +100,7 @@ const STUDENT_PERMISSIONS = Object.freeze(Object.values(STUDENT));
 const COURSE_PERMISSIONS = Object.freeze(Object.values(COURSE));
 const SUBJECT_PERMISSIONS = Object.freeze(Object.values(SUBJECT));
 const SESSION_PERMISSIONS = Object.freeze(Object.values(SESSION));
+const PARENT_PERMISSIONS = Object.freeze(Object.values(PARENT));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ROLE_PERMISSIONS = Object.freeze({
@@ -119,6 +130,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...SUBJECT_PERMISSIONS,
     // the institute's academic calendar is theirs to define, including which session is current
     ...SESSION_PERMISSIONS,
+    ...PARENT_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -138,6 +150,12 @@ const ROLE_PERMISSIONS = Object.freeze({
     SUBJECT.SUBJECT_READ,
     // a branch administrator operates WITHIN the institute's academic calendar but does not define it
     SESSION.SESSION_READ,
+    // parents/guardians of students in their granted branches — everything except archiving a parent record
+    PARENT.PARENT_CREATE,
+    PARENT.PARENT_READ,
+    PARENT.PARENT_UPDATE,
+    PARENT.PARENT_MANAGE_RELATIONSHIPS,
+    PARENT.PARENT_VIEW_SENSITIVE,
   ]),
   // Future branch-scoped roles: see their own branch and what the plan allows (least privilege).
   [ROLES.TUTOR]:   new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ]),
@@ -168,6 +186,8 @@ module.exports = {
   SUBJECT_PERMISSIONS,
   SESSION,
   SESSION_PERMISSIONS,
+  PARENT,
+  PARENT_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,

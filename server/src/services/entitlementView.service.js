@@ -7,7 +7,7 @@
 
 const AppError = require('../utils/AppError');
 const {
-  PERMISSIONS, ALL_PERMISSIONS, BRANCH_PERMISSIONS, DASHBOARD_PERMISSIONS, STUDENT_PERMISSIONS, COURSE_PERMISSIONS, SUBJECT_PERMISSIONS, SESSION_PERMISSIONS,
+  PERMISSIONS, ALL_PERMISSIONS, BRANCH_PERMISSIONS, DASHBOARD_PERMISSIONS, STUDENT_PERMISSIONS, COURSE_PERMISSIONS, SUBJECT_PERMISSIONS, SESSION_PERMISSIONS, PARENT_PERMISSIONS,
 } = require('../authorization/permissions');
 const { decide } = require('../authorization/accessContext');
 const { contextFor } = require('../subscription/gating');
@@ -15,7 +15,7 @@ const { toEntitlementList } = require('../subscription/entitlements');
 const { getUsageSnapshot } = require('../subscription/usage');
 
 // The subscription-domain permissions (branch ones are reported by /api/branches/context, dashboard ones by the dashboard
-// resolver, course/subject/session ones by their own endpoints). UI hints only: every request is re-checked.
+// resolver, course/subject/session/parent ones by their own endpoints). UI hints only: every request is re-checked.
 const SAAS_PERMISSIONS = ALL_PERMISSIONS.filter(
   (p) =>
     !BRANCH_PERMISSIONS.includes(p) &&
@@ -23,7 +23,8 @@ const SAAS_PERMISSIONS = ALL_PERMISSIONS.filter(
     !STUDENT_PERMISSIONS.includes(p) &&
     !COURSE_PERMISSIONS.includes(p) &&
     !SUBJECT_PERMISSIONS.includes(p) &&
-    !SESSION_PERMISSIONS.includes(p)
+    !SESSION_PERMISSIONS.includes(p) &&
+    !PARENT_PERMISSIONS.includes(p)
 );
 
 const getEntitlementsView = async (access) => {

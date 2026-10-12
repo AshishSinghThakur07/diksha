@@ -12,6 +12,7 @@ export const IMPLEMENTED_NAV_PATHS = Object.freeze([
   '/branch/dashboard',
   '/dashboard/branches',
   '/dashboard/students',
+  '/dashboard/parents',
   '/dashboard/courses',
   '/dashboard/subjects',
   '/dashboard/academic-sessions',
