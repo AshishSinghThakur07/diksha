@@ -56,11 +56,16 @@ describe('role → permission matrix', () => {
       P.SUBSCRIPTION_REQUEST_CHANGE, P.ENTITLEMENT_READ, P.DASHBOARD_INSTITUTE, P.DASHBOARD_BRANCH,
       // all six student permissions (docs/modules/module-09/AUTHORIZATION.md §2)
       P.STUDENT_CREATE, P.STUDENT_READ, P.STUDENT_UPDATE, P.STUDENT_MANAGE_STATUS, P.STUDENT_ARCHIVE, P.STUDENT_VIEW_SENSITIVE,
+      // the full course/subject catalog (docs/modules/module-13/AUTHORIZATION.md)
+      P.COURSE_CREATE, P.COURSE_READ, P.COURSE_UPDATE, P.COURSE_ARCHIVE, P.COURSE_MANAGE_SUBJECTS,
+      P.SUBJECT_CREATE, P.SUBJECT_READ, P.SUBJECT_UPDATE, P.SUBJECT_ARCHIVE,
     ],
     [ROLES.BRANCH_ADMIN]: [
       P.BRANCH_READ, P.BRANCH_UPDATE, P.BRANCH_MANAGE_SETTINGS, P.BRANCH_READ_MEMBERS, P.ENTITLEMENT_READ, P.DASHBOARD_BRANCH,
       // students of their granted branches — but NOT student.archive (a retention decision that stays at institute level)
       P.STUDENT_CREATE, P.STUDENT_READ, P.STUDENT_UPDATE, P.STUDENT_MANAGE_STATUS, P.STUDENT_VIEW_SENSITIVE,
+      // the course/subject catalog is read-only for a branch admin (docs/modules/module-13/AUTHORIZATION.md)
+      P.COURSE_READ, P.SUBJECT_READ,
     ],
     [ROLES.TUTOR]: [P.BRANCH_READ, P.ENTITLEMENT_READ],
     [ROLES.STUDENT]: [P.BRANCH_READ, P.ENTITLEMENT_READ],

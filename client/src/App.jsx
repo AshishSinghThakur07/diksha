@@ -1,4 +1,4 @@
-﻿// client/src/App.jsx
+// client/src/App.jsx
 // Root component — React Router + Auth Provider + Toast Provider + PWA + Route definitions
 
 import React from 'react';
@@ -30,6 +30,11 @@ import StudentListPage from './pages/students/StudentListPage';
 import StudentCreatePage from './pages/students/StudentCreatePage';
 import StudentDetailsPage from './pages/students/StudentDetailsPage';
 import StudentEditPage from './pages/students/StudentEditPage';
+import CourseListPage from './pages/courses/CourseListPage';
+import CourseFormPage from './pages/courses/CourseFormPage';
+import CourseDetailPage from './pages/courses/CourseDetailPage';
+import SubjectListPage from './pages/subjects/SubjectListPage';
+import SubjectFormPage from './pages/subjects/SubjectFormPage';
 import SubscriptionPage from './pages/subscription/SubscriptionPage';
 import PlanListPage from './pages/platform/PlanListPage';
 import PlanEditorPage from './pages/platform/PlanEditorPage';
@@ -141,6 +146,15 @@ const AppRoutes = () => (
       <Route path="/dashboard/students/new" element={<ProtectedRoute><StudentCreatePage /></ProtectedRoute>} />
       <Route path="/dashboard/students/:studentId" element={<ProtectedRoute><StudentDetailsPage /></ProtectedRoute>} />
       <Route path="/dashboard/students/:studentId/edit" element={<ProtectedRoute><StudentEditPage /></ProtectedRoute>} />
+
+      {/* Course & Subject catalog (Module 13): needs a session; the server authorizes every request. */}
+      <Route path="/dashboard/courses" element={<ProtectedRoute><CourseListPage /></ProtectedRoute>} />
+      <Route path="/dashboard/courses/new" element={<ProtectedRoute><CourseFormPage /></ProtectedRoute>} />
+      <Route path="/dashboard/courses/:courseId" element={<ProtectedRoute><CourseDetailPage /></ProtectedRoute>} />
+      <Route path="/dashboard/courses/:courseId/edit" element={<ProtectedRoute><CourseFormPage /></ProtectedRoute>} />
+      <Route path="/dashboard/subjects" element={<ProtectedRoute><SubjectListPage /></ProtectedRoute>} />
+      <Route path="/dashboard/subjects/new" element={<ProtectedRoute><SubjectFormPage /></ProtectedRoute>} />
+      <Route path="/dashboard/subjects/:subjectId/edit" element={<ProtectedRoute><SubjectFormPage /></ProtectedRoute>} />
 
       {/* Subscription (institute): needs a session; the server authorizes every request. */}
       <Route path="/dashboard/subscription" element={<ProtectedRoute><SubscriptionPage /></ProtectedRoute>} />
