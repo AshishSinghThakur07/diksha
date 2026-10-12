@@ -60,6 +60,7 @@ $files = Get-ChildItem -Recurse -File |
     Where-Object {
         $_.FullName -notmatch "\\node_modules\\" -and
         $_.FullName -notmatch "\\.git\\" -and
+        $_.FullName -notmatch "\\.claude\\" -and
         $_.FullName -notmatch "\\dist\\" -and
         $_.FullName -notmatch "\\build\\"
     }
