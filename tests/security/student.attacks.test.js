@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const db = require('../helpers/db');
 const api = require('../helpers/api');
 const { build } = require('../helpers/world');
-const { Student, Branch, User, PlanEntitlement, createStudent, createPlan, provisionSubscription } = require('../helpers/factories');
+const { Student, Branch, PlanEntitlement, createStudent, createPlan, provisionSubscription } = require('../helpers/factories');
 const { src } = require('../helpers/server');
 
 const StudentEvent = src('models/StudentEvent');
@@ -17,7 +17,6 @@ let http;
 let w;
 let plan;
 let sA1;
-let sB1;
 
 before(async () => {
   await db.connect();
@@ -42,14 +41,6 @@ beforeEach(async () => {
     firstName: 'Alice',
     lastName: 'Target',
     phone: '9811111111',
-    status: 'active',
-  });
-
-  sB1 = await createStudent(w.B._id, w.b1._id, {
-    admissionNumber: 'STU-ATK-0002',
-    firstName: 'Bob',
-    lastName: 'Foreign',
-    phone: '9822222222',
     status: 'active',
   });
 });

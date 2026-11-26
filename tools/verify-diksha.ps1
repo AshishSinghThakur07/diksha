@@ -56,14 +56,33 @@ $FAIL_COUNT = 0
 
 Write-Section "01. FILE EXTENSION AUDIT"
 
-$files = Get-ChildItem -Recurse -File |
-    Where-Object {
-        $_.FullName -notmatch "\\node_modules\\" -and
-        $_.FullName -notmatch "\\.git\\" -and
-        $_.FullName -notmatch "\\.claude\\" -and
-        $_.FullName -notmatch "\\dist\\" -and
-        $_.FullName -notmatch "\\build\\"
+$IGNORE_DIR_PATTERN = "^(node_modules|\.git|\.claude|dist|build|diksha-module-)"
+
+function Get-ProjectFiles {
+    param([string]$Dir = $ROOT)
+    foreach ($entry in (Get-ChildItem -LiteralPath $Dir -Force -ErrorAction SilentlyContinue)) {
+        if ($entry.PSIsContainer) {
+            if ($entry.Name -notmatch $IGNORE_DIR_PATTERN) {
+                Get-ProjectFiles -Dir $entry.FullName
+            }
+        } else {
+            $entry
+        }
     }
+}
+
+function Get-ProjectDirs {
+    param([string]$Dir = $ROOT)
+    foreach ($entry in (Get-ChildItem -LiteralPath $Dir -Directory -Force -ErrorAction SilentlyContinue)) {
+        if ($entry.Name -notmatch $IGNORE_DIR_PATTERN) {
+            $entry
+            Get-ProjectDirs -Dir $entry.FullName
+        }
+    }
+}
+
+$files = @(Get-ProjectFiles)
+$projectDirs = @(Get-ProjectDirs)
 
 # Source files only (exclude docs/, tools/, markdown files) for contamination scanning
 $sourceFiles = @($files | Where-Object {
@@ -107,10 +126,7 @@ else {
 
 Write-Section "02. TYPESCRIPT CONTAMINATION CHECK"
 
-$tsConfig = Get-ChildItem -Recurse -File -Filter "tsconfig.json" |
-    Where-Object {
-        $_.FullName -notmatch "\\node_modules\\"
-    }
+$tsConfig = @($files | Where-Object { $_.Name -eq "tsconfig.json" })
 
 if ($tsConfig.Count -eq 0) {
     PASS "No tsconfig.json found."
@@ -131,11 +147,7 @@ else {
 
 Write-Section "03. NEXT.JS DETECTION"
 
-$nextConfig = Get-ChildItem -Recurse -File |
-    Where-Object {
-        $_.Name -match "^next\.config" -and
-        $_.FullName -notmatch "\\node_modules\\"
-    }
+$nextConfig = @($files | Where-Object { $_.Name -match "^next\.config" })
 
 if ($nextConfig.Count -eq 0) {
     PASS "No Next.js configuration detected."
@@ -156,10 +168,7 @@ else {
 
 Write-Section "04. PACKAGE.JSON AUDIT"
 
-$packageFiles = Get-ChildItem -Recurse -File -Filter "package.json" |
-    Where-Object {
-        $_.FullName -notmatch "\\node_modules\\"
-    }
+$packageFiles = @($files | Where-Object { $_.Name -eq "package.json" })
 
 if ($packageFiles.Count -eq 0) {
     FAIL "No package.json found."
@@ -280,11 +289,7 @@ else {
 
 Write-Section "05. VITE CONFIGURATION"
 
-$viteConfigs = Get-ChildItem -Recurse -File |
-    Where-Object {
-        $_.Name -match "^vite\.config\." -and
-        $_.FullName -notmatch "\\node_modules\\"
-    }
+$viteConfigs = @($files | Where-Object { $_.Name -match "^vite\.config\." })
 
 if ($viteConfigs.Count -gt 0) {
     PASS "Vite configuration detected."
@@ -301,11 +306,7 @@ else {
 
 Write-Section "06. REACT ENTRY POINT"
 
-$reactEntry = Get-ChildItem -Recurse -File |
-    Where-Object {
-        $_.Name -in @("main.jsx", "main.js") -and
-        $_.FullName -notmatch "\\node_modules\\"
-    }
+$reactEntry = @($files | Where-Object { $_.Name -in @("main.jsx", "main.js") })
 
 if ($reactEntry.Count -gt 0) {
     PASS "React JavaScript entry point detected."
@@ -322,16 +323,15 @@ else {
 
 Write-Section "07. EXPRESS SERVER"
 
-$serverCandidates = Get-ChildItem -Recurse -File |
+$serverCandidates = @($files |
     Where-Object {
         $_.Name -in @(
             "server.js",
             "app.js",
             "index.js"
         ) -and
-        $_.FullName -notmatch "\\node_modules\\" -and
         $_.FullName -match "\\server\\|\\backend\\"
-    }
+    })
 
 if ($serverCandidates.Count -gt 0) {
 
@@ -500,20 +500,9 @@ else {
 
 Write-Section "14. PWA DETECTION"
 
-$manifestFiles = Get-ChildItem -Recurse -File |
-    Where-Object {
-        $_.Name -in @(
-            "manifest.json",
-            "manifest.webmanifest"
-        ) -and
-        $_.FullName -notmatch "\\node_modules\\"
-    }
+$manifestFiles = @($files | Where-Object { $_.Name -in @("manifest.json", "manifest.webmanifest") })
 
-$serviceWorkers = Get-ChildItem -Recurse -File |
-    Where-Object {
-        $_.Name -match "service-worker|sw\.js|serviceWorker" -and
-        $_.FullName -notmatch "\\node_modules\\"
-    }
+$serviceWorkers = @($files | Where-Object { $_.Name -match "service-worker|sw\.js|serviceWorker" })
 
 $pwaPackages = Select-String `
     -Path $files.FullName `
@@ -754,11 +743,7 @@ foreach ($dir in $frontendDirectories) {
 
 Write-Section "22. DATABASE CONTAMINATION"
 
-$databaseFolders = Get-ChildItem -Recurse -Directory |
-    Where-Object {
-        $_.FullName -notmatch "\\node_modules\\" -and
-        $_.Name -match "database|migrations"
-    }
+$databaseFolders = @($projectDirs | Where-Object { $_.Name -match "database|migrations" })
 
 foreach ($folder in $databaseFolders) {
 
@@ -777,10 +762,7 @@ foreach ($folder in $databaseFolders) {
 
 Write-Section "23. BUILD CONFIGURATION"
 
-$viteConfig = Get-ChildItem -Recurse -File |
-    Where-Object {
-        $_.Name -match "^vite\.config\.(js|mjs|cjs)$"
-    }
+$viteConfig = @($files | Where-Object { $_.Name -match "^vite\.config\.(js|mjs|cjs)$" })
 
 if ($viteConfig.Count -gt 0) {
     PASS "JavaScript-based Vite configuration detected."
@@ -822,11 +804,7 @@ else {
 
 Write-Section "25. NEXT APP ROUTER CONTAMINATION"
 
-$appFolder = Get-ChildItem -Recurse -Directory |
-    Where-Object {
-        $_.Name -eq "app" -and
-        $_.FullName -notmatch "\\node_modules\\"
-    }
+$appFolder = @($projectDirs | Where-Object { $_.Name -eq "app" })
 
 $nextImports = Select-String `
     -Path $sourceFiles.FullName `

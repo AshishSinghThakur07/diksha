@@ -6,7 +6,7 @@ const { test, before, after, beforeEach, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../helpers/db');
 const { build } = require('../helpers/world');
-const { Student, Parent, StudentGuardian, createStudent, createParent, createGuardianLink, createInstitute } = require('../helpers/factories');
+const { Student, Parent, StudentGuardian, createStudent, createParent, createGuardianLink } = require('../helpers/factories');
 const { src } = require('../helpers/server');
 
 const { PARENT_STATUS } = src('models/Parent');
@@ -63,13 +63,6 @@ describe('Parent model', () => {
 });
 
 describe('StudentGuardian model', () => {
-  const link = (overrides = {}) =>
-    StudentGuardian.create({
-      instituteId: w.A._id,
-      studentId: w.a1Student ? w.a1Student._id : undefined,
-      ...overrides,
-    });
-
   test('a valid relationship, with its own id, independent of either party', async () => {
     const student = await createStudent(w.A._id, w.a1._id);
     const parent = await createParent(w.A._id);
