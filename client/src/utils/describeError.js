@@ -27,5 +27,7 @@ export const describeError = (error) => {
   if (status === 403) return { kind: 'forbidden', message, fieldErrors, code, details };
   if (status === 404) return { kind: 'notFound', message, fieldErrors, code, details };
   if (status === 409) return { kind: 'conflict', message, fieldErrors, code, details };
+  if (status === 413) return { kind: 'fileTooLarge', message, fieldErrors, code, details };
+  if (status === 503) return { kind: 'unavailable', message, fieldErrors, code, details };
   return { kind: 'server', message: 'Something went wrong on our side. Please try again.', fieldErrors, code, details };
 };

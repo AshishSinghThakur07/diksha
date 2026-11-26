@@ -83,9 +83,27 @@ const errorHandler = (err, req, res, next) => {
     message = 'Invalid token. Please log in again.';
   }
 
+  // ── Multer Upload Errors ──────────────────────────────────────────────────
+  else if (err.name === 'MulterError') {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      statusCode = 413;
+      code = 'FILE_TOO_LARGE';
+      message = 'Attachment exceeds the maximum allowed size of 5 MB.';
+    } else {
+      statusCode = 400;
+      code = 'UPLOAD_VALIDATION_ERROR';
+      message = err.message || 'Invalid attachment upload request.';
+    }
+  }
+
   // ── MongoDB Connection / Network Errors ───────────────────────────────────
-  else if (err.name === 'MongoNetworkError' || err.name === 'MongoServerError') {
+  else if (
+    err.name === 'MongoNetworkError' ||
+    err.name === 'MongoServerError' ||
+    err.name === 'MongoServerSelectionError'
+  ) {
     statusCode = 503;
+    code = 'DATABASE_UNAVAILABLE';
     message = 'Database is temporarily unavailable. Please try again shortly.';
   }
 

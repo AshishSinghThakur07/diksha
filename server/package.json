@@ -29,6 +29,7 @@
     "express": "^4.19.2",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.5.1",
+    "multer": "^2.5.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {
