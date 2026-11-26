@@ -51,8 +51,11 @@ describe('GET /api/branches/context', () => {
     assert.equal(admin.body.data.activeBranchId, String(w.a1._id));
     assert.deepEqual(admin.body.data.permissions.sort(), [
       'batch.create', 'batch.manage_students', 'batch.manage_tutors', 'batch.read', 'batch.update',
-      'branch.manage_settings', 'branch.read', 'branch.read_members', 'branch.update', 'dashboard.branch', 'entitlement.read',
-      'student.create', 'student.manage_status', 'student.read', 'student.update', 'student.view_sensitive_fields',
+      'branch.manage_settings', 'branch.read', 'branch.read_members', 'branch.update', 'course.read', 'dashboard.branch', 'entitlement.read',
+      'parent.create', 'parent.manage_relationships', 'parent.read', 'parent.update', 'parent.view_sensitive_fields',
+      'session.read',
+      'student.create', 'student.manage_status', 'student.read', 'student.update', 'student.view_sensitive_fields', 'subject.read',
+      'tutor.create', 'tutor.manage_branches', 'tutor.manage_status', 'tutor.read', 'tutor.update', 'tutor.view_sensitive_fields',
     ]);
 
     const tutor = await context(w.tutorA1);

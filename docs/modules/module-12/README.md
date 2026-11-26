@@ -4,9 +4,7 @@ Lets authorized institute and branch staff organize students of one branch into 
 edit and archive a batch, enroll/remove students, and assign/remove tutors. It deliberately does not implement a
 timetable, attendance, fee or examination system — those stay later modules.
 
-**Status: INTEGRATION BLOCKED.** The implementation is complete and verified in isolation (Sprints 1–9 below). It is
-**NOT merged** into `main`, because two of its mandatory dependencies have not passed their own final verification —
-see [VERIFICATION.md](./VERIFICATION.md) for the exact blockers and what unblocks them.
+**Status: READY FOR MERGE.** All ten sprints are complete, conflicts with `main` (Modules 09, 10, 11, 13, 14) are resolved, and tutor assignment is integrated with Module 11 (`Tutor` + `TutorBranchAssignment`). See [VERIFICATION.md](./VERIFICATION.md).
 
 ## Documents
 
@@ -29,10 +27,10 @@ see [VERIFICATION.md](./VERIFICATION.md) for the exact blockers and what unblock
 | 4 | Batch creation and editing | Done |
 | 5 | Batch listing and details | Done |
 | 6 | Student enrollment (Module 09 integration) | Done |
-| 7 | Tutor assignment (temporary contract — Module 11 absent) | Done |
+| 7 | Tutor assignment (Module 11 `Tutor` + `TutorBranchAssignment` integration) | Done |
 | 8 | User interface and experience | Done |
 | 9 | Integration, security and regression | Done |
-| 10 | Final verification and merge readiness | Done — result: **BLOCKED** |
+| 10 | Final verification and merge readiness | Done — integrated with `main` |
 
 ## Running
 

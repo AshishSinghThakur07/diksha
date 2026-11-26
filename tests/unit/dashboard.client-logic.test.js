@@ -156,13 +156,18 @@ describe('PWA: the service worker never stores a dashboard', () => {
   const config = fs.readFileSync(path.join(CLIENT, '..', 'vite.config.js'), 'utf8');
   const rule = /urlPattern:\s*(\(\{ url \}\) => [^\n]+?),\s*\n\s*handler:\s*'NetworkOnly'/.exec(config);
 
-  test('a network-only rule for /api/dashboard exists and is a pure function of the URL', () => {
-    assert.ok(rule, 'vite.config.js has no NetworkOnly rule for the dashboard API');
+  test('a network-only rule covers the whole API (dashboards, branches, subscriptions, STUDENTS) and is a pure function of the URL', () => {
+    assert.ok(rule, 'vite.config.js has no NetworkOnly rule for the API');
     const matches = new Function(`return ${rule[1]}`)();
-    for (const url of ['https://app.example.com/api/dashboard', 'https://app.example.com/api/dashboard/institute', 'https://api.diksha.example/api/dashboard/branch?branch=1', 'http://localhost:5173/api/dashboard/platform']) {
+    for (const url of [
+      'https://app.example.com/api/dashboard', 'https://app.example.com/api/dashboard/institute', 'https://api.diksha.example/api/dashboard/branch?branch=1',
+      'https://app.example.com/api/students', 'https://app.example.com/api/students/64b64b64b64b64b64b64b64b', 'https://app.example.com/api/students?search=ravi',
+      'https://api.diksha.example/api/students/64b64b64b64b64b64b64b64b/status', 'http://localhost:5173/api/branches', 'https://app.example.com/api/subscription',
+    ]) {
       assert.equal(matches({ url: new URL(url) }), true, url);
     }
-    for (const url of ['https://app.example.com/api/branches', 'https://app.example.com/dashboardx', 'https://app.example.com/api/dashboardx', 'https://app.example.com/assets/index.js']) {
+    // pages and static assets are NOT the API: they stay precached / navigable
+    for (const url of ['https://app.example.com/dashboard/students', 'https://app.example.com/apix', 'https://app.example.com/assets/index.js', 'https://app.example.com/icons/icon-192x192.png', 'https://app.example.com/']) {
       assert.equal(matches({ url: new URL(url) }), false, url);
     }
   });

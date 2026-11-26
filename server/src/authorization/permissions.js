@@ -56,11 +56,60 @@ const STUDENT = Object.freeze({
   STUDENT_VIEW_SENSITIVE: 'student.view_sensitive_fields',  // date of birth, gender, phone, e-mail, address
 });
 
+// Courses & Subjects (Module 13). A reusable catalog owned by the institute
+const COURSE = Object.freeze({
+  COURSE_CREATE:          'course.create',
+  COURSE_READ:            'course.read',
+  COURSE_UPDATE:          'course.update',
+  COURSE_ARCHIVE:         'course.archive',
+  COURSE_MANAGE_SUBJECTS: 'course.manage_subjects', // attach/detach/reorder subjects on a course
+});
+
+const SUBJECT = Object.freeze({
+  SUBJECT_CREATE:  'subject.create',
+  SUBJECT_READ:    'subject.read',
+  SUBJECT_UPDATE:  'subject.update',
+  SUBJECT_ARCHIVE: 'subject.archive',
+});
+
+// Academic Sessions (Module 14). Institute-owned configuration data
+const SESSION = Object.freeze({
+  SESSION_CREATE:         'session.create',          // create a new academic session
+  SESSION_READ:           'session.read',            // list and open sessions
+  SESSION_UPDATE:         'session.update',          // edit name / description / dates (not status, code or current)
+  SESSION_MANAGE_STATUS:  'session.manage_status',   // move a session through upcoming → active → completed
+  SESSION_SET_CURRENT:    'session.set_current',     // switch which session is "current" for the institute
+  SESSION_ARCHIVE:        'session.archive',         // retire a session — institute level
+});
+
+// Parents / guardians (Module 10)
+const PARENT = Object.freeze({
+  PARENT_CREATE:               'parent.create',
+  PARENT_READ:                 'parent.read',
+  PARENT_UPDATE:               'parent.update',
+  PARENT_ARCHIVE:              'parent.archive',               // institute level, same split as student.archive
+  PARENT_MANAGE_RELATIONSHIPS: 'parent.manage_relationships',   // link / update / unlink a student–guardian relationship
+  PARENT_VIEW_SENSITIVE:       'parent.view_sensitive_fields',  // phone, alternate phone, e-mail
+});
+
+// Tutors (Module 11). Only permissions that are enforced exist: there is no tutor.delete (nothing is ever deleted), no
+// tutor.manage_documents (documents are not implemented) and no tutor.export (no export). SUPER_ADMIN holds NONE of them, for the same reason
+// Module 09 gave students none: tutor records are the institute's own staff data, and the platform view must not be a way to browse them.
+const TUTOR = Object.freeze({
+  TUTOR_CREATE:              'tutor.create',                  // create a tutor record in the institute
+  TUTOR_READ:                'tutor.read',                    // list and open tutor records
+  TUTOR_UPDATE:              'tutor.update',                  // edit profile / professional / employment fields (never status or tutorCode)
+  TUTOR_MANAGE_STATUS:       'tutor.manage_status',            // change status (active/inactive/suspended), including reinstating
+  TUTOR_ARCHIVE:             'tutor.archive',                 // archive a tutor — institute level
+  TUTOR_MANAGE_BRANCHES:     'tutor.manage_branches',          // assign / remove a tutor's branch associations
+  TUTOR_VIEW_SENSITIVE:      'tutor.view_sensitive_fields',    // date of birth, phone, alternate phone, e-mail, internal notes
+  TUTOR_MANAGE_ACCOUNT_LINK: 'tutor.manage_account_link',      // link / unlink a tutor record to a TUTOR-role login account — institute level
+});
+
 // Batches (Module 12). Only permissions that are enforced exist: there is no batch.delete (a batch is archived, never
 // removed). SUPER_ADMIN deliberately has NONE of them: a batch's roster names real students, and the platform view must
-// not be a way to browse them (same reasoning as STUDENT, above). Tutor visibility into batches they are assigned to is
-// intentionally NOT modelled yet — Module 11 (Tutor Management) has no verified contract to scope it against; see
-// docs/modules/module-12/AUTHORIZATION.md for the planned extension once it does.
+// not be a way to browse them (same reasoning as STUDENT, above). Assignment-scoped TUTOR visibility into batches is
+// tracked in docs/modules/module-12/AUTHORIZATION.md as a planned follow-up.
 const BATCH = Object.freeze({
   BATCH_CREATE:           'batch.create',
   BATCH_READ:             'batch.read',
@@ -70,11 +119,16 @@ const BATCH = Object.freeze({
   BATCH_MANAGE_TUTORS:    'batch.manage_tutors',         // assign / remove tutors
 });
 
-const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...BATCH });
+const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...COURSE, ...SUBJECT, ...SESSION, ...PARENT, ...TUTOR, ...BATCH });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
 const DASHBOARD_PERMISSIONS = Object.freeze(Object.values(DASHBOARD));
 const STUDENT_PERMISSIONS = Object.freeze(Object.values(STUDENT));
+const COURSE_PERMISSIONS = Object.freeze(Object.values(COURSE));
+const SUBJECT_PERMISSIONS = Object.freeze(Object.values(SUBJECT));
+const SESSION_PERMISSIONS = Object.freeze(Object.values(SESSION));
+const PARENT_PERMISSIONS = Object.freeze(Object.values(PARENT));
+const TUTOR_PERMISSIONS = Object.freeze(Object.values(TUTOR));
 const BATCH_PERMISSIONS = Object.freeze(Object.values(BATCH));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
@@ -101,6 +155,12 @@ const ROLE_PERMISSIONS = Object.freeze({
     DASHBOARD.DASHBOARD_INSTITUTE,
     DASHBOARD.DASHBOARD_BRANCH,
     ...STUDENT_PERMISSIONS,
+    ...COURSE_PERMISSIONS,
+    ...SUBJECT_PERMISSIONS,
+    // the institute's academic calendar is theirs to define, including which session is current
+    ...SESSION_PERMISSIONS,
+    ...PARENT_PERMISSIONS,
+    ...TUTOR_PERMISSIONS,
     ...BATCH_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
@@ -116,6 +176,24 @@ const ROLE_PERMISSIONS = Object.freeze({
     STUDENT.STUDENT_UPDATE,
     STUDENT.STUDENT_MANAGE_STATUS,
     STUDENT.STUDENT_VIEW_SENSITIVE,
+    // the course/subject catalog is managed institute-wide; a branch admin may see it (to use it later) but not edit it
+    COURSE.COURSE_READ,
+    SUBJECT.SUBJECT_READ,
+    // a branch administrator operates WITHIN the institute's academic calendar but does not define it
+    SESSION.SESSION_READ,
+    // parents/guardians of students in their granted branches — everything except archiving a parent record
+    PARENT.PARENT_CREATE,
+    PARENT.PARENT_READ,
+    PARENT.PARENT_UPDATE,
+    PARENT.PARENT_MANAGE_RELATIONSHIPS,
+    PARENT.PARENT_VIEW_SENSITIVE,
+    // tutors assigned to their granted branches — everything except archiving and account-linking (institute level — AUTHORIZATION.md)
+    TUTOR.TUTOR_CREATE,
+    TUTOR.TUTOR_READ,
+    TUTOR.TUTOR_UPDATE,
+    TUTOR.TUTOR_MANAGE_STATUS,
+    TUTOR.TUTOR_MANAGE_BRANCHES,
+    TUTOR.TUTOR_VIEW_SENSITIVE,
     // batches of their granted branches — everything except archiving, same reasoning as students
     BATCH.BATCH_CREATE,
     BATCH.BATCH_READ,
@@ -146,6 +224,17 @@ module.exports = {
   BRANCH_PERMISSIONS,
   DASHBOARD_PERMISSIONS,
   STUDENT_PERMISSIONS,
+  COURSE,
+  COURSE_PERMISSIONS,
+  SUBJECT,
+  SUBJECT_PERMISSIONS,
+  SESSION,
+  SESSION_PERMISSIONS,
+  PARENT,
+  PARENT_PERMISSIONS,
+  TUTOR,
+  TUTOR_PERMISSIONS,
+  BATCH,
   BATCH_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,

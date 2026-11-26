@@ -10,10 +10,9 @@
 // Rosters are EMBEDDED (not a join collection) so enrolling/removing a student or tutor is a single atomic document write,
 // the same pattern as Student's embedded enrollment history — see docs/modules/module-09/ARCHITECTURE.md §5.
 //
-// Tutor assignment is a TEMPORARY, documented contract: there is no Tutor domain (Module 11 has no code on any branch at
-// the time this was written). A "tutor" here is any User holding an ACTIVE Membership of role TUTOR granting this batch's
-// branch — verified by the service at assignment time, never trusted from the request. See
-// docs/modules/module-12/ARCHITECTURE.md §2 for exactly what must be re-verified once Module 11 ships.
+// Tutor assignment integrates with the Module 11 Tutor domain (`Tutor` + `TutorBranchAssignment`): a tutor must be
+// active, non-archived, belong to the same institute, and hold a branch assignment to this batch's branch — verified
+// by the service at assignment time via `batch/tutorContract.js`, never trusted from the request.
 
 const mongoose = require('mongoose');
 const Branch = require('./Branch');
@@ -47,10 +46,10 @@ const batchStudentSchema = new mongoose.Schema(
   { _id: false }
 );
 
-// One assigned tutor. See the module-level note above: this is a User reference, not a Tutor-domain reference.
+// One assigned tutor. No tutor fields are duplicated here — only the Tutor reference and who/when added it.
 const batchTutorSchema = new mongoose.Schema(
   {
-    tutorId:    { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    tutorId:    { type: mongoose.Schema.Types.ObjectId, ref: 'Tutor', required: true },
     assignedAt: { type: Date, required: true, default: () => new Date() },
     assignedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   },

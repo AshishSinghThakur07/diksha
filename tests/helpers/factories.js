@@ -12,6 +12,11 @@ const Plan = src('models/Plan');
 const PlanEntitlement = src('models/PlanEntitlement');
 const Subscription = src('models/Subscription');
 const Student = src('models/Student');
+const AcademicSession = src('models/AcademicSession');
+const Parent = src('models/Parent');
+const StudentGuardian = src('models/StudentGuardian');
+const Tutor = src('models/Tutor');
+const TutorBranchAssignment = src('models/TutorBranchAssignment');
 const { parseEntitlementInput, replacePlanEntitlements } = src('subscription/entitlements');
 const clock = src('subscription/clock');
 const { addDays } = src('subscription/time');
@@ -76,6 +81,44 @@ const createStudent = (instituteId, branchId, overrides = {}) => {
 };
 
 /**
+ * An academic session written straight to the model (the service is NOT involved), with a unique session
+ * code. Institute-wide by default (branchId: null); pass { branchId } for a branch-scoped one.
+ */
+const createAcademicSession = (instituteId, overrides = {}) => {
+  const n = next();
+  return AcademicSession.create({
+    instituteId,
+    branchId: null,
+    name: `Session ${n}`,
+    sessionCode: `SESSION-T-${String(n).padStart(4, '0')}`,
+    startDate: new Date('2025-06-01T00:00:00.000Z'),
+    endDate: new Date('2026-04-30T00:00:00.000Z'),
+    status: 'upcoming',
+    ...overrides,
+  });
+};
+
+/**
+ * A tutor record written straight to the model (the service is NOT involved), with a unique tutor code, name and phone.
+ * Pass `{ status: 'archived', ... }` etc. to build other states.
+ */
+const createTutor = (instituteId, overrides = {}) => {
+  const n = next();
+  return Tutor.create({
+    instituteId,
+    tutorCode: `TUT-T-${String(n).padStart(4, '0')}`,
+    firstName: `Tutor${n}`,
+    lastName: 'Test',
+    phone: `9${String(200000000 + n).slice(-9)}`,
+    ...overrides,
+  });
+};
+
+/** A tutor ↔ branch assignment row, written straight to the model. */
+const createTutorBranchAssignment = (instituteId, tutorId, branchId, overrides = {}) =>
+  TutorBranchAssignment.create({ instituteId, tutorId, branchId, ...overrides });
+
+/**
  * Roomy defaults: a plan that does not stand in the way of tests about something else. A missing numeric entitlement means
  * "0 allowed", so a test plan must state every limit it wants the world to fit inside.
  */
@@ -118,7 +161,27 @@ const provisionSubscription = async (instituteId, plan, overrides = {}) => {
   });
 };
 
+/**
+ * A parent record written straight to the model (the service is NOT involved), with a unique name and phone.
+ * Pass `{ status: 'archived' }` etc. to build other states.
+ */
+const createParent = (instituteId, overrides = {}) => {
+  const n = next();
+  return Parent.create({
+    instituteId,
+    firstName: `Parent${n}`,
+    lastName: 'Test',
+    phone: `9${String(200000000 + n).slice(-9)}`,
+    ...overrides,
+  });
+};
+
+/** An ACTIVE guardian relationship written straight to the model (the service is NOT involved). */
+const createGuardianLink = (instituteId, studentId, parentId, overrides = {}) =>
+  StudentGuardian.create({ instituteId, studentId, parentId, relationshipType: 'OTHER_GUARDIAN', ...overrides });
+
 module.exports = {
-  Institute, User, Branch, Membership, Plan, PlanEntitlement, Subscription, Student, ROOMY_ENTITLEMENTS,
-  createInstitute, createUser, createBranch, createMembership, createStudent, createPlan, provisionSubscription,
+  Institute, User, Branch, Membership, Plan, PlanEntitlement, Subscription, Student, AcademicSession, Parent, StudentGuardian, Tutor, TutorBranchAssignment, ROOMY_ENTITLEMENTS,
+  createInstitute, createUser, createBranch, createMembership, createStudent, createPlan, provisionSubscription, createAcademicSession,
+  createParent, createGuardianLink, createTutor, createTutorBranchAssignment,
 };

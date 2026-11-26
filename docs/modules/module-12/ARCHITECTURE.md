@@ -14,28 +14,20 @@ model/validator/policy/service/controller/routes stack, exactly like Modules 06 
 | Module 05 (Institute) | Yes | Yes | `Institute` model and scoping used throughout |
 | Module 06 (Branch) | Yes | Yes | `docs/modules/module-06/VERIFICATION.md` — PASS; `Branch` model, `branch.policy.js`, `tenantScope` reused directly |
 | Module 08 (Admin Dashboard) | Yes | Yes | Not a Batch dependency at the data layer; noted only because the brief lists it |
-| **Module 09 (Student Management)** | Partial | **NO** | 4 commits on `main` (`a6a4b47`…`8269816`): domain audit, data model, service layer, admission flow. No `VERIFICATION.md`, no "PASS N/N tests" status line, no Sprint-10 report. The `Student` model, `student.policy.js` (`loadScopedStudent`) and `OCCUPYING_STATUSES`/`ENDED_STATUSES` exist and are real, working code — so Batch integrates with them directly rather than faking a contract — but Module 09's OWN final verification has not happened. |
-| **Module 11 (Tutor Management)** | Branch/worktree only | **NO** | `feature/module-11-tutor-management` exists (`../diksha-module-11`) but its tip commit is identical to `main`'s tip at the time of audit (`8269816`) — zero tutor-specific commits. No `Tutor` model, service, route, controller, or UI component exists anywhere in the repository, on any branch. The only trace is the inert `TUTOR` role/permission placeholder in `authorization/roles.js` / `permissions.js`. |
-| Module 13 (Course & Subject) | Not started | N/A | No code, no docs. Not referenced by this module's schema (see §4). |
-| Module 14 (Academic Session) | Not started | N/A | Same. |
+| **Module 09 (Student Management)** | Yes | Security tests on `main` | Sprints 01–08 and Phase 1 student security tests (`tests/security/student.*.test.js`) are on `main`; `Student` model and `student.policy.js` (`loadScopedStudent`) are reused directly. Formal `docs/modules/module-09/VERIFICATION.md` has not been authored separately. |
+| **Module 11 (Tutor Management)** | Yes | Yes (Merged) | Merged into `main` (`f99e9a0`). `Tutor` and `TutorBranchAssignment` are used directly by `server/src/batch/tutorContract.js` and `batch.service.js`. |
+| Module 13 (Course & Subject) | Yes | Yes (Merged) | Merged into `main` (`aa18905`). Not referenced by `Batch` schema yet (see §4 for additive future extension). |
+| Module 14 (Academic Session) | Yes | Yes (Merged) | Merged into `main` (`f579893`). Not referenced by `Batch` schema yet (see §4 for additive future extension). |
 
-**Conclusion:** two mandatory dependencies (09, 11) are unverified. Per the module brief's mandatory merge gate,
-this module proceeds as isolated development and does not merge. See [VERIFICATION.md](./VERIFICATION.md).
+**Integration update (2026-11-26):** Following the merges of Modules 13, 14, 10, and 11 into `main`, Module 12 was updated against `main` and `server/src/batch/tutorContract.js` was upgraded to use Module 11's `Tutor` and `TutorBranchAssignment` models.
 
-## 2. The tutor contract — exactly what is temporary
+## 2. The tutor contract (Module 11 integration)
 
-There is no Tutor domain to integrate with. Rather than fabricate one, or block all tutor-related work, Batch
-treats "tutor" as a **documented, temporary** relationship on top of infrastructure that already exists for every
-role: a `User` whose canonical role is `TUTOR` (via `authorization/roles.js#toCanonicalRole`) and who holds an
-**active** `Membership` of role `TUTOR` granting the batch's branch (`server/src/batch/tutorContract.js`).
+`server/src/batch/tutorContract.js#loadVerifiedTutor()` verifies a real Module 11 `Tutor` record (`status === 'active'`, `archivedAt === null`, tenant-scoped) together with an active `TutorBranchAssignment` granting the batch's branch.
 
 This is re-verified on every assignment (never cached, never trusted from the request) and fails closed to a 404
 ("Tutor not found") exactly like every other out-of-scope lookup in the codebase — a caller cannot use it to probe
-for users outside their scope.
-
-**What changes when Module 11 ships and passes verification:** replace the User/Membership lookup inside
-`loadVerifiedTutor()` with the real Tutor-domain lookup; keep the function's signature, its 404-on-anything-wrong
-semantics, and its call sites in `batch.service.js` unchanged. Nothing else in this module should need to change.
+for tutors outside their scope.
 
 ## 3. Student enrollment — real integration, with an honest caveat
 

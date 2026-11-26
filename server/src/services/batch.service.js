@@ -12,20 +12,20 @@
 //
 // A batch's institute and branch come from the session / the verified branch, never from the request; both are immutable.
 //
-// Student enrollment integrates with the REAL Module 09 Student model (it exists, even though Module 09's own final
-// verification has not passed — see docs/modules/module-12/ARCHITECTURE.md §1). Tutor assignment integrates with the
-// TEMPORARY contract in batch/tutorContract.js, because Module 11 has no code at all yet.
+// Student enrollment integrates with the Module 09 Student model and tutor assignment integrates with the Module 11
+// Tutor model + TutorBranchAssignment via `batch/tutorContract.js`.
 
 const mongoose = require('mongoose');
 const Batch = require('../models/Batch');
 const Student = require('../models/Student');
-const User = require('../models/User');
+const Tutor = require('../models/Tutor');
 const AppError = require('../utils/AppError');
 const { PERMISSIONS } = require('../authorization/permissions');
 const { batchScopeFilter } = require('../authorization/accessContext');
 const { loadScopedBranch } = require('./branch.policy');
 const { loadScopedStudent } = require('./student.policy');
 const { loadVerifiedTutor } = require('../batch/tutorContract');
+const { fullName: tutorFullName } = require('./tutor.dto');
 const { MAX_TUTORS_PER_BATCH } = require('../models/Batch');
 const { OCCUPYING_STATUSES } = require('../models/Student');
 const { toBatchDTO, toBatchListItem } = require('./batch.dto');
@@ -53,7 +53,7 @@ const loadBranchMap = async (access, batches) => {
   return new Map(rows.map((b) => [String(b._id), b]));
 };
 
-/** Resolve display names for a batch's roster, each only as far as what already exists (Student / User lookups). */
+/** Resolve display names for a batch's roster (Student / Tutor lookups). */
 const loadRosterRefs = async (access, batch) => {
   const studentIds = (batch.students || []).map((s) => s.studentId);
   const tutorIds = (batch.tutors || []).map((t) => t.tutorId);
@@ -63,12 +63,12 @@ const loadRosterRefs = async (access, batch) => {
       ? Student.find({ _id: { $in: studentIds } }).byTenant(access.instituteId).select('firstName middleName lastName').lean()
       : [],
     tutorIds.length
-      ? User.find({ _id: { $in: tutorIds }, instituteId: access.instituteId }).select('fullName').lean()
+      ? Tutor.find({ _id: { $in: tutorIds } }).byTenant(access.instituteId).select('firstName middleName lastName').lean()
       : [],
   ]);
 
   const studentMap = new Map(students.map((s) => [String(s._id), { name: [s.firstName, s.middleName, s.lastName].filter(Boolean).join(' ') }]));
-  const tutorMap = new Map(tutors.map((t) => [String(t._id), { name: t.fullName }]));
+  const tutorMap = new Map(tutors.map((t) => [String(t._id), { name: tutorFullName(t) }]));
   return { students: studentMap, tutors: tutorMap };
 };
 

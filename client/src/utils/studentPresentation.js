@@ -47,6 +47,16 @@ export const rangeText = (pagination, shown) => {
   return `Showing ${from}–${from + shown - 1} of ${pagination.total}`;
 };
 
+// ─── where a student lives in the app ─────────────────────────────────────────
+const STUDENT_ID = /^[a-f\d]{24}$/i;
+
+/**
+ * The page of one student. The id is the ONLY thing put in the URL (never a name, number or contact); anything that is not a 24-hex id gets no link
+ * at all rather than a path built from arbitrary text.
+ */
+export const studentPath = (id) => (typeof id === 'string' && STUDENT_ID.test(id) ? `/dashboard/students/${id}` : null);
+export const studentEditPath = (id) => (studentPath(id) ? `${studentPath(id)}/edit` : null);
+
 // ─── list filters ↔ URL ───────────────────────────────────────────────────────
 export const PAGE_SIZE = 20;
 
@@ -73,6 +83,10 @@ const isDay = (v) => typeof v === 'string' && DAY.test(v) && !Number.isNaN(new D
 
 /**
  * URL parameters are untrusted input: anything unexpected falls back to the default instead of erroring or being sent on.
+ *
+ * The SEARCH TEXT is deliberately NOT read from (or written to) the URL: what a user types there is usually a student's name, and personal
+ * information must not end up in the address bar, the browser history or a link that is shared. The page keeps it in memory only and adds it to
+ * the filters itself; the other filters (status, branch, dates, sort, page) carry no personal data and live in the URL.
  * @param {URLSearchParams|{ get: (k: string) => string|null }} params
  */
 export const readFilters = (params) => {
@@ -85,7 +99,7 @@ export const readFilters = (params) => {
   const to = get('to');
   const page = parseInt(get('page'), 10);
   return {
-    search: (get('search') || '').slice(0, 100),
+    search: '',
     status: STATUSES.includes(status) ? status : '',
     branch: OBJECT_ID.test(branch || '') ? branch : '',
     from: isDay(from) ? from : '',
@@ -109,10 +123,9 @@ export const toApiParams = (filters, limit = PAGE_SIZE) => {
   return out;
 };
 
-/** The URL: only what differs from the defaults (a clean address bar, shareable links). */
+/** The URL: only what differs from the defaults (a clean address bar, shareable links). Never the search text (see readFilters). */
 export const toUrlParams = (filters) => {
   const next = new URLSearchParams();
-  if (filters.search.trim()) next.set('search', filters.search.trim());
   if (filters.status) next.set('status', filters.status);
   if (filters.branch) next.set('branch', filters.branch);
   if (filters.from) next.set('from', filters.from);

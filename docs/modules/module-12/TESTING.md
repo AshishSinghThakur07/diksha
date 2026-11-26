@@ -15,7 +15,7 @@ npm run lint             # whole repository, eslint flat config
 | File | What it covers |
 |---|---|
 | `tests/integration/batch.model.test.js` | Structural integrity independent of the service: tenant/branch cross-check, `tenantScope` enforcement, batch-code uniqueness scope, date ordering, capacity bounds, duplicate-roster rejection — 10 tests |
-| `tests/api/batch.api.test.js` | The real Express app over HTTP: auth (401), permission matrix (403) per role per endpoint, the happy path (create→list→get→update→archive), strict-body mass-assignment rejection, student enrollment (duplicate/capacity/branch-mismatch/inactive-student/out-of-scope), tutor assignment against the temporary contract (non-tutor, no branch grant, cross-institute — all 404), and a dedicated `describe` block with all 10 mandatory security scenarios from the module brief — 23 tests |
+| `tests/api/batch.api.test.js` | The real Express app over HTTP: auth (401), permission matrix (403) per role per endpoint, the happy path (create→list→get→update→archive), strict-body mass-assignment rejection, student enrollment (duplicate/capacity/branch-mismatch/inactive-student/out-of-scope), tutor assignment against Module 11's `Tutor` + `TutorBranchAssignment` (plain User id, unassigned, inactive/archived, cross-institute — all 404), and a dedicated `describe` block with all 10 mandatory security scenarios from the module brief — 23 tests |
 
 33 tests, 0 failures, at the time of the Sprint 10 final report (see VERIFICATION.md).
 
@@ -38,7 +38,7 @@ npm run lint             # whole repository, eslint flat config
 4. Cross-branch batch (admin of a different branch) → 404
 5. Student from a different institute / different branch than the batch → 404 / 400 respectively
 6. Student not currently enrolled (withdrawn/completed/archived) → 409
-7. Tutor that is not a `TUTOR`, or has no membership grant on the branch, or belongs to another institute → 404
+7. Plain User id, or a Tutor that is inactive/archived, unassigned to the branch, or belongs to another institute → 404
 8. Duplicate enrollment / duplicate tutor assignment → 409
 9. Two concurrent enrollment requests for the last seat → exactly one succeeds (`Promise.all`, asserted 200+409)
 10. `instituteId` / `status` in a create body → 400 (strict schema, mass-assignment defence)

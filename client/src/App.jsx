@@ -1,4 +1,4 @@
-﻿// client/src/App.jsx
+// client/src/App.jsx
 // Root component — React Router + Auth Provider + Toast Provider + PWA + Route definitions
 
 import React from 'react';
@@ -26,6 +26,24 @@ import BranchListPage from './pages/branches/BranchListPage';
 import BranchCreatePage from './pages/branches/BranchCreatePage';
 import BranchDetailsPage from './pages/branches/BranchDetailsPage';
 import BranchEditPage from './pages/branches/BranchEditPage';
+import StudentListPage from './pages/students/StudentListPage';
+import StudentCreatePage from './pages/students/StudentCreatePage';
+import StudentDetailsPage from './pages/students/StudentDetailsPage';
+import StudentEditPage from './pages/students/StudentEditPage';
+import ParentListPage from './pages/parents/ParentListPage';
+import ParentCreatePage from './pages/parents/ParentCreatePage';
+import ParentDetailsPage from './pages/parents/ParentDetailsPage';
+import ParentEditPage from './pages/parents/ParentEditPage';
+import TutorListPage from './pages/tutors/TutorListPage';
+import TutorCreatePage from './pages/tutors/TutorCreatePage';
+import TutorDetailsPage from './pages/tutors/TutorDetailsPage';
+import TutorEditPage from './pages/tutors/TutorEditPage';
+import CourseListPage from './pages/courses/CourseListPage';
+import CourseFormPage from './pages/courses/CourseFormPage';
+import CourseDetailPage from './pages/courses/CourseDetailPage';
+import SubjectListPage from './pages/subjects/SubjectListPage';
+import SubjectFormPage from './pages/subjects/SubjectFormPage';
+import AcademicSessionListPage from './pages/academicSessions/AcademicSessionListPage';
 import BatchListPage from './pages/batches/BatchListPage';
 import BatchCreatePage from './pages/batches/BatchCreatePage';
 import BatchDetailsPage from './pages/batches/BatchDetailsPage';
@@ -135,7 +153,37 @@ const AppRoutes = () => (
       <Route path="/dashboard/branches/:branchId" element={<ProtectedRoute><BranchDetailsPage /></ProtectedRoute>} />
       <Route path="/dashboard/branches/:branchId/edit" element={<ProtectedRoute><BranchEditPage /></ProtectedRoute>} />
 
-      {/* Batch management (the server authorizes every request; these routes only require a session) */}
+      {/* Students (Module 09): needs a session; the server authorizes every request (permission, tenant, branch scope, plan). */}
+      <Route path="/dashboard/students" element={<ProtectedRoute><StudentListPage /></ProtectedRoute>} />
+      <Route path="/dashboard/students/new" element={<ProtectedRoute><StudentCreatePage /></ProtectedRoute>} />
+      <Route path="/dashboard/students/:studentId" element={<ProtectedRoute><StudentDetailsPage /></ProtectedRoute>} />
+      <Route path="/dashboard/students/:studentId/edit" element={<ProtectedRoute><StudentEditPage /></ProtectedRoute>} />
+
+      {/* Parents & Guardians (Module 10): needs a session; the server authorizes every request */}
+      <Route path="/dashboard/parents" element={<ProtectedRoute><ParentListPage /></ProtectedRoute>} />
+      <Route path="/dashboard/parents/new" element={<ProtectedRoute><ParentCreatePage /></ProtectedRoute>} />
+      <Route path="/dashboard/parents/:parentId" element={<ProtectedRoute><ParentDetailsPage /></ProtectedRoute>} />
+      <Route path="/dashboard/parents/:parentId/edit" element={<ProtectedRoute><ParentEditPage /></ProtectedRoute>} />
+
+      {/* Tutor management (Module 11): needs a session; the server authorizes every request */}
+      <Route path="/dashboard/teachers" element={<ProtectedRoute><TutorListPage /></ProtectedRoute>} />
+      <Route path="/dashboard/teachers/new" element={<ProtectedRoute><TutorCreatePage /></ProtectedRoute>} />
+      <Route path="/dashboard/teachers/:tutorId" element={<ProtectedRoute><TutorDetailsPage /></ProtectedRoute>} />
+      <Route path="/dashboard/teachers/:tutorId/edit" element={<ProtectedRoute><TutorEditPage /></ProtectedRoute>} />
+
+      {/* Course & Subject catalog (Module 13): needs a session; the server authorizes every request. */}
+      <Route path="/dashboard/courses" element={<ProtectedRoute><CourseListPage /></ProtectedRoute>} />
+      <Route path="/dashboard/courses/new" element={<ProtectedRoute><CourseFormPage /></ProtectedRoute>} />
+      <Route path="/dashboard/courses/:courseId" element={<ProtectedRoute><CourseDetailPage /></ProtectedRoute>} />
+      <Route path="/dashboard/courses/:courseId/edit" element={<ProtectedRoute><CourseFormPage /></ProtectedRoute>} />
+      <Route path="/dashboard/subjects" element={<ProtectedRoute><SubjectListPage /></ProtectedRoute>} />
+      <Route path="/dashboard/subjects/new" element={<ProtectedRoute><SubjectFormPage /></ProtectedRoute>} />
+      <Route path="/dashboard/subjects/:subjectId/edit" element={<ProtectedRoute><SubjectFormPage /></ProtectedRoute>} />
+
+      {/* Academic Sessions (Module 14): needs a session; the server authorizes every request. */}
+      <Route path="/dashboard/academic-sessions" element={<ProtectedRoute><AcademicSessionListPage /></ProtectedRoute>} />
+
+      {/* Batch management (Module 12): needs a session; the server authorizes every request */}
       <Route path="/dashboard/batches" element={<ProtectedRoute><BatchListPage /></ProtectedRoute>} />
       <Route path="/dashboard/batches/new" element={<ProtectedRoute><BatchCreatePage /></ProtectedRoute>} />
       <Route path="/dashboard/batches/:batchId" element={<ProtectedRoute><BatchDetailsPage /></ProtectedRoute>} />

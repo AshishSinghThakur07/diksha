@@ -4,7 +4,7 @@ const { test, before, after, beforeEach, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../helpers/db');
 const { build } = require('../helpers/world');
-const { Branch, createStudent } = require('../helpers/factories');
+const { Branch, createStudent, createTutor } = require('../helpers/factories');
 const { src } = require('../helpers/server');
 
 const Batch = src('models/Batch');
@@ -97,8 +97,9 @@ describe('roster invariants', () => {
   });
 
   test('rejects a duplicate tutor in the embedded roster', async () => {
+    const t = await createTutor(w.A._id);
     await assert.rejects(
-      Batch.create(baseBatch({ tutors: [{ tutorId: w.tutorA1._id }, { tutorId: w.tutorA1._id }] })),
+      Batch.create(baseBatch({ tutors: [{ tutorId: t._id }, { tutorId: t._id }] })),
       /cannot be assigned twice/
     );
   });

@@ -26,7 +26,7 @@ const { PERMISSIONS } = require('../authorization/permissions');
 const { MAX_ENROLLMENTS, ENDED_STATUSES } = Student;
 const { loadScopedBranch } = require('./branch.policy');
 const { canTransition, isReinstatement, endsEnrollment } = require('../student/lifecycle');
-const { searchTermsFor, dedupeKeyFor, isoDay } = require('../student/derive');
+const { searchTermsFor, searchTokens, dedupeKeyFor, isoDay } = require('../student/derive');
 const { assertStudentCapacity, enforceStudentLimitAfterWrite } = require('../student/capacity');
 const { recordStudentEvent } = require('../student/events');
 const { nextAdmissionNumber, MAX_ATTEMPTS } = require('../student/admission');
@@ -57,16 +57,40 @@ const loadBranchMap = async (access, students) => {
 };
 
 // ─── list ─────────────────────────────────────────────────────────────────────
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Search: every typed word (at most five) must be the START of some word of the student's name or admission number (case- and accent-insensitive,
+ * from the indexed `searchTerms`). The word is escaped and anchored, so it is a literal prefix: it can never be a pattern, an operator or a
+ * full scan, and it never touches contact data, dates of birth or addresses.
+ * @returns {object[]|null}  conditions to AND in, or null when the text contains no searchable word (nothing can match)
+ */
+const searchConditions = (search) => {
+  const tokens = searchTokens(search);
+  if (tokens.length === 0) return null;
+  return tokens.map((token) => ({ searchTerms: { $regex: `^${escapeRegex(token)}` } }));
+};
+
 const listStudents = async (access, query = {}) => {
   assertAllowed(access, PERMISSIONS.STUDENT_READ);
-  const { status, branch, sort, page, limit } = parse(listQuerySchema, query);
+  const { search, status, branch, admittedFrom, admittedTo, archived, sort, page, limit } = parse(listQuerySchema, query);
 
   // The scope filter comes first and cannot be widened by anything below: a branch the caller may not see is a 404, not an empty list.
-  const and = [studentScopeFilter(access), { archivedAt: null }];
+  const and = [studentScopeFilter(access)];
+  if (archived === 'exclude') and.push({ archivedAt: null });
+  else if (archived === 'only') and.push({ archivedAt: { $ne: null } });
   if (status) and.push({ status });
   if (branch) {
     await loadScopedBranch(access, branch);
     and.push({ branchId: branch });
+  }
+  if (admittedFrom || admittedTo) {
+    and.push({ admissionDate: { ...(admittedFrom ? { $gte: admittedFrom } : {}), ...(admittedTo ? { $lte: admittedTo } : {}) } });
+  }
+  if (search) {
+    const conditions = searchConditions(search);
+    if (conditions === null) return { students: [], pagination: { total: 0, page, limit, pages: 1 } }; // only punctuation: nothing to look for
+    and.push(...conditions);
   }
   const filter = { $and: and };
 

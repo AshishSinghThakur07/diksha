@@ -180,12 +180,12 @@ describe('archiveSchema', () => {
 describe('listQuerySchema (stray parameters are stripped, never honoured)', () => {
   const list = (q) => ok(v.listQuerySchema, q);
 
-  test('defaults: newest admission first, page 1, 20 per page', () => {
-    assert.deepEqual(list({}), { sort: '-admissionDate', page: 1, limit: 20 });
+  test('defaults: archived students left out, newest admission first, page 1, 20 per page', () => {
+    assert.deepEqual(list({}), { archived: 'exclude', sort: '-admissionDate', page: 1, limit: 20 });
   });
 
   test('numbers arrive as strings from the URL and are coerced; limits are capped at 50', () => {
-    assert.deepEqual(list({ page: '3', limit: '50' }), { sort: '-admissionDate', page: 3, limit: 50 });
+    assert.deepEqual(list({ page: '3', limit: '50' }), { archived: 'exclude', sort: '-admissionDate', page: 3, limit: 50 });
     for (const q of [{ limit: '51' }, { limit: '0' }, { limit: '-1' }, { limit: '1.5' }, { limit: 'x' }, { page: '0' }, { page: '100001' }, { page: 'one' }]) {
       assert.ok(errorsOf(v.listQuerySchema, q), JSON.stringify(q));
     }
@@ -202,7 +202,7 @@ describe('listQuerySchema (stray parameters are stripped, never honoured)', () =
 
   test('a stray instituteId / role / admissionNumber is stripped — it cannot change what is returned', () => {
     const q = list({ instituteId: '64b64b64b64b64b64b64b64b', role: 'SUPER_ADMIN', admissionNumber: 'STU-1', archivedAt: '1', status: 'active' });
-    assert.deepEqual(q, { status: 'active', sort: '-admissionDate', page: 1, limit: 20 });
+    assert.deepEqual(q, { status: 'active', archived: 'exclude', sort: '-admissionDate', page: 1, limit: 20 });
   });
 });
 

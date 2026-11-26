@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const db = require('../helpers/db');
 const api = require('../helpers/api');
 const { build } = require('../helpers/world');
-const { Branch, Membership, createStudent, createUser } = require('../helpers/factories');
+const { Branch, Membership, Tutor, TutorBranchAssignment, createStudent, createTutor, createTutorBranchAssignment } = require('../helpers/factories');
 const { src } = require('../helpers/server');
 
 const Batch = src('models/Batch');
@@ -18,7 +18,7 @@ let w;
 
 before(async () => {
   await db.connect();
-  await db.syncIndexes(Batch, Student, Branch, Membership);
+  await db.syncIndexes(Batch, Student, Branch, Membership, Tutor, TutorBranchAssignment);
   http = await api.start();
 });
 after(async () => {
@@ -32,6 +32,11 @@ beforeEach(async () => {
 
 const get = (path, as, extra = {}) => http.get(`/api/batches${path}`, { as, ...extra });
 const create = (as, body) => http.post('/api/batches', { as, body });
+const assignedTutor = async (instituteId = w.A._id, branchId = w.a1._id, overrides = {}) => {
+  const tutor = await createTutor(instituteId, overrides);
+  await createTutorBranchAssignment(instituteId, tutor._id, branchId);
+  return tutor;
+};
 const ROLES_WITHOUT_BATCH_ACCESS = ['superAdmin', 'tutorA1', 'studentA1', 'parentA1'];
 
 describe('authentication and the permission of each endpoint', () => {
@@ -174,40 +179,52 @@ describe('student enrollment', () => {
   });
 });
 
-describe('tutor assignment (temporary contract, pending Module 11)', () => {
+describe('tutor assignment (Module 11 Tutor + TutorBranchAssignment)', () => {
   const setup = async () => {
     const created = await create(w.ownerA, { branchId: String(w.a1._id), name: 'B1', batchCode: 'B1' });
     return created.body.data.batch.id;
   };
 
-  test('assign a real, branch-granted tutor; duplicate assignment rejected; then remove', async () => {
+  test('assign an active, branch-assigned tutor; duplicate assignment rejected; then remove', async () => {
     const id = await setup();
-    const assigned = await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(w.tutorA1._id) } });
+    const tutor = await assignedTutor(w.A._id, w.a1._id, { firstName: 'Riya', lastName: 'Verma' });
+    const assigned = await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(tutor._id) } });
     assert.equal(assigned.status, 200, assigned.text);
     assert.equal(assigned.body.data.batch.tutors.length, 1);
+    assert.equal(assigned.body.data.batch.tutors[0].name, 'Riya Verma');
 
-    const duplicate = await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(w.tutorA1._id) } });
+    const duplicate = await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(tutor._id) } });
     assert.equal(duplicate.status, 409);
     assert.equal(duplicate.body.code, 'DUPLICATE_ASSIGNMENT');
 
-    const removed = await http.delete(`/api/batches/${id}/tutors/${w.tutorA1._id}`, { as: w.ownerA });
+    const removed = await http.delete(`/api/batches/${id}/tutors/${tutor._id}`, { as: w.ownerA });
     assert.equal(removed.status, 200);
     assert.equal(removed.body.data.batch.tutors.length, 0);
   });
 
-  test('a non-tutor user, and a tutor without a grant on this branch, are both 404', async () => {
+  test('a plain User id, an unassigned tutor, and an inactive/archived tutor are all 404', async () => {
     const id = await setup();
     const asStudentUser = await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(w.studentA1._id) } });
     assert.equal(asStudentUser.status, 404);
 
-    // adminA2 is a BRANCH_ADMIN, not a TUTOR membership, and has no grant on a1 anyway
-    const notATutor = await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(w.adminA2._id) } });
-    assert.equal(notATutor.status, 404);
+    // Login user (even with TUTOR role) is not a Tutor record
+    const loginUserOnly = await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(w.tutorA1._id) } });
+    assert.equal(loginUserOnly.status, 404);
+
+    const unassigned = await createTutor(w.A._id);
+    assert.equal((await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(unassigned._id) } })).status, 404);
+
+    const inactive = await assignedTutor(w.A._id, w.a1._id, { status: 'inactive' });
+    assert.equal((await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(inactive._id) } })).status, 404);
+
+    const archived = await assignedTutor(w.A._id, w.a1._id, { status: 'archived', archivedAt: new Date() });
+    assert.equal((await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(archived._id) } })).status, 404);
   });
 
   test("a tutor from a different institute cannot be assigned, even by that tutor's own id guessed correctly", async () => {
     const id = await setup();
-    const res = await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(w.adminB1._id) } });
+    const foreignTutor = await assignedTutor(w.B._id, w.b1._id);
+    const res = await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(foreignTutor._id) } });
     assert.equal(res.status, 404);
   });
 });
@@ -233,10 +250,12 @@ describe('the 10 mandatory security scenarios', () => {
 
   test('4. A tutor cannot be assigned across unauthorized institute or branch boundaries', async () => {
     const id = (await create(w.ownerA, { branchId: String(w.a1._id), name: 'B1', batchCode: 'B1' })).body.data.batch.id;
-    // A real TUTOR of institute A, but with no membership grant on branch a1 at all.
-    const noGrantTutor = await createUser(w.A._id, 'teacher');
-    const res = await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(noGrantTutor._id) } });
-    assert.equal(res.status, 404);
+    // A real Tutor of institute A, assigned to branch a2 only (not a1), and one with no branch assignment at all.
+    const otherBranchTutor = await assignedTutor(w.A._id, w.a2._id);
+    assert.equal((await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(otherBranchTutor._id) } })).status, 404);
+
+    const unassignedTutor = await createTutor(w.A._id);
+    assert.equal((await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(unassignedTutor._id) } })).status, 404);
   });
 
   test('5. Duplicate enrollment is rejected', async () => {
@@ -249,8 +268,9 @@ describe('the 10 mandatory security scenarios', () => {
 
   test('6. Duplicate tutor assignment is rejected', async () => {
     const id = (await create(w.ownerA, { branchId: String(w.a1._id), name: 'B1', batchCode: 'B1' })).body.data.batch.id;
-    await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(w.tutorA1._id) } });
-    const dup = await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(w.tutorA1._id) } });
+    const tutor = await assignedTutor(w.A._id, w.a1._id);
+    await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(tutor._id) } });
+    const dup = await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(tutor._id) } });
     assert.equal(dup.status, 409);
   });
 
@@ -270,12 +290,13 @@ describe('the 10 mandatory security scenarios', () => {
   test('8. Unauthorized users cannot create, update, archive, enroll or assign', async () => {
     const id = (await create(w.ownerA, { branchId: String(w.a1._id), name: 'B1', batchCode: 'B1' })).body.data.batch.id;
     const s = await createStudent(w.A._id, w.a1._id);
+    const tutor = await assignedTutor(w.A._id, w.a1._id);
     for (const who of ROLES_WITHOUT_BATCH_ACCESS) {
       assert.equal((await create(w[who], { branchId: String(w.a1._id), name: 'x', batchCode: 'X' })).status, 403, who);
       assert.equal((await http.patch(`/api/batches/${id}`, { as: w[who], body: { name: 'x' } })).status, 403, who);
       assert.equal((await http.post(`/api/batches/${id}/archive`, { as: w[who], body: {} })).status, 403, who);
       assert.equal((await http.post(`/api/batches/${id}/students`, { as: w[who], body: { studentId: String(s._id) } })).status, 403, who);
-      assert.equal((await http.post(`/api/batches/${id}/tutors`, { as: w[who], body: { tutorId: String(w.tutorA1._id) } })).status, 403, who);
+      assert.equal((await http.post(`/api/batches/${id}/tutors`, { as: w[who], body: { tutorId: String(tutor._id) } })).status, 403, who);
     }
   });
 
@@ -294,9 +315,10 @@ describe('the 10 mandatory security scenarios', () => {
     await http.post(`/api/batches/${id}/archive`, { as: w.ownerA, body: {} });
 
     const s = await createStudent(w.A._id, w.a1._id);
+    const tutor = await assignedTutor(w.A._id, w.a1._id);
     assert.equal((await http.patch(`/api/batches/${id}`, { as: w.ownerA, body: { name: 'x' } })).status, 409);
     assert.equal((await http.post(`/api/batches/${id}/students`, { as: w.ownerA, body: { studentId: String(s._id) } })).status, 409);
-    assert.equal((await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(w.tutorA1._id) } })).status, 409);
+    assert.equal((await http.post(`/api/batches/${id}/tutors`, { as: w.ownerA, body: { tutorId: String(tutor._id) } })).status, 409);
     assert.equal((await http.post(`/api/batches/${id}/archive`, { as: w.ownerA, body: {} })).status, 409);
     assert.equal((await get(`/${id}`, w.ownerA)).status, 200); // still readable
   });

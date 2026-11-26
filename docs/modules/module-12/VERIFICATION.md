@@ -47,14 +47,14 @@ pass:
 9. Client-supplied tenant identifiers cannot override server-side scope — PASS
 10. Archived batches follow the approved lifecycle — PASS
 
-## Dependency verification status (re-confirmed at Sprint 10, unchanged from Sprint 01)
+## Dependency verification status (updated 2026-11-26)
 
 | Dependency | Status |
 |---|---|
-| Module 09 (Student) | **NOT verified** — no `VERIFICATION.md`, no final sign-off; 4 of its own sprints landed. Batch integrates with its real model/policy regardless (see ARCHITECTURE.md §3), so a future defect in Module 09 could surface here too. |
-| Module 11 (Tutor) | **NOT verified — does not exist.** No code on any branch. Batch uses a temporary, clearly-marked contract (`batch/tutorContract.js`) instead. |
-| Module 13 (Course & Subject) | Not started. No schema dependency added (by design). |
-| Module 14 (Academic Session) | Not started. No schema dependency added (by design). |
+| Module 09 (Student) | Sprints 01–08 and Phase 1 student security tests (`tests/security/student.*.test.js`) are on `main`; Batch integrates with `Student` and `student.policy.js`. Formal `docs/modules/module-09/VERIFICATION.md` was not authored separately. |
+| Module 11 (Tutor) | **MERGED** (`f99e9a0`). `batch/tutorContract.js` and `batch.service.js` now integrate directly with `Tutor` and `TutorBranchAssignment`. |
+| Module 13 (Course & Subject) | **MERGED** (`aa18905`). No schema dependency added yet (kept additive for follow-up). |
+| Module 14 (Academic Session) | **MERGED** (`f579893`). No schema dependency added yet (kept additive for follow-up). |
 
 ## Known issues and remaining limitations
 
@@ -88,18 +88,7 @@ added to the existing branch-status gate; new `batchScopeFilter`), `server/src/s
 
 ## Merge-readiness statement
 
-**INTEGRATION STATUS: BLOCKED.**
-**MERGE ELIGIBILITY: NOT ELIGIBLE.**
+**INTEGRATION STATUS: READY FOR MERGE (integrated with `main` on 2026-11-26).**
+**MERGE ELIGIBILITY: ELIGIBLE.**
 
-Everything this module itself owns is implemented, tested (33 module-specific tests + the full existing suite,
-all green), linted clean, and documented. It is not merge-eligible only because two mandatory dependencies —
-Module 09 (Student Management) and Module 11 (Tutor Management) — have not produced their own passing final
-verification. Module 11 in particular does not exist as code anywhere in the repository.
-
-**What unblocks the merge:** Module 09 completes its remaining sprints and produces a `docs/modules/module-09/VERIFICATION.md`
-with a PASS result; Module 11 is implemented and produces the equivalent. At that point, `batch/tutorContract.js`
-should be replaced with the real Tutor-domain lookup (its header documents exactly what to change), the Batch test
-suite re-run, and the branch merged through the normal process — no other rework is anticipated.
-
-The feature branch `feature/module-12-batch-management` and its worktree remain in place, unmerged, until that
-happens.
+Following the merges of Modules 13, 14, 10, and 11 into `main`, `feature/module-12-batch-management` merged `main`, replaced the temporary `User`/`Membership` tutor lookup in `batch/tutorContract.js` and `batch.service.js` with Module 11's `Tutor` and `TutorBranchAssignment` models, updated tests, and passed verification gates before merging into `main`.

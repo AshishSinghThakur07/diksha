@@ -19,7 +19,7 @@ const sessionCookie = (setCookie) => {
   return header.split(';')[0] === 'token=' ? '' : header.split(';')[0];
 };
 
-const createClient = (baseUrl) => async (method, path, { body, cookie, token } = {}) => {
+const createHttpClient = (baseUrl) => async (method, path, { body, cookie, token } = {}) => {
   const headers = {};
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (cookie) headers.cookie = cookie;
@@ -50,7 +50,7 @@ const startApp = async () => {
 
   return {
     baseUrl,
-    client: createClient(baseUrl),
+    client: createHttpClient(baseUrl),
     close: () => new Promise((resolve) => server.close(resolve)),
   };
 };
@@ -61,4 +61,4 @@ const authCookie = (user) => {
   return `token=${generateToken(user._id.toString())}`;
 };
 
-module.exports = { startApp, createClient, authCookie, sessionCookie };
+module.exports = { startApp, createHttpClient, authCookie, sessionCookie };

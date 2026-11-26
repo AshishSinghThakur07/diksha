@@ -1,26 +1,22 @@
 // server/src/batch/tutorContract.js
-// TEMPORARY, DOCUMENTED CONTRACT for "who counts as a tutor", used ONLY until Module 11 (Tutor Management) ships a
-// verified domain. At the time this was written, `feature/module-11-tutor-management` has no tutor-specific code on
-// any branch — no Tutor model, service, or routes exist anywhere in the repository.
+// Resolves and verifies a Module 11 Tutor record for a branch before assigning them to a batch.
 //
-// Until then, a "tutor" a batch may assign is: a User, in this institute, who is active, whose canonical role is
-// TUTOR, AND who holds an ACTIVE Membership of role TUTOR granting the batch's branch. All four are re-verified here
-// on every assignment — never trusted from the request, never cached on the batch.
+// A tutor a batch may assign must be:
+//   1. a Tutor record in this institute (`byTenant(access.instituteId)`)
+//   2. currently active and not archived (`status === 'active'`, `archivedAt === null`)
+//   3. explicitly assigned to the batch's branch via `TutorBranchAssignment`
 //
-// When Module 11 lands and passes its own verification, this file is the single place to replace: swap the User/
-// Membership lookup below for the real Tutor-domain lookup, keep `loadVerifiedTutor`'s signature and 404 semantics
-// (a tutor outside the caller's scope must stay indistinguishable from a missing one), and remove this notice. See
-// docs/modules/module-12/ARCHITECTURE.md §2.
+// Any failure (not found, wrong institute, inactive/suspended/archived, or not assigned to this branch) is reported
+// identically as 404 ("Tutor not found.") — never a 403, so a caller cannot probe ids outside their scope.
 
-const User = require('../models/User');
-const Membership = require('../models/Membership');
+const Tutor = require('../models/Tutor');
+const { TUTOR_STATUS } = require('../models/Tutor');
+const TutorBranchAssignment = require('../models/TutorBranchAssignment');
+const { fullName } = require('../services/tutor.dto');
 const AppError = require('../utils/AppError');
-const { ROLES, toCanonicalRole } = require('../authorization/roles');
 
 /**
- * Resolve and verify a tutor for the given branch. Any failure (not found, wrong role, inactive user, no active
- * TUTOR membership granting this branch) is reported identically as "Tutor not found." — never a 403, so a caller
- * cannot use this endpoint to probe for the existence of a user outside their scope.
+ * Resolve and verify a tutor for the given branch.
  *
  * @param {object} access  AccessContext — only its instituteId is used (tenant scope)
  * @param {{ _id: any }} branch  the batch's branch (already verified to belong to this institute)
@@ -28,21 +24,16 @@ const { ROLES, toCanonicalRole } = require('../authorization/roles');
  * @returns {Promise<{ id: string, name: string }>}
  */
 const loadVerifiedTutor = async (access, branch, tutorId) => {
-  const user = await User.findOne({ _id: tutorId, instituteId: access.instituteId, status: 'active' }).lean();
-  if (!user || toCanonicalRole(user.role) !== ROLES.TUTOR) throw AppError.notFound('Tutor not found.');
-
-  const membership = await Membership.findOne({
-    userId: user._id,
-    instituteId: access.instituteId,
-    role: ROLES.TUTOR,
-    status: 'active',
-    branchIds: branch._id,
-  })
+  const tutor = await Tutor.findOne({ _id: tutorId, status: TUTOR_STATUS.ACTIVE, archivedAt: null })
     .byTenant(access.instituteId)
     .lean();
-  if (!membership) throw AppError.notFound('Tutor not found.');
+  if (!tutor) throw AppError.notFound('Tutor not found.');
 
-  return { id: String(user._id), name: user.fullName };
+  const assigned = await TutorBranchAssignment.exists({ tutorId: tutor._id, branchId: branch._id })
+    .byTenant(access.instituteId);
+  if (!assigned) throw AppError.notFound('Tutor not found.');
+
+  return { id: String(tutor._id), name: fullName(tutor) };
 };
 
 module.exports = { loadVerifiedTutor };
