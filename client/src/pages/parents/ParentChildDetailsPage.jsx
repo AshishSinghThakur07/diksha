@@ -9,6 +9,7 @@ import { Badge, EmptyState, Skeleton, StatusBadge } from '../../components/data-
 import { Alert } from '../../components/feedback';
 import { getMyChildDetails, describeError } from '../../services/parentPortalService';
 import { formatDay } from '../../utils/studentPresentation';
+import { formatAttendancePercentage } from '../../services/attendanceService';
 
 const RELATIONSHIP_LABELS = {
   MOTHER: 'Mother',
@@ -88,7 +89,7 @@ export const ParentChildDetailsPage = () => {
     );
   }
 
-  const { child, batches = [], currentSession } = data;
+  const { child, batches = [], currentSession, attendanceSummary } = data;
   const relLabel = RELATIONSHIP_LABELS[child.relationship?.relationshipType] || child.relationship?.relationshipType || 'Guardian';
 
   return (
@@ -200,11 +201,44 @@ export const ParentChildDetailsPage = () => {
         </section>
 
         <Card>
+          <Card.Header className="flex items-center justify-between">
+            <h2 className="text-base font-semibold text-slate-900">Attendance Overview</h2>
+            <Link to="/dashboard/attendance" className="text-xs font-semibold text-primary-700 hover:underline">
+              View Monthly Calendar &amp; History →
+            </Link>
+          </Card.Header>
+          <Card.Body className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
+            <div>
+              <p className="text-xs text-slate-500">Attendance Rate</p>
+              <p className="text-lg font-bold text-primary-700">
+                {formatAttendancePercentage(attendanceSummary?.attendancePercentage)}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Present</p>
+              <p className="text-lg font-semibold text-emerald-700">{attendanceSummary?.presentCount ?? 0}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Late</p>
+              <p className="text-lg font-semibold text-amber-700">{attendanceSummary?.lateCount ?? 0}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Absent</p>
+              <p className="text-lg font-semibold text-rose-700">{attendanceSummary?.absentCount ?? 0}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Leave</p>
+              <p className="text-lg font-semibold text-sky-700">{attendanceSummary?.leaveCount ?? 0}</p>
+            </div>
+          </Card.Body>
+        </Card>
+
+        <Card>
           <Card.Header>
             <h2 className="text-base font-semibold text-slate-900">Upcoming Academic Modules</h2>
           </Card.Header>
           <Card.Body className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
-            {['Attendance', 'Assessments & Results', 'Assignments & Homework', 'Fee Payments'].map((label) => (
+            {['Assessments & Results', 'Assignments & Homework', 'Fee Payments', 'Announcements'].map((label) => (
               <div key={label} className="rounded-lg border border-slate-200 p-3 flex items-center justify-between">
                 <span className="font-medium text-slate-700">{label}</span>
                 <Badge variant="secondary">Coming Soon</Badge>

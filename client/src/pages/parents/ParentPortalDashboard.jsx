@@ -17,6 +17,7 @@ import {
   describeError,
 } from '../../services/parentPortalService';
 import { formatDay } from '../../utils/studentPresentation';
+import { formatAttendancePercentage } from '../../services/attendanceService';
 
 const RELATIONSHIP_LABELS = {
   MOTHER: 'Mother',
@@ -26,10 +27,10 @@ const RELATIONSHIP_LABELS = {
 };
 
 const UPCOMING_MODULE_CARDS = [
-  { key: 'attendance', label: 'Attendance Tracking', note: 'Daily & monthly session attendance will appear when Attendance is enabled.' },
   { key: 'assessments', label: 'Test & Exam Reports', note: 'Published test scores and progress remarks arrive with Assessments.' },
   { key: 'assignments', label: 'Homework & Assignments', note: 'Assigned tasks and submission status arrive with Assignments.' },
   { key: 'fees', label: 'Fee Invoices & Payments', note: 'Installments, receipts, and fee history arrive with Fee Management.' },
+  { key: 'announcements', label: 'Institute Announcements', note: 'Important parent notices and circulars arrive with Announcements.' },
 ];
 
 export const ParentPortalDashboard = () => {
@@ -298,7 +299,23 @@ export const ParentPortalDashboard = () => {
               <Button variant="secondary" size="sm">Open Academic Overview</Button>
             </Link>
           </Card.Header>
-          <Card.Body>
+          <Card.Body className="space-y-4">
+            {selectedChild.attendanceSummary && (
+              <div className="flex flex-col gap-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-0.5">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
+                    Attendance Overview — {formatAttendancePercentage(selectedChild.attendanceSummary.attendancePercentage)}
+                  </p>
+                  <p className="text-xs text-slate-600">
+                    Present {selectedChild.attendanceSummary.presentCount} · Late {selectedChild.attendanceSummary.lateCount} · Absent {selectedChild.attendanceSummary.absentCount} · Leave {selectedChild.attendanceSummary.leaveCount}
+                    {selectedChild.attendanceSummary.lastMarkedDate ? ` · Last marked ${selectedChild.attendanceSummary.lastMarkedDate}` : ''}
+                  </p>
+                </div>
+                <Link to="/dashboard/attendance" className="text-xs font-semibold text-primary-700 hover:underline shrink-0">
+                  Open Attendance Calendar →
+                </Link>
+              </div>
+            )}
             {selectedChild.batches.length === 0 ? (
               <p className="text-sm text-slate-500">This student is not currently enrolled in any active batches.</p>
             ) : (

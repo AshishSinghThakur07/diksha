@@ -37,6 +37,7 @@ import ParentEditPage from './pages/parents/ParentEditPage';
 import ParentChildDetailsPage from './pages/parents/ParentChildDetailsPage';
 import UserListPage from './pages/users/UserListPage';
 import TimetablePage from './pages/timetables/TimetablePage';
+import AttendancePage from './pages/attendance/AttendancePage';
 import TutorListPage from './pages/tutors/TutorListPage';
 import TutorCreatePage from './pages/tutors/TutorCreatePage';
 import TutorDetailsPage from './pages/tutors/TutorDetailsPage';
@@ -47,6 +48,9 @@ import CourseDetailPage from './pages/courses/CourseDetailPage';
 import SubjectListPage from './pages/subjects/SubjectListPage';
 import SubjectFormPage from './pages/subjects/SubjectFormPage';
 import AcademicSessionListPage from './pages/academicSessions/AcademicSessionListPage';
+import AcademicSessionCreatePage from './pages/academicSessions/AcademicSessionCreatePage';
+import AcademicSessionDetailsPage from './pages/academicSessions/AcademicSessionDetailsPage';
+import AcademicSessionEditPage from './pages/academicSessions/AcademicSessionEditPage';
 import BatchListPage from './pages/batches/BatchListPage';
 import BatchCreatePage from './pages/batches/BatchCreatePage';
 import BatchDetailsPage from './pages/batches/BatchDetailsPage';
@@ -177,6 +181,9 @@ const AppRoutes = () => (
       {/* Timetable Management (Module 16): role-scoped admin CRUD + teacher/student/parent schedules */}
       <Route path="/dashboard/timetables" element={<ProtectedRoute><TimetablePage /></ProtectedRoute>} />
 
+      {/* Attendance Management (Module 17): marking, analytics, calendars, and reporting */}
+      <Route path="/dashboard/attendance" element={<ProtectedRoute><AttendancePage /></ProtectedRoute>} />
+
       {/* Tutor management (Module 11): needs a session; the server authorizes every request */}
       <Route path="/dashboard/teachers" element={<ProtectedRoute><TutorListPage /></ProtectedRoute>} />
       <Route path="/dashboard/teachers/new" element={<ProtectedRoute><TutorCreatePage /></ProtectedRoute>} />
@@ -194,6 +201,9 @@ const AppRoutes = () => (
 
       {/* Academic Sessions (Module 14): needs a session; the server authorizes every request. */}
       <Route path="/dashboard/academic-sessions" element={<ProtectedRoute><AcademicSessionListPage /></ProtectedRoute>} />
+      <Route path="/dashboard/academic-sessions/new" element={<ProtectedRoute><AcademicSessionCreatePage /></ProtectedRoute>} />
+      <Route path="/dashboard/academic-sessions/:sessionId" element={<ProtectedRoute><AcademicSessionDetailsPage /></ProtectedRoute>} />
+      <Route path="/dashboard/academic-sessions/:sessionId/edit" element={<ProtectedRoute><AcademicSessionEditPage /></ProtectedRoute>} />
 
       {/* Batch management (Module 12): needs a session; the server authorizes every request */}
       <Route path="/dashboard/batches" element={<ProtectedRoute><BatchListPage /></ProtectedRoute>} />
