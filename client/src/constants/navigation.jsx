@@ -102,6 +102,7 @@ const RAW_NAVIGATION = {
     { label: 'Courses',       path: '/dashboard/courses',     icon: Icons.Courses },
     { label: 'Subjects',      path: '/dashboard/subjects',    icon: Icons.Courses },
     { label: 'Batches',       path: '/dashboard/batches',     icon: Icons.Batches },
+    { label: 'Timetable',     path: '/dashboard/timetables',  icon: Icons.Sessions },
     { label: 'Students',      path: '/dashboard/students',    icon: Icons.Students },
     { label: 'Parents',       path: '/dashboard/parents',     icon: Icons.Parents },
     { label: 'Teachers',      path: '/dashboard/teachers',    icon: Icons.Teachers },
@@ -129,6 +130,7 @@ const RAW_NAVIGATION = {
     { label: 'Courses',       path: '/dashboard/courses',     icon: Icons.Courses },
     { label: 'Subjects',      path: '/dashboard/subjects',    icon: Icons.Courses },
     { label: 'Batches',       path: '/dashboard/batches',     icon: Icons.Batches },
+    { label: 'Timetable',     path: '/dashboard/timetables',  icon: Icons.Sessions },
     { label: 'Students',      path: '/dashboard/students',    icon: Icons.Students },
     { label: 'Parents',       path: '/dashboard/parents',     icon: Icons.Parents },
     { label: 'Teachers',      path: '/dashboard/teachers',    icon: Icons.Teachers },
@@ -141,6 +143,7 @@ const RAW_NAVIGATION = {
   // ── 3. TEACHER ─────────────────────────────────────────────────
   teacher: [
     { label: 'My Classes',    path: '/dashboard',            icon: Icons.Dashboard },
+    { label: 'Timetable',     path: '/dashboard/timetables', icon: Icons.Sessions },
     { label: 'My Batches',    path: '/dashboard/batches',     icon: Icons.Batches },
     { label: 'Attendance',    path: '/dashboard/attendance',  icon: Icons.Attendance },
     { label: 'Assessments',   path: '/dashboard/assessments', icon: Icons.Assessments },
@@ -150,6 +153,7 @@ const RAW_NAVIGATION = {
   // ── 4. STUDENT ─────────────────────────────────────────────────
   student: [
     { label: 'Dashboard',     path: '/dashboard',            icon: Icons.Dashboard },
+    { label: 'Timetable',     path: '/dashboard/timetables', icon: Icons.Sessions },
     { label: 'My Batch',      path: '/dashboard/batch',       icon: Icons.Batches },
     { label: 'Attendance',    path: '/dashboard/attendance',  icon: Icons.Attendance },
     { label: 'Tests & Scores',path: '/dashboard/assessments', icon: Icons.Assessments },
@@ -160,6 +164,7 @@ const RAW_NAVIGATION = {
   // ── 5. PARENT ──────────────────────────────────────────────────
   parent: [
     { label: 'Child Progress',path: '/dashboard',            icon: Icons.Dashboard },
+    { label: 'Timetable',     path: '/dashboard/timetables', icon: Icons.Sessions },
     { label: 'Attendance',    path: '/dashboard/attendance',  icon: Icons.Attendance },
     { label: 'Test Reports',  path: '/dashboard/assessments', icon: Icons.Assessments },
     { label: 'Fee Payments',  path: '/dashboard/fees',        icon: Icons.Fees },

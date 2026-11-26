@@ -135,7 +135,16 @@ const PARENT_PORTAL = Object.freeze({
   PARENT_PORTAL_UPDATE_PROFILE: 'parent_portal.update_profile',
 });
 
-const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...COURSE, ...SUBJECT, ...SESSION, ...PARENT, ...TUTOR, ...BATCH, ...USER, ...PARENT_PORTAL });
+// Timetable Management (Module 16).
+const TIMETABLE = Object.freeze({
+  TIMETABLE_CREATE:   'timetable.create',
+  TIMETABLE_READ:     'timetable.read',
+  TIMETABLE_UPDATE:   'timetable.update',
+  TIMETABLE_DELETE:   'timetable.delete',
+  TIMETABLE_READ_OWN: 'timetable.read_own',
+});
+
+const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...COURSE, ...SUBJECT, ...SESSION, ...PARENT, ...TUTOR, ...BATCH, ...USER, ...PARENT_PORTAL, ...TIMETABLE });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
 const DASHBOARD_PERMISSIONS = Object.freeze(Object.values(DASHBOARD));
@@ -148,6 +157,7 @@ const TUTOR_PERMISSIONS = Object.freeze(Object.values(TUTOR));
 const BATCH_PERMISSIONS = Object.freeze(Object.values(BATCH));
 const USER_PERMISSIONS = Object.freeze(Object.values(USER));
 const PARENT_PORTAL_PERMISSIONS = Object.freeze(Object.values(PARENT_PORTAL));
+const TIMETABLE_PERMISSIONS = Object.freeze(Object.values(TIMETABLE));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ROLE_PERMISSIONS = Object.freeze({
@@ -180,7 +190,12 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...PARENT_PERMISSIONS,
     ...TUTOR_PERMISSIONS,
     ...BATCH_PERMISSIONS,
+    // user account provisioning & management (institute-wide)
     ...USER_PERMISSIONS,
+    TIMETABLE.TIMETABLE_CREATE,
+    TIMETABLE.TIMETABLE_READ,
+    TIMETABLE.TIMETABLE_UPDATE,
+    TIMETABLE.TIMETABLE_DELETE,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -219,11 +234,15 @@ const ROLE_PERMISSIONS = Object.freeze({
     BATCH.BATCH_UPDATE,
     BATCH.BATCH_MANAGE_STUDENTS,
     BATCH.BATCH_MANAGE_TUTORS,
+    TIMETABLE.TIMETABLE_CREATE,
+    TIMETABLE.TIMETABLE_READ,
+    TIMETABLE.TIMETABLE_UPDATE,
+    TIMETABLE.TIMETABLE_DELETE,
   ]),
   // Future branch-scoped roles: see their own branch and what the plan allows (least privilege).
-  [ROLES.TUTOR]:   new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ]),
-  [ROLES.STUDENT]: new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ]),
-  [ROLES.PARENT]:  new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ, ...PARENT_PORTAL_PERMISSIONS]),
+  [ROLES.TUTOR]:   new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ, TIMETABLE.TIMETABLE_READ_OWN]),
+  [ROLES.STUDENT]: new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ, TIMETABLE.TIMETABLE_READ_OWN]),
+  [ROLES.PARENT]:  new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ, ...PARENT_PORTAL_PERMISSIONS, TIMETABLE.TIMETABLE_READ_OWN]),
 });
 
 /** Does this role hold the permission at all (ignoring which branch)? Unknown role → false. */
@@ -259,6 +278,8 @@ module.exports = {
   USER_PERMISSIONS,
   PARENT_PORTAL,
   PARENT_PORTAL_PERMISSIONS,
+  TIMETABLE,
+  TIMETABLE_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,
