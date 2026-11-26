@@ -1,0 +1,40 @@
+name: DIKSHA CI
+
+on:
+  push:
+    branches: [main, 'module-*']
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm install --workspaces --if-present && npm ci
+
+      - name: Lint server and shared code
+        run: npm run lint
+
+      - name: Lint client
+        run: npm --prefix client run lint
+
+      - name: Build client PWA bundle
+        run: npm --prefix client run build
+
+      - name: Run server, integration, API, unit, and security tests
+        run: npm --prefix server test
+        env:
+          JWT_SECRET: ci-test-jwt-secret-minimum-32-characters
+          JWT_REFRESH_SECRET: ci-test-refresh-secret-minimum-32-chars
+          NODE_ENV: test
