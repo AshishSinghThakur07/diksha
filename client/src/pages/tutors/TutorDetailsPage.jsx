@@ -8,7 +8,7 @@ import { Button, Card, Tabs } from '../../components/ui';
 import { tabId, tabPanelId } from '../../components/ui/Tabs';
 import { Alert } from '../../components/feedback';
 import { EmptyState, Skeleton, StatusBadge } from '../../components/data-display';
-import { TutorLifecycleActions, TutorBranchAssociationsPanel, TutorExpertisePanel } from '../../components/tutors';
+import { TutorLifecycleActions, TutorBranchAssociationsPanel, TutorExpertisePanel, TutorAccountLinkPanel } from '../../components/tutors';
 import { useTutor } from '../../hooks/useTutor';
 
 const PREFIX = 'tutor';
@@ -137,6 +137,7 @@ export const TutorDetailsPage = () => {
           {tab === 'overview' && (
             <div className="space-y-6">
               <Overview tutor={tutor} />
+              <TutorAccountLinkPanel tutor={tutor} onChanged={onChanged} />
               {tutor.permissions.update && <TutorExpertisePanel tutor={tutor} onChanged={onChanged} />}
             </div>
           )}

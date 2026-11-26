@@ -57,4 +57,17 @@ const removeBranch = handle(async (req, res) => {
   res.status(200).json({ success: true, message: 'Branch removed.', data });
 });
 
-module.exports = { list, get, create, update, updateExpertise, changeStatus, archive, getBranches, assignBranch, removeBranch };
+const linkAccount = handle(async (req, res) => {
+  const tutor = await tutorService.linkTutorAccount(req.access, req.params.tutorId, req.body);
+  res.status(200).json({ success: true, message: 'Tutor account linked.', data: { tutor } });
+});
+
+const unlinkAccount = handle(async (req, res) => {
+  const tutor = await tutorService.unlinkTutorAccount(req.access, req.params.tutorId, req.body);
+  res.status(200).json({ success: true, message: 'Tutor account unlinked.', data: { tutor } });
+});
+
+module.exports = {
+  list, get, create, update, updateExpertise, changeStatus, archive, getBranches, assignBranch, removeBranch,
+  linkAccount, unlinkAccount,
+};

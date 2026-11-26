@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const db = require('../helpers/db');
 const api = require('../helpers/api');
 const { build } = require('../helpers/world');
-const { Tutor, TutorBranchAssignment, Branch, createTutor, createPlan, provisionSubscription } = require('../helpers/factories');
+const { Tutor, TutorBranchAssignment, Branch, createTutor, createUser, createPlan, provisionSubscription } = require('../helpers/factories');
 const { src } = require('../helpers/server');
 
 const TutorEvent = src('models/TutorEvent');
@@ -197,5 +197,61 @@ describe('branch associations over HTTP', () => {
     await TutorBranchAssignment.create({ instituteId: w.A._id, tutorId: t._id, branchId: w.a1._id });
     const res = await http.post(`/api/tutors/${t._id}/branches`, { as: w.adminA1, body: { branchId: String(w.a2._id) } });
     assert.equal(res.status, 404);
+  });
+});
+
+describe('portal account linking over HTTP', () => {
+  test('ownerA can link an existing teacher user, provision a new teacher user, enforce uniqueness, reject wrong roles, and unlink', async () => {
+    const t1 = await createTutor(w.A._id, { firstName: 'Ramesh', lastName: 'Kulkarni', phone: '9812345670' });
+    const t2 = await createTutor(w.A._id, { firstName: 'Neha', lastName: 'Joshi', phone: '9812345671' });
+
+    // Non-institute-admin cannot link (403)
+    assert.equal((await http.post(`/api/tutors/${t1._id}/account-link`, { as: w.adminA1, body: { userId: String(w.tutorA1._id) } })).status, 403);
+    assert.equal((await http.post(`/api/tutors/${t1._id}/account-link`, { as: w.tutorA1, body: { userId: String(w.tutorA1._id) } })).status, 403);
+
+    // Wrong role rejected (400)
+    const wrongRole = await http.post(`/api/tutors/${t1._id}/account-link`, { as: w.ownerA, body: { userId: String(w.parentA1._id) } });
+    assert.equal(wrongRole.status, 400);
+    assert.equal(wrongRole.body.code, 'INVALID_ACCOUNT_ROLE');
+
+    // Cross-tenant target tutor or target user -> 404
+    const tutorUserB = await createUser(w.B._id, 'teacher');
+    assert.equal((await http.post(`/api/tutors/${t1._id}/account-link`, { as: w.ownerB, body: { userId: String(tutorUserB._id) } })).status, 404);
+    assert.equal((await http.post(`/api/tutors/${t1._id}/account-link`, { as: w.ownerA, body: { userId: String(tutorUserB._id) } })).status, 404);
+
+    // Link existing teacher user (w.tutorA1)
+    const linked = await http.post(`/api/tutors/${t1._id}/account-link`, { as: w.ownerA, body: { userId: String(w.tutorA1._id) } });
+    assert.equal(linked.status, 200);
+    assert.equal(linked.body.data.tutor.linked, true);
+    assert.equal(linked.body.data.tutor.linkedUserId, String(w.tutorA1._id));
+    assert.equal(linked.body.data.tutor.linkedUser.id, String(w.tutorA1._id));
+
+    // Duplicate user link to second tutor -> 409 ACCOUNT_ALREADY_LINKED
+    const dupUser = await http.post(`/api/tutors/${t2._id}/account-link`, { as: w.ownerA, body: { userId: String(w.tutorA1._id) } });
+    assert.equal(dupUser.status, 409);
+    assert.equal(dupUser.body.code, 'ACCOUNT_ALREADY_LINKED');
+
+    // Provision + link new teacher login on t2
+    const provisioned = await http.post(`/api/tutors/${t2._id}/account-link`, {
+      as: w.ownerA,
+      body: { email: 'neha.tutor@example.com', password: 'Password123!' },
+    });
+    assert.equal(provisioned.status, 200);
+    assert.equal(provisioned.body.data.tutor.linked, true);
+    assert.equal(provisioned.body.data.tutor.linkedUser.email, 'neha.tutor@example.com');
+
+    // Newly provisioned teacher login works immediately
+    const login = await http.post('/api/auth/login', { body: { email: 'neha.tutor@example.com', password: 'Password123!' } });
+    assert.equal(login.status, 200);
+    assert.equal(login.body.data.user.role, 'teacher');
+
+    // Unlink t1
+    const unlinked = await http.post(`/api/tutors/${t1._id}/account-unlink`, { as: w.ownerA, body: { reason: 'Reassigning login' } });
+    assert.equal(unlinked.status, 200);
+    assert.equal(unlinked.body.data.tutor.linked, false);
+    assert.equal(unlinked.body.data.tutor.linkedUserId, null);
+
+    const events = await TutorEvent.find({ tutorId: t1._id }).byTenant(w.A._id).sort({ createdAt: 1 }).lean();
+    assert.deepEqual(events.map((e) => e.type), ['TUTOR_ACCOUNT_LINKED', 'TUTOR_ACCOUNT_UNLINKED']);
   });
 });

@@ -147,7 +147,39 @@ const archiveSchema = z.strictObject({ reason: text(200, 'Reason').optional() })
 
 const branchAssignSchema = z.strictObject({ branchId: objectIdSchema });
 
-const linkAccountSchema = z.strictObject({ userId: objectIdSchema });
+const linkExistingUserSchema = z.strictObject({ userId: objectIdSchema });
+const linkAccountSchema = linkExistingUserSchema;
+
+const provisionAndLinkUserSchema = z.strictObject({
+  email: z.preprocess(
+    (v) => (v === undefined || v === null ? '' : v),
+    z
+      .string()
+      .trim()
+      .toLowerCase()
+      .min(1, 'Email is required.')
+      .max(254, 'Email cannot exceed 254 characters.')
+      .refine((v) => EMAIL_REGEX.test(v), MSG.email)
+  ),
+  password: z.preprocess(
+    (v) => (v === undefined || v === null ? '' : v),
+    z.string().min(8, 'Password must be at least 8 characters long.').max(128, 'Password cannot exceed 128 characters.')
+  ),
+  fullName: z.string().trim().min(2, 'Full name must be at least 2 characters.').max(100, 'Full name cannot exceed 100 characters.').optional(),
+  phone: fields.phone().optional(),
+  preferredLanguage: z.enum(['en', 'hi'], { message: 'Preferred language must be "en" or "hi".' }).optional(),
+});
+
+const parseLinkTutorAccount = (body) => {
+  if (body && typeof body === 'object' && Object.hasOwn(body, 'userId')) {
+    return parse(linkExistingUserSchema, body);
+  }
+  return parse(provisionAndLinkUserSchema, body);
+};
+
+const unlinkTutorAccountSchema = z.strictObject({
+  reason: text(200, 'Reason').optional(),
+});
 
 // ─── List query (stray parameters are stripped) ───────────────────────────────
 const SORTS = ['name', '-name', 'tutorCode', '-tutorCode', '-createdAt', 'createdAt'];
@@ -176,7 +208,11 @@ module.exports = {
   changeStatusSchema,
   archiveSchema,
   branchAssignSchema,
+  linkExistingUserSchema,
+  provisionAndLinkUserSchema,
   linkAccountSchema,
+  parseLinkTutorAccount,
+  unlinkTutorAccountSchema,
   listQuerySchema,
   objectIdSchema,
   NAME_REGEX,

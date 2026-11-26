@@ -21,10 +21,13 @@
 const Tutor = require('../models/Tutor');
 const Branch = require('../models/Branch');
 const TutorBranchAssignment = require('../models/TutorBranchAssignment');
+const User = require('../models/User');
 const AppError = require('../utils/AppError');
 const clock = require('../subscription/clock');
+const { STATUS, ROLES } = require('../utils/schema/baseSchema');
 const { PERMISSIONS } = require('../authorization/permissions');
 const { loadScopedBranch } = require('./branch.policy');
+const userService = require('./user.service');
 const { canTransition, isReinstatement } = require('../tutor/lifecycle');
 const { searchTermsFor, searchTokens } = require('../tutor/derive');
 const { assertTutorCapacity, enforceTutorLimitAfterWrite } = require('../tutor/capacity');
@@ -36,7 +39,7 @@ const {
 } = require('./tutor.policy');
 const {
   parse, SENSITIVE_FIELDS, createTutorSchema, updateTutorSchema, expertiseSchema, changeStatusSchema, archiveSchema,
-  branchAssignSchema, listQuerySchema,
+  branchAssignSchema, parseLinkTutorAccount, unlinkTutorAccountSchema, listQuerySchema,
 } = require('../validators/tutor.validator');
 
 const SORTS = {
@@ -109,8 +112,14 @@ const searchTutors = (access, query = {}) => listTutors(access, query);
 const getTutor = async (access, id) => {
   assertAllowed(access, PERMISSIONS.TUTOR_READ);
   const tutor = await loadScopedTutor(access, id);
-  const branches = (await loadBranchesForTutors(access, [tutor._id])).get(String(tutor._id)) || [];
-  return toTutorDTO(tutor, access, { branches });
+  const [branchMap, linkedUser] = await Promise.all([
+    loadBranchesForTutors(access, [tutor._id]),
+    tutor.linkedUserId
+      ? User.findOne({ _id: tutor.linkedUserId, instituteId: access.instituteId }).select('fullName email phone role status').lean()
+      : null,
+  ]);
+  const branches = branchMap.get(String(tutor._id)) || [];
+  return toTutorDTO(tutor, access, { branches, linkedUser });
 };
 
 const getTutorBranches = async (access, id) => {
@@ -407,7 +416,139 @@ const removeTutorFromBranch = async (access, tutorId, branchId) => {
   return { branches };
 };
 
+// ─── account linking ──────────────────────────────────────────────────────────
+const linkTutorAccount = async (access, id, body = {}) => {
+  assertAllowed(access, PERMISSIONS.TUTOR_MANAGE_ACCOUNT_LINK);
+  const tutor = await loadScopedTutor(access, id);
+  assertNotArchived(tutor);
+  if (tutor.status !== 'active') {
+    throw AppError.conflict('Only an active tutor record can be linked to a user account.', { code: 'TUTOR_NOT_ACTIVE' });
+  }
+  if (tutor.linkedUserId) {
+    throw AppError.conflict('This tutor record already has a linked user account. Unlink it first.', {
+      code: 'TUTOR_ALREADY_LINKED',
+    });
+  }
+
+  const input = parseLinkTutorAccount(body);
+  let targetUser = null;
+  let provisionedId = null;
+
+  if (input.userId !== undefined) {
+    const existingUser = await User.findOne({ _id: input.userId, instituteId: access.instituteId })
+      .select('fullName email phone role status')
+      .lean();
+    if (!existingUser) {
+      throw AppError.notFound('User account not found.');
+    }
+    if (existingUser.role !== ROLES.TEACHER) {
+      throw AppError.badRequest('Only a user account with role "teacher" can be linked to a tutor profile.', {
+        code: 'INVALID_ACCOUNT_ROLE',
+      });
+    }
+    if (existingUser.status !== STATUS.ACTIVE) {
+      throw AppError.conflict('Only an active user account can be linked to a tutor profile.', {
+        code: 'USER_NOT_ACTIVE',
+      });
+    }
+    const alreadyLinked = await Tutor.exists({ linkedUserId: existingUser._id }).byTenant(access.instituteId);
+    if (alreadyLinked) {
+      throw AppError.conflict('That user account is already linked to another tutor record.', {
+        code: 'ACCOUNT_ALREADY_LINKED',
+      });
+    }
+    targetUser = existingUser;
+  } else {
+    const derivedName = [tutor.firstName, tutor.middleName, tutor.lastName].filter(Boolean).join(' ').trim();
+    const fallbackName = derivedName.length >= 2 ? derivedName : `${derivedName || 'Tutor'} Faculty`;
+    const createdUser = await userService.provisionInstituteUser(access, {
+      fullName: input.fullName || fallbackName,
+      email: input.email,
+      password: input.password,
+      role: ROLES.TEACHER,
+      phone: input.phone ?? '',
+      preferredLanguage: input.preferredLanguage || 'en',
+    });
+    targetUser = {
+      _id: createdUser.id,
+      fullName: createdUser.fullName,
+      email: createdUser.email,
+      phone: createdUser.phone,
+      role: createdUser.role,
+      status: createdUser.status,
+    };
+    provisionedId = createdUser.id;
+  }
+
+  let updated;
+  try {
+    updated = await Tutor.findOneAndUpdate(
+      { _id: tutor._id, archivedAt: null, linkedUserId: null },
+      {
+        $set: {
+          linkedUserId: targetUser._id,
+          linkedAt: clock.now(),
+          linkedBy: access.userId,
+          updatedBy: access.userId,
+        },
+      },
+      { new: true, runValidators: true }
+    )
+      .byTenant(access.instituteId)
+      .lean();
+  } catch (err) {
+    if (provisionedId) {
+      await User.deleteOne({ _id: provisionedId, instituteId: access.instituteId }).catch(() => {});
+    }
+    throw mapWriteError(err);
+  }
+
+  if (!updated) {
+    if (provisionedId) {
+      await User.deleteOne({ _id: provisionedId, instituteId: access.instituteId }).catch(() => {});
+    }
+    throw staleError();
+  }
+
+  await recordTutorEvent(access, updated, { type: 'TUTOR_ACCOUNT_LINKED', fields: ['linkedUserId'] });
+  const branches = (await loadBranchesForTutors(access, [updated._id])).get(String(updated._id)) || [];
+  return toTutorDTO(updated, access, { branches, linkedUser: targetUser });
+};
+
+const unlinkTutorAccount = async (access, id, body = {}) => {
+  assertAllowed(access, PERMISSIONS.TUTOR_MANAGE_ACCOUNT_LINK);
+  const tutor = await loadScopedTutor(access, id);
+  assertNotArchived(tutor);
+  const input = parse(unlinkTutorAccountSchema, body);
+
+  if (!tutor.linkedUserId) {
+    throw AppError.conflict('This tutor record does not have a linked user account.', {
+      code: 'TUTOR_NOT_LINKED',
+    });
+  }
+
+  const updated = await Tutor.findOneAndUpdate(
+    { _id: tutor._id, archivedAt: null, linkedUserId: tutor.linkedUserId },
+    {
+      $set: {
+        linkedUserId: null,
+        linkedAt: null,
+        linkedBy: null,
+        updatedBy: access.userId,
+      },
+    },
+    { new: true, runValidators: true }
+  )
+    .byTenant(access.instituteId)
+    .lean();
+  if (!updated) throw staleError();
+
+  await recordTutorEvent(access, updated, { type: 'TUTOR_ACCOUNT_UNLINKED', reason: input.reason || '' });
+  const branches = (await loadBranchesForTutors(access, [updated._id])).get(String(updated._id)) || [];
+  return toTutorDTO(updated, access, { branches, linkedUser: null });
+};
+
 module.exports = {
   listTutors, searchTutors, getTutor, getTutorBranches, createTutor, updateTutor, updateTutorExpertise,
-  updateTutorStatus, archiveTutor, assignTutorToBranch, removeTutorFromBranch,
+  updateTutorStatus, archiveTutor, assignTutorToBranch, removeTutorFromBranch, linkTutorAccount, unlinkTutorAccount,
 };

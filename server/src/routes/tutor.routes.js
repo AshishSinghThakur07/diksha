@@ -37,4 +37,8 @@ router.get('/:tutorId/branches',                requirePermission(PERMISSIONS.TU
 router.post('/:tutorId/branches',               requirePermission(PERMISSIONS.TUTOR_MANAGE_BRANCHES), controller.assignBranch);
 router.delete('/:tutorId/branches/:branchId',   requirePermission(PERMISSIONS.TUTOR_MANAGE_BRANCHES), controller.removeBranch);
 
+// Portal login account linking (INSTITUTE_ADMIN only; cross-role boundary enforced cleanly)
+router.post('/:tutorId/account-link',           requirePermission(PERMISSIONS.TUTOR_MANAGE_ACCOUNT_LINK), controller.linkAccount);
+router.post('/:tutorId/account-unlink',         requirePermission(PERMISSIONS.TUTOR_MANAGE_ACCOUNT_LINK), controller.unlinkAccount);
+
 module.exports = router;

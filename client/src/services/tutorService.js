@@ -60,3 +60,14 @@ export const removeTutorBranch = async (tutorId, branchId) => {
   const response = await api.delete(`/tutors/${encodeURIComponent(tutorId)}/branches/${encodeURIComponent(branchId)}`);
   return response.data.data.branches;
 };
+
+// ─── Account linking ──────────────────────────────────────────────────────────
+export const linkTutorAccount = async (tutorId, payload) => {
+  const response = await api.post(`/tutors/${encodeURIComponent(tutorId)}/account-link`, payload);
+  return response.data.data.tutor;
+};
+
+export const unlinkTutorAccount = async (tutorId, reason = '') => {
+  const response = await api.post(`/tutors/${encodeURIComponent(tutorId)}/account-unlink`, reason ? { reason } : {});
+  return response.data.data.tutor;
+};

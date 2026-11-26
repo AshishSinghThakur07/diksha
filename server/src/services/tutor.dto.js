@@ -27,7 +27,7 @@ const sensitiveFields = (tutor) => ({
  * @param {object} access   the caller's AccessContext
  * @param {{ sensitive?: boolean, branches?: Array<{id:string,name:string,code:string,status:string}> }} [options]
  */
-const toTutorDTO = (tutor, access, { sensitive = canSeeSensitive(access), branches = [] } = {}) => {
+const toTutorDTO = (tutor, access, { sensitive = canSeeSensitive(access), branches = [], linkedUser = null } = {}) => {
   const archived = !!tutor.archivedAt;
   const may = (permission) => !archived && decide(access, permission).allowed;
 
@@ -50,6 +50,16 @@ const toTutorDTO = (tutor, access, { sensitive = canSeeSensitive(access), branch
     joiningDate: tutor.joiningDate || null,
     employmentEndDate: tutor.employmentEndDate || null,
     linked: !!tutor.linkedUserId,
+    linkedUserId: tutor.linkedUserId ? String(tutor.linkedUserId) : null,
+    linkedUser: linkedUser
+      ? {
+          id: String(linkedUser._id || linkedUser.id),
+          fullName: linkedUser.fullName,
+          role: linkedUser.role,
+          status: linkedUser.status,
+          ...(sensitive ? { email: linkedUser.email || '', phone: linkedUser.phone || '' } : {}),
+        }
+      : null,
     branches,
     createdAt: tutor.createdAt,
     updatedAt: tutor.updatedAt,
