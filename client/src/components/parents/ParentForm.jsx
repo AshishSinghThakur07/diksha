@@ -4,7 +4,7 @@ import { Button } from '../ui';
 import { Input, Select } from '../forms';
 import { Alert } from '../feedback';
 
-export const ParentForm = ({ initialData = {}, onSubmit, onCancel, isSubmitting = false }) => {
+export const ParentForm = ({ initialData = {}, onSubmit, onCancel, isSubmitting = false, fieldErrors = {} }) => {
   const [formData, setFormData] = useState({
     firstName: initialData.firstName || '',
     middleName: initialData.middleName || '',
@@ -32,7 +32,15 @@ export const ParentForm = ({ initialData = {}, onSubmit, onCancel, isSubmitting 
       return;
     }
     setError(null);
-    onSubmit(formData);
+    onSubmit({
+      firstName: formData.firstName.trim(),
+      middleName: formData.middleName.trim(),
+      lastName: formData.lastName.trim(),
+      phone: formData.phone.trim(),
+      alternatePhone: formData.alternatePhone.trim(),
+      email: formData.email.trim(),
+      preferredLanguage: formData.preferredLanguage,
+    });
   };
 
   return (
@@ -45,6 +53,7 @@ export const ParentForm = ({ initialData = {}, onSubmit, onCancel, isSubmitting 
           name="firstName"
           value={formData.firstName}
           onChange={handleChange}
+          error={fieldErrors.firstName}
           required
         />
         <Input
@@ -52,12 +61,14 @@ export const ParentForm = ({ initialData = {}, onSubmit, onCancel, isSubmitting 
           name="middleName"
           value={formData.middleName}
           onChange={handleChange}
+          error={fieldErrors.middleName}
         />
         <Input
           label="Last Name"
           name="lastName"
           value={formData.lastName}
           onChange={handleChange}
+          error={fieldErrors.lastName}
         />
       </div>
 
@@ -67,6 +78,7 @@ export const ParentForm = ({ initialData = {}, onSubmit, onCancel, isSubmitting 
           name="phone"
           value={formData.phone}
           onChange={handleChange}
+          error={fieldErrors.phone}
           placeholder="10-digit mobile number"
         />
         <Input
@@ -74,6 +86,7 @@ export const ParentForm = ({ initialData = {}, onSubmit, onCancel, isSubmitting 
           name="alternatePhone"
           value={formData.alternatePhone}
           onChange={handleChange}
+          error={fieldErrors.alternatePhone}
           placeholder="Alternate number (optional)"
         />
       </div>
@@ -85,6 +98,7 @@ export const ParentForm = ({ initialData = {}, onSubmit, onCancel, isSubmitting 
           name="email"
           value={formData.email}
           onChange={handleChange}
+          error={fieldErrors.email}
           placeholder="guardian@example.com"
         />
         <Select
@@ -92,6 +106,7 @@ export const ParentForm = ({ initialData = {}, onSubmit, onCancel, isSubmitting 
           name="preferredLanguage"
           value={formData.preferredLanguage}
           onChange={handleChange}
+          error={fieldErrors.preferredLanguage}
           options={[
             { value: 'en', label: 'English' },
             { value: 'hi', label: 'Hindi' },

@@ -10,7 +10,7 @@ import { describeError } from '../utils/describeError';
 export { describeError };
 
 const forInstitute = (instituteId) => (instituteId ? { headers: { 'X-Institute-Id': instituteId } } : {});
-const clean = (params) => Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v != null));
+const clean = (params) => Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined));
 
 // ─── reads ────────────────────────────────────────────────────────────────────
 /** @returns {Promise<{ subscription, hasCurrentSubscription, trialEligible }>} */

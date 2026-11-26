@@ -37,4 +37,14 @@ const listStudents = handle(async (req, res) => {
   res.status(200).json({ success: true, data: { students } });
 });
 
-module.exports = { create, list, get, update, archive, listStudents };
+const linkAccount = handle(async (req, res) => {
+  const parent = await parentService.linkParentAccount(req.access, req.params.parentId, req.body);
+  res.status(200).json({ success: true, message: 'Parent account linked.', data: { parent } });
+});
+
+const unlinkAccount = handle(async (req, res) => {
+  const parent = await parentService.unlinkParentAccount(req.access, req.params.parentId, req.body);
+  res.status(200).json({ success: true, message: 'Parent account unlinked.', data: { parent } });
+});
+
+module.exports = { create, list, get, update, archive, listStudents, linkAccount, unlinkAccount };

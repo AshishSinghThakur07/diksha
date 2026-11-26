@@ -3,17 +3,17 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, IconButton, ButtonGroup } from '../components/ui';
 import { PageTitle, SectionTitle, Text, Label, Caption } from '../components/ui';
-import { Container, Card, Panel, Section } from '../components/ui';
+import { Container, Card, Section } from '../components/ui';
 import { Input, PasswordInput, SearchInput, Textarea, Select, Checkbox, Radio, Switch, DateInput, NumberInput, FileInput } from '../components/forms';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/data-display/Table';
 import { Badge, StatusBadge } from '../components/data-display/Badges';
 import { Avatar, AvatarGroup } from '../components/data-display/Avatar';
-import { EmptyState, Skeleton, Divider } from '../components/data-display/FeedbackDisplay';
+import { EmptyState, Skeleton } from '../components/data-display/FeedbackDisplay';
 import { StatCard, ProgressBar, ProgressCircle } from '../components/data-display/StatCards';
 import { Alert } from '../components/feedback/Alert';
 import { Modal, ConfirmationDialog } from '../components/feedback/Modal';
 import { Drawer } from '../components/feedback/Drawer';
-import { Tooltip, Popover, Dropdown } from '../components/feedback/Overlays';
+import { Tooltip, Dropdown } from '../components/feedback/Overlays';
 import { useToast } from '../components/feedback/Toast';
 
 export const DesignSystemShowcasePage = () => {
@@ -29,7 +29,7 @@ export const DesignSystemShowcasePage = () => {
   const [checkboxChecked, setCheckboxChecked] = useState(true);
   const [radioSelected, setRadioSelected] = useState('option1');
   const [searchVal, setSearchVal] = useState('Mathematics Batch A');
-  const [progressVal, setProgressVal] = useState(68);
+  const [progressVal] = useState(68);
 
   const dropdownItems = [
     { label: 'View Profile', onClick: () => toast.info('Navigating to profile...') },

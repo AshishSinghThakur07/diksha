@@ -9,7 +9,7 @@ export { describeError };
 
 /** @param {{ search?: string, status?: string, sort?: string, page?: number, limit?: number }} [params] */
 export const listCourses = async (params = {}) => {
-  const clean = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v != null));
+  const clean = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined));
   const response = await api.get('/courses', { params: clean });
   return response.data.data; // { courses, pagination }
 };

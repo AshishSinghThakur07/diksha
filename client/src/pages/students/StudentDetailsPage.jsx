@@ -11,7 +11,7 @@ import { DashboardLayout } from '../../layouts';
 import { Button } from '../../components/ui';
 import { Alert } from '../../components/feedback';
 import { EmptyState, Skeleton } from '../../components/data-display';
-import { StudentLifecycleActions, StudentProfile, StudentStatusBadge } from '../../components/students';
+import { StudentLifecycleActions, StudentProfile, StudentStatusBadge, StudentGuardiansPanel } from '../../components/students';
 import { useStudent } from '../../hooks/useStudent';
 import { studentEditPath } from '../../utils/studentPresentation';
 import { recordNotice } from '../../utils/studentLifecycle';
@@ -89,6 +89,7 @@ export const StudentDetailsPage = () => {
         {notice && <Alert variant={notice.variant} className="mb-5" message={notice.message} />}
 
         <StudentProfile student={student} />
+        <StudentGuardiansPanel student={student} />
       </>
     );
   }

@@ -108,7 +108,7 @@ export const tutorToFormValues = (tutor) => ({
   alternatePhone: tutor.alternatePhone || '',
   dateOfBirth: (tutor.dateOfBirth || '').slice(0, 10),
   qualificationSummary: tutor.qualificationSummary || '',
-  experienceYears: tutor.experienceYears == null ? '' : String(tutor.experienceYears),
+  experienceYears: tutor.experienceYears === null || tutor.experienceYears === undefined ? '' : String(tutor.experienceYears),
   specialization: tutor.specialization || '',
   bio: tutor.bio || '',
   employmentType: tutor.employmentType || '',

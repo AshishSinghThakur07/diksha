@@ -7,7 +7,7 @@ import { describeError } from '../utils/describeError';
 export { describeError };
 
 export const listSubjects = async (params = {}) => {
-  const clean = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v != null));
+  const clean = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined));
   const response = await api.get('/subjects', { params: clean });
   return response.data.data; // { subjects, pagination }
 };

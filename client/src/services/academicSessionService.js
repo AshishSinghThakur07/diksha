@@ -10,7 +10,7 @@ export { describeError };
 
 /** @param {{ search?: string, status?: string, branch?: string, current?: 'true'|'false', sort?: string, page?: number, limit?: number }} [params] */
 export const listAcademicSessions = async (params = {}) => {
-  const clean = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v != null));
+  const clean = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined));
   const response = await api.get('/academic-sessions', { params: clean });
   return response.data.data; // { sessions, pagination }
 };

@@ -20,8 +20,10 @@ export const TutorBranchAssociationsPanel = ({ tutor, onChanged }) => {
   const [removing, setRemoving] = useState(null); // branch being confirmed for removal
 
   const canManage = tutor.permissions.manageBranches;
-  const assignedIds = new Set((tutor.branches || []).map((b) => b.id));
-  const candidates = useMemo(() => myBranches.filter((b) => !assignedIds.has(b.id)), [myBranches, assignedIds]);
+  const candidates = useMemo(() => {
+    const assignedIds = new Set((tutor.branches || []).map((b) => b.id));
+    return myBranches.filter((b) => !assignedIds.has(b.id));
+  }, [myBranches, tutor.branches]);
 
   const assign = async () => {
     if (!selected) return;

@@ -19,7 +19,7 @@ const sensitiveFields = (parent) => ({
   alternatePhone: parent.alternatePhone || '',
 });
 
-const toParentDTO = (parent, access, { sensitive = canSeeSensitive(access) } = {}) => {
+const toParentDTO = (parent, access, { sensitive = canSeeSensitive(access), linkedUser = null } = {}) => {
   const archived = !!parent.archivedAt;
   const may = (permission) => !archived && decide(access, permission).allowed;
 
@@ -33,12 +33,24 @@ const toParentDTO = (parent, access, { sensitive = canSeeSensitive(access) } = {
     status: parent.status,
     archived,
     archivedAt: parent.archivedAt || null,
+    linked: !!parent.linkedUserId,
+    linkedUserId: parent.linkedUserId ? String(parent.linkedUserId) : null,
+    linkedUser: linkedUser
+      ? {
+          id: String(linkedUser._id || linkedUser.id),
+          fullName: linkedUser.fullName,
+          role: linkedUser.role,
+          status: linkedUser.status,
+          ...(sensitive ? { email: linkedUser.email || '', phone: linkedUser.phone || '' } : {}),
+        }
+      : null,
     createdAt: parent.createdAt,
     updatedAt: parent.updatedAt,
     permissions: {
       update: may(PERMISSIONS.PARENT_UPDATE),
       archive: may(PERMISSIONS.PARENT_ARCHIVE),
       manageRelationships: may(PERMISSIONS.PARENT_MANAGE_RELATIONSHIPS),
+      manageAccountLink: may(PERMISSIONS.PARENT_MANAGE_ACCOUNT_LINK),
     },
     ...(sensitive ? sensitiveFields(parent) : {}),
   };
@@ -53,6 +65,7 @@ const toParentListItem = (parent, { sensitive }) => ({
   fullName: fullName(parent),
   status: parent.status,
   archived: !!parent.archivedAt,
+  linked: !!parent.linkedUserId,
   ...(sensitive ? { phone: parent.phone || '', email: parent.email || '' } : {}),
 });
 

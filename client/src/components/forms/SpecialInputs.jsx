@@ -19,7 +19,7 @@ export const FileInput = React.forwardRef(({
   accept,
   id,
   required = false,
-  className = '',
+  className: _className = '',
   disabled = false,
   onChange,
   ...props

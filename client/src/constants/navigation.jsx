@@ -34,6 +34,21 @@ const Icons = {
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
     </svg>
   ),
+  Parents: (
+    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+    </svg>
+  ),
+  Users: (
+    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+  ),
+  Sessions: (
+    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+    </svg>
+  ),
   Attendance: (
     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
@@ -83,11 +98,14 @@ const RAW_NAVIGATION = {
   owner: [
     { label: 'Overview',      path: '/institute/dashboard',  icon: Icons.Dashboard },
     { label: 'Branches',      path: '/dashboard/branches',    icon: Icons.Branches },
+    { label: 'Sessions',      path: '/dashboard/academic-sessions', icon: Icons.Sessions },
     { label: 'Courses',       path: '/dashboard/courses',     icon: Icons.Courses },
     { label: 'Subjects',      path: '/dashboard/subjects',    icon: Icons.Courses },
     { label: 'Batches',       path: '/dashboard/batches',     icon: Icons.Batches },
     { label: 'Students',      path: '/dashboard/students',    icon: Icons.Students },
+    { label: 'Parents',       path: '/dashboard/parents',     icon: Icons.Parents },
     { label: 'Teachers',      path: '/dashboard/teachers',    icon: Icons.Teachers },
+    { label: 'Users',         path: '/dashboard/users',       icon: Icons.Users },
     { label: 'Attendance',    path: '/dashboard/attendance',  icon: Icons.Attendance },
     { label: 'Assessments',   path: '/dashboard/assessments', icon: Icons.Assessments },
     { label: 'Fees & Finance',path: '/dashboard/fees',        icon: Icons.Fees },
@@ -107,10 +125,12 @@ const RAW_NAVIGATION = {
   admin: [
     { label: 'Overview',      path: '/branch/dashboard',     icon: Icons.Dashboard },
     { label: 'Branches',      path: '/dashboard/branches',    icon: Icons.Branches },
+    { label: 'Sessions',      path: '/dashboard/academic-sessions', icon: Icons.Sessions },
     { label: 'Courses',       path: '/dashboard/courses',     icon: Icons.Courses },
     { label: 'Subjects',      path: '/dashboard/subjects',    icon: Icons.Courses },
     { label: 'Batches',       path: '/dashboard/batches',     icon: Icons.Batches },
     { label: 'Students',      path: '/dashboard/students',    icon: Icons.Students },
+    { label: 'Parents',       path: '/dashboard/parents',     icon: Icons.Parents },
     { label: 'Teachers',      path: '/dashboard/teachers',    icon: Icons.Teachers },
     { label: 'Attendance',    path: '/dashboard/attendance',  icon: Icons.Attendance },
     { label: 'Assessments',   path: '/dashboard/assessments', icon: Icons.Assessments },

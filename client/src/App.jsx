@@ -34,6 +34,7 @@ import ParentListPage from './pages/parents/ParentListPage';
 import ParentCreatePage from './pages/parents/ParentCreatePage';
 import ParentDetailsPage from './pages/parents/ParentDetailsPage';
 import ParentEditPage from './pages/parents/ParentEditPage';
+import UserListPage from './pages/users/UserListPage';
 import TutorListPage from './pages/tutors/TutorListPage';
 import TutorCreatePage from './pages/tutors/TutorCreatePage';
 import TutorDetailsPage from './pages/tutors/TutorDetailsPage';
@@ -164,6 +165,9 @@ const AppRoutes = () => (
       <Route path="/dashboard/parents/new" element={<ProtectedRoute><ParentCreatePage /></ProtectedRoute>} />
       <Route path="/dashboard/parents/:parentId" element={<ProtectedRoute><ParentDetailsPage /></ProtectedRoute>} />
       <Route path="/dashboard/parents/:parentId/edit" element={<ProtectedRoute><ParentEditPage /></ProtectedRoute>} />
+
+      {/* Institute User Management (/dashboard/users): needs a session; server enforces INSTITUTE_ADMIN permissions */}
+      <Route path="/dashboard/users" element={<ProtectedRoute><UserListPage /></ProtectedRoute>} />
 
       {/* Tutor management (Module 11): needs a session; the server authorizes every request */}
       <Route path="/dashboard/teachers" element={<ProtectedRoute><TutorListPage /></ProtectedRoute>} />

@@ -42,7 +42,7 @@ const Overview = ({ tutor }) => (
         <Card.Body>
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Qualification">{tutor.qualificationSummary}</Field>
-            <Field label="Experience">{tutor.experienceYears != null ? `${tutor.experienceYears} years` : ''}</Field>
+            <Field label="Experience">{tutor.experienceYears !== null && tutor.experienceYears !== undefined ? `${tutor.experienceYears} years` : ''}</Field>
             <Field label="Specialization">{tutor.specialization}</Field>
           </dl>
         </Card.Body>

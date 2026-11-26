@@ -8,7 +8,7 @@ import { describeError } from '../utils/describeError';
 
 export { describeError };
 
-const clean = (params) => Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v != null));
+const clean = (params) => Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined));
 const enc = encodeURIComponent;
 
 /** @returns {Promise<Array<{ key, type, label, unit, description, meter }>>} every entitlement a plan can grant */

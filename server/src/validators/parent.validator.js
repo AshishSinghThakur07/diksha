@@ -92,6 +92,36 @@ const updateGuardianRelationshipSchema = z
 
 const unlinkGuardianSchema = z.strictObject({ reason: z.string().trim().max(200, 'Reason cannot exceed 200 characters.').optional() });
 
+// ─── Parent ↔ User account linking ────────────────────────────────────────────
+const linkExistingUserSchema = z.strictObject({
+  userId: objectIdSchema,
+});
+
+const provisionAndLinkUserSchema = z.strictObject({
+  email: z.preprocess((v) => (v === undefined || v === null ? '' : v),
+    z.string().trim().toLowerCase().min(1, 'Email is required.').max(254, 'Email cannot exceed 254 characters.').refine((v) => EMAIL_REGEX.test(v), MSG.email)
+  ),
+  password: z.preprocess((v) => (v === undefined || v === null ? '' : v),
+    z.string().min(8, 'Password must be at least 8 characters long.').max(128, 'Password cannot exceed 128 characters.')
+  ),
+  fullName: z.string().trim().min(2, 'Full name must be at least 2 characters.').max(100, 'Full name cannot exceed 100 characters.').optional(),
+  phone: fields.phone().optional(),
+  preferredLanguage: fields.preferredLanguage().optional(),
+});
+
+const linkParentAccountSchema = z.union([linkExistingUserSchema, provisionAndLinkUserSchema]);
+
+const parseLinkParentAccount = (body) => {
+  if (body && typeof body === 'object' && Object.hasOwn(body, 'userId')) {
+    return parse(linkExistingUserSchema, body);
+  }
+  return parse(provisionAndLinkUserSchema, body);
+};
+
+const unlinkParentAccountSchema = z.strictObject({
+  reason: z.string().trim().max(200, 'Reason cannot exceed 200 characters.').optional(),
+});
+
 module.exports = {
   parse,
   objectIdSchema,
@@ -105,4 +135,9 @@ module.exports = {
   linkGuardianSchema,
   updateGuardianRelationshipSchema,
   unlinkGuardianSchema,
+  linkExistingUserSchema,
+  provisionAndLinkUserSchema,
+  linkParentAccountSchema,
+  parseLinkParentAccount,
+  unlinkParentAccountSchema,
 };

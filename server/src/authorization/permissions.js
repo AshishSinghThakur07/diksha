@@ -82,7 +82,7 @@ const SESSION = Object.freeze({
   SESSION_ARCHIVE:        'session.archive',         // retire a session — institute level
 });
 
-// Parents / guardians (Module 10)
+// Parents / guardians (Module 10 + Prerequisite Repair)
 const PARENT = Object.freeze({
   PARENT_CREATE:               'parent.create',
   PARENT_READ:                 'parent.read',
@@ -90,6 +90,7 @@ const PARENT = Object.freeze({
   PARENT_ARCHIVE:              'parent.archive',               // institute level, same split as student.archive
   PARENT_MANAGE_RELATIONSHIPS: 'parent.manage_relationships',   // link / update / unlink a student–guardian relationship
   PARENT_VIEW_SENSITIVE:       'parent.view_sensitive_fields',  // phone, alternate phone, e-mail
+  PARENT_MANAGE_ACCOUNT_LINK:  'parent.manage_account_link',    // link / unlink a parent record to a PARENT-role login account — institute level
 });
 
 // Tutors (Module 11). Only permissions that are enforced exist: there is no tutor.delete (nothing is ever deleted), no
@@ -119,7 +120,16 @@ const BATCH = Object.freeze({
   BATCH_MANAGE_TUTORS:    'batch.manage_tutors',         // assign / remove tutors
 });
 
-const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...COURSE, ...SUBJECT, ...SESSION, ...PARENT, ...TUTOR, ...BATCH });
+// Institute Users (Module 10 / Prerequisite Repair). SUPER_ADMIN & BRANCH_ADMIN deliberately hold NONE of them:
+// user provisioning, listing across the institute, and account-level status/role changes belong to INSTITUTE_ADMIN.
+const USER = Object.freeze({
+  USER_CREATE:        'user.create',         // provision an institute user account (admin, teacher, student, parent)
+  USER_READ:          'user.read',           // list & inspect institute user accounts
+  USER_UPDATE:        'user.update',         // update profile details or provisionable role
+  USER_MANAGE_STATUS: 'user.manage_status',  // activate / deactivate / suspend another non-owner user
+});
+
+const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...COURSE, ...SUBJECT, ...SESSION, ...PARENT, ...TUTOR, ...BATCH, ...USER });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
 const DASHBOARD_PERMISSIONS = Object.freeze(Object.values(DASHBOARD));
@@ -130,6 +140,7 @@ const SESSION_PERMISSIONS = Object.freeze(Object.values(SESSION));
 const PARENT_PERMISSIONS = Object.freeze(Object.values(PARENT));
 const TUTOR_PERMISSIONS = Object.freeze(Object.values(TUTOR));
 const BATCH_PERMISSIONS = Object.freeze(Object.values(BATCH));
+const USER_PERMISSIONS = Object.freeze(Object.values(USER));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ROLE_PERMISSIONS = Object.freeze({
@@ -162,6 +173,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...PARENT_PERMISSIONS,
     ...TUTOR_PERMISSIONS,
     ...BATCH_PERMISSIONS,
+    ...USER_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -236,6 +248,8 @@ module.exports = {
   TUTOR_PERMISSIONS,
   BATCH,
   BATCH_PERMISSIONS,
+  USER,
+  USER_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,

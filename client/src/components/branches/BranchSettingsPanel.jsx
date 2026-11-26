@@ -59,7 +59,7 @@ const SOURCE_LABEL = {
 };
 
 const display = (key, value, options) => {
-  if (value == null) return '';
+  if (value === null || value === undefined) return '';
   const hit = options[key] && options[key].find((o) => o.value === value);
   return hit ? hit.label : value;
 };

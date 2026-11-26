@@ -31,4 +31,8 @@ router.post('/:parentId/archive', requirePermission(PERMISSIONS.PARENT_ARCHIVE),
 // docs/modules/module-10/AUTHORIZATION.md).
 router.get('/:parentId/students', requirePermission(PERMISSIONS.PARENT_READ), controller.listStudents);
 
+// Link / unlink an existing or newly provisioned PARENT-role User account — institute level only.
+router.post('/:parentId/account-link', requirePermission(PERMISSIONS.PARENT_MANAGE_ACCOUNT_LINK), controller.linkAccount);
+router.post('/:parentId/account-unlink', requirePermission(PERMISSIONS.PARENT_MANAGE_ACCOUNT_LINK), controller.unlinkAccount);
+
 module.exports = router;

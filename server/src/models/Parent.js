@@ -1,6 +1,7 @@
 // server/src/models/Parent.js
-// A parent/guardian RECORD managed by an institute. It is NOT an authentication account: no password, no login, no `userId`.
-// Linking a parent record to a future Parent Portal login is explicitly out of scope for this module.
+// A parent/guardian RECORD managed by an institute. Not a standalone auth system: optional `linkedUserId`
+// links a Parent profile to an authenticated `User` (role: 'parent') in the same institute for Parent Portal access.
+// Note: never stores a password, never exposes `userId` (backward-compatible with existing DTO/model contracts).
 //
 // Isolation: `instituteId` is required + immutable and the tenantScope plugin makes every query declare its tenant.
 // A parent is institute-scoped, NOT branch-scoped: one guardian may have children across different branches of the
@@ -43,6 +44,11 @@ const parentSchema = new mongoose.Schema(
     archivedAt: { type: Date, default: null },
     archivedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
 
+    // Optional login account link (User with role: 'parent' in the SAME institute)
+    linkedUserId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    linkedAt:     { type: Date, default: null },
+    linkedBy:     { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+
     // DERIVED (see parent/derive.js) — never serialized, never accepted from a client
     searchTerms: { type: [String], default: [], select: false },
     dedupeKey:   { type: String, default: null, select: false },
@@ -58,6 +64,10 @@ const parentSchema = new mongoose.Schema(
 
 parentSchema.index({ instituteId: 1, status: 1, lastName: 1, firstName: 1 }, { name: 'idx_parent_institute_list' });
 parentSchema.index({ instituteId: 1, searchTerms: 1 }, { name: 'idx_parent_institute_search' });
+parentSchema.index(
+  { instituteId: 1, linkedUserId: 1 },
+  { unique: true, partialFilterExpression: { linkedUserId: { $type: 'objectId' } }, name: 'idx_parent_institute_linked_user_unique' }
+);
 
 parentSchema.pre('validate', function enforceParentRules() {
   if (!this.phone && !this.email) this.invalidate('phone', 'Provide a phone number or an email address.');

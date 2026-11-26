@@ -9,7 +9,7 @@ export { describeError };
 
 /** @param {{ status?: string, branch?: string, sort?: string, page?: number, limit?: number }} [params] */
 export const listBatches = async (params = {}) => {
-  const clean = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v != null));
+  const clean = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined));
   const response = await api.get('/batches', { params: clean });
   return response.data.data; // { batches, pagination }
 };

@@ -46,8 +46,8 @@ const listInstitutes = async (filters = {}, pagination = {}) => {
   const skip  = (page - 1) * limit;
 
   const query = {};
-  if (status) query.status = status;
-  if (subscriptionPlan) query.subscriptionPlan = subscriptionPlan;
+  if (typeof status === 'string' && Object.values(STATUS).includes(status)) query.status = status;
+  if (typeof subscriptionPlan === 'string' && subscriptionPlan.trim()) query.subscriptionPlan = subscriptionPlan.trim();
 
   const [institutes, total] = await Promise.all([
     Institute.find(query).sort({ createdAt: -1 }).skip(skip).limit(limit),
