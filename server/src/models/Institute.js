@@ -54,6 +54,19 @@ const settingsSchema = new mongoose.Schema(
     attendanceNearThresholdMargin: { type: Number, default: 5, min: 0, max: 25 },
     attendanceLateCountsAsPresent: { type: Boolean, default: true },
     attendanceLeaveCountsAsPresent: { type: Boolean, default: false },
+    announcementCategories: {
+      type: [String],
+      default: [
+        'General Notice',
+        'Academic Update',
+        'Examination Notice',
+        'Holiday Notice',
+        'Fee Reminder',
+        'Event Announcement',
+        'Urgent Notice',
+        'Batch Update',
+      ],
+    },
   },
   { _id: false }
 );
