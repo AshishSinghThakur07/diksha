@@ -32,3 +32,13 @@ export const changeUserStatus = async (userId, status) => {
   const response = await api.post(`/users/${encodeURIComponent(userId)}/status`, { status });
   return response.data.data.user;
 };
+
+export const linkStudentAccount = async (userId, studentId) => {
+  const response = await api.post(`/users/${encodeURIComponent(userId)}/student-link`, { studentId });
+  return response.data.data.user;
+};
+
+export const unlinkStudentAccount = async (userId, reason = '') => {
+  const response = await api.post(`/users/${encodeURIComponent(userId)}/student-unlink`, reason ? { reason } : {});
+  return response.data.data.user;
+};

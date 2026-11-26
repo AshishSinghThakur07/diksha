@@ -9,7 +9,8 @@ import { Button, PageTitle } from '../../components/ui';
 import { Input, PasswordInput, SearchInput, Select } from '../../components/forms';
 import { Table, TableHead, TableHeader, TableRow, TableBody, TableCell, Badge, EmptyState, Skeleton } from '../../components/data-display';
 import { Alert, ConfirmationDialog, Modal, useToast } from '../../components/feedback';
-import { listUsers, createUser, updateUser, changeUserStatus, describeError } from '../../services/userService';
+import { listUsers, createUser, updateUser, changeUserStatus, linkStudentAccount, unlinkStudentAccount, describeError } from '../../services/userService';
+import { listStudents } from '../../services/studentService';
 
 const ROLE_OPTIONS = [
   { value: 'parent', label: 'Parent' },
@@ -53,6 +54,12 @@ export const UserListPage = () => {
   const [roleFilter, setRoleFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
+
+  const [linkUserTarget, setLinkUserTarget] = useState(null);
+  const [studentChoices, setStudentChoices] = useState([]);
+  const [selectedStudentId, setSelectedStudentId] = useState('');
+  const [linkingStudent, setLinkingStudent] = useState(false);
+  const [linkError, setLinkError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorState, setErrorState] = useState(null);
 
@@ -167,6 +174,48 @@ export const UserListPage = () => {
     }
   };
 
+  const openLinkStudentModal = async (u) => {
+    setLinkUserTarget(u);
+    setSelectedStudentId('');
+    setLinkError(null);
+    try {
+      const data = await listStudents({ status: 'active', limit: 50 });
+      setStudentChoices(data.students || []);
+    } catch {
+      setStudentChoices([]);
+    }
+  };
+
+  const handleLinkStudentSubmit = async (e) => {
+    e.preventDefault();
+    if (!linkUserTarget || !selectedStudentId) {
+      setLinkError('Choose an active student profile to link.');
+      return;
+    }
+    try {
+      setLinkingStudent(true);
+      setLinkError(null);
+      await linkStudentAccount(linkUserTarget.id, selectedStudentId);
+      addToast('Student profile linked.', 'success');
+      setLinkUserTarget(null);
+      await fetchUsers();
+    } catch (err) {
+      setLinkError(describeError(err).message);
+    } finally {
+      setLinkingStudent(false);
+    }
+  };
+
+  const handleUnlinkStudent = async (u) => {
+    try {
+      await unlinkStudentAccount(u.id);
+      addToast('Student profile unlinked.', 'success');
+      await fetchUsers();
+    } catch (err) {
+      addToast(describeError(err).message, 'error');
+    }
+  };
+
   if (errorState?.kind === 'forbidden') {
     return (
       <DashboardLayout>
@@ -277,7 +326,14 @@ export const UserListPage = () => {
                         {isSelf && <span className="ml-2 text-xs text-slate-500">(You)</span>}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={roleMeta.variant}>{roleMeta.label}</Badge>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge variant={roleMeta.variant}>{roleMeta.label}</Badge>
+                          {u.role === 'student' && (
+                            <Badge variant={u.linkedStudentId ? 'success' : 'default'}>
+                              {u.linkedStudentId ? 'Student linked' : 'Unlinked'}
+                            </Badge>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell>{u.email || '—'}</TableCell>
                       <TableCell>{u.phone || '—'}</TableCell>
@@ -285,6 +341,17 @@ export const UserListPage = () => {
                         <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
                       </TableCell>
                       <TableCell className="text-right space-x-2">
+                        {u.role === 'student' && u.status === 'active' && (
+                          u.linkedStudentId ? (
+                            <Button variant="ghost" size="sm" onClick={() => handleUnlinkStudent(u)}>
+                              Unlink Student
+                            </Button>
+                          ) : (
+                            <Button variant="secondary" size="sm" onClick={() => openLinkStudentModal(u)}>
+                              Link Student
+                            </Button>
+                          )
+                        )}
                         <Button variant="secondary" size="sm" onClick={() => openEditModal(u)}>
                           Edit
                         </Button>
@@ -428,6 +495,34 @@ export const UserListPage = () => {
         isDangerous={statusConfirm?.nextStatus === 'inactive'}
         isLoading={updatingStatus}
       />
+
+      <Modal
+        isOpen={!!linkUserTarget}
+        onClose={() => !linkingStudent && setLinkUserTarget(null)}
+        title={`Link Student Profile — ${linkUserTarget?.fullName || ''}`}
+        size="md"
+      >
+        <form onSubmit={handleLinkStudentSubmit} className="space-y-4">
+          {linkError && <Alert variant="error" message={linkError} />}
+          <Select
+            label="Active Student Profile"
+            value={selectedStudentId}
+            onChange={(e) => setSelectedStudentId(e.target.value)}
+            options={[
+              { value: '', label: 'Select a student profile...' },
+              ...studentChoices.map((s) => ({ value: s.id, label: `${s.fullName} (${s.admissionNumber})` })),
+            ]}
+          />
+          <div className="flex justify-end gap-3 pt-2">
+            <Button type="button" variant="secondary" onClick={() => setLinkUserTarget(null)} disabled={linkingStudent}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" isLoading={linkingStudent} disabled={linkingStudent}>
+              Link Student
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </DashboardLayout>
   );
 };

@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const Parent = require('../models/Parent');
 const Tutor = require('../models/Tutor');
+const Student = require('../models/Student');
 const AppError = require('../utils/AppError');
 const { STATUS, ROLES } = require('../utils/schema/baseSchema');
 const { PERMISSIONS } = require('../authorization/permissions');
@@ -20,6 +21,8 @@ const {
   updateUserSchema,
   changeUserStatusSchema,
   listUsersQuerySchema,
+  linkStudentSchema,
+  unlinkStudentSchema,
 } = require('../validators/user.validator');
 
 const PROTECTED_ROLES = new Set([ROLES.SUPER_ADMIN, ROLES.OWNER]);
@@ -60,6 +63,7 @@ const toUserDTO = (user) => ({
   canonicalRole: toCanonicalRole(user.role),
   status: user.status,
   instituteId: String(user.instituteId),
+  linkedStudentId: user.linkedStudentId ? String(user.linkedStudentId) : null,
   preferredLanguage: user.profile?.preferredLanguage || 'en',
   isEmailVerified: !!user.isEmailVerified,
   isPhoneVerified: !!user.isPhoneVerified,
@@ -81,6 +85,11 @@ const mapDuplicateUserError = (err) => {
       return AppError.conflict('A user with this phone number already exists in your institute.', {
         code: 'DUPLICATE_PHONE',
         errors: { phone: 'A user with this phone number already exists in your institute.' },
+      });
+    }
+    if (pattern.linkedStudentId !== undefined) {
+      return AppError.conflict('This student profile is already linked to another login account.', {
+        code: 'STUDENT_ALREADY_LINKED',
       });
     }
     return AppError.conflict('A user with these details already exists.', { code: 'DUPLICATE_USER' });
@@ -441,6 +450,109 @@ const updateInstituteUserStatus = async (access, userId, rawInput = {}) => {
   return toUserDTO(user);
 };
 
+const linkUserToStudent = async (access, userId, rawInput = {}) => {
+  assertAllowed(access, PERMISSIONS.USER_UPDATE);
+  assertInstituteId(access.instituteId);
+  parse(objectIdSchema, userId);
+  const { studentId } = parse(linkStudentSchema, rawInput);
+
+  const user = await User.findOne({ _id: userId, instituteId: access.instituteId }).lean();
+  if (!user || user.role === ROLES.SUPER_ADMIN) {
+    throw AppError.notFound('User not found.');
+  }
+  if (user.role !== ROLES.STUDENT) {
+    throw AppError.badRequest('Only a user account with role "student" can be linked to a student profile.', {
+      code: 'INVALID_ACCOUNT_ROLE',
+    });
+  }
+  if (user.status !== STATUS.ACTIVE) {
+    throw AppError.conflict('Only an active user account can be linked to a student profile.', {
+      code: 'USER_NOT_ACTIVE',
+    });
+  }
+  if (user.linkedStudentId) {
+    throw AppError.conflict('This user account is already linked to a student profile. Unlink it first.', {
+      code: 'ACCOUNT_ALREADY_LINKED',
+    });
+  }
+
+  const student = await Student.findOne({ _id: studentId, archivedAt: null })
+    .byTenant(access.instituteId)
+    .select('_id status')
+    .lean();
+  if (!student) {
+    throw AppError.notFound('Student not found.');
+  }
+  if (student.status !== 'active') {
+    throw AppError.conflict('Only an active student profile can be linked to a login account.', {
+      code: 'STUDENT_NOT_ACTIVE',
+    });
+  }
+
+  const existingLink = await User.exists({
+    instituteId: access.instituteId,
+    linkedStudentId: student._id,
+  });
+  if (existingLink) {
+    throw AppError.conflict('This student profile is already linked to another login account.', {
+      code: 'STUDENT_ALREADY_LINKED',
+    });
+  }
+
+  let updated;
+  try {
+    updated = await User.findOneAndUpdate(
+      { _id: user._id, instituteId: access.instituteId, role: ROLES.STUDENT, linkedStudentId: null },
+      { $set: { linkedStudentId: student._id } },
+      { new: true, runValidators: true }
+    ).lean();
+  } catch (err) {
+    throw mapDuplicateUserError(err);
+  }
+  if (!updated) {
+    throw AppError.conflict('This user account changed concurrently. Reload and try again.', {
+      code: 'STALE_USER',
+    });
+  }
+
+  return toUserDTO(updated);
+};
+
+const unlinkUserFromStudent = async (access, userId, rawInput = {}) => {
+  assertAllowed(access, PERMISSIONS.USER_UPDATE);
+  assertInstituteId(access.instituteId);
+  parse(objectIdSchema, userId);
+  parse(unlinkStudentSchema, rawInput);
+
+  const user = await User.findOne({ _id: userId, instituteId: access.instituteId }).lean();
+  if (!user || user.role === ROLES.SUPER_ADMIN) {
+    throw AppError.notFound('User not found.');
+  }
+  if (user.role !== ROLES.STUDENT) {
+    throw AppError.badRequest('Only a user account with role "student" can be unlinked from a student profile.', {
+      code: 'INVALID_ACCOUNT_ROLE',
+    });
+  }
+  if (!user.linkedStudentId) {
+    throw AppError.conflict('This user account is not linked to any student profile.', {
+      code: 'ACCOUNT_NOT_LINKED',
+    });
+  }
+
+  const updated = await User.findOneAndUpdate(
+    { _id: user._id, instituteId: access.instituteId, role: ROLES.STUDENT, linkedStudentId: user.linkedStudentId },
+    { $set: { linkedStudentId: null } },
+    { new: true }
+  ).lean();
+  if (!updated) {
+    throw AppError.conflict('This user account changed concurrently. Reload and try again.', {
+      code: 'STALE_USER',
+    });
+  }
+
+  return toUserDTO(updated);
+};
+
 module.exports = {
   createUser,
   findUserById,
@@ -454,4 +566,6 @@ module.exports = {
   provisionInstituteUser,
   updateInstituteUser,
   updateInstituteUserStatus,
+  linkUserToStudent,
+  unlinkUserFromStudent,
 };

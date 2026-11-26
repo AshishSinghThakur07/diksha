@@ -30,4 +30,14 @@ const changeStatus = handle(async (req, res) => {
   res.status(200).json({ success: true, message: 'User status updated.', data: { user } });
 });
 
-module.exports = { list, get, create, update, changeStatus };
+const linkStudent = handle(async (req, res) => {
+  const user = await userService.linkUserToStudent(req.access, req.params.userId, req.body);
+  res.status(200).json({ success: true, message: 'Student profile linked to user account.', data: { user } });
+});
+
+const unlinkStudent = handle(async (req, res) => {
+  const user = await userService.unlinkUserFromStudent(req.access, req.params.userId, req.body);
+  res.status(200).json({ success: true, message: 'Student profile unlinked from user account.', data: { user } });
+});
+
+module.exports = { list, get, create, update, changeStatus, linkStudent, unlinkStudent };

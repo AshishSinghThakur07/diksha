@@ -7,3 +7,4 @@ export { StudentForm } from './StudentForm';
 export { StudentLifecycleActions } from './StudentLifecycleActions';
 export { StudentProfile } from './StudentProfile';
 export { StudentGuardiansPanel } from './StudentGuardiansPanel';
+export { StudentAccountPanel } from './StudentAccountPanel';

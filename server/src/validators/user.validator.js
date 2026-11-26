@@ -87,6 +87,14 @@ const listUsersQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional().default(20),
 });
 
+const linkStudentSchema = z.strictObject({
+  studentId: objectIdSchema,
+});
+
+const unlinkStudentSchema = z.strictObject({
+  reason: z.string().trim().max(200, 'Reason cannot exceed 200 characters.').optional(),
+});
+
 module.exports = {
   parse,
   objectIdSchema,
@@ -96,4 +104,6 @@ module.exports = {
   updateUserSchema,
   changeUserStatusSchema,
   listUsersQuerySchema,
+  linkStudentSchema,
+  unlinkStudentSchema,
 };

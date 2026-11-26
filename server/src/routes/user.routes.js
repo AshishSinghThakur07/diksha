@@ -15,7 +15,9 @@ router.use(noStore, protect, resolveAccess);
 router.get('/',     requirePermission(PERMISSIONS.USER_READ),          controller.list);
 router.post('/',    requirePermission(PERMISSIONS.USER_CREATE),        controller.create);
 router.get('/:userId',         requirePermission(PERMISSIONS.USER_READ),          controller.get);
-router.patch('/:userId',       requirePermission(PERMISSIONS.USER_UPDATE),        controller.update);
-router.post('/:userId/status', requirePermission(PERMISSIONS.USER_MANAGE_STATUS), controller.changeStatus);
+router.patch('/:userId',              requirePermission(PERMISSIONS.USER_UPDATE),        controller.update);
+router.post('/:userId/status',        requirePermission(PERMISSIONS.USER_MANAGE_STATUS), controller.changeStatus);
+router.post('/:userId/student-link',  requirePermission(PERMISSIONS.USER_UPDATE),        controller.linkStudent);
+router.post('/:userId/student-unlink',requirePermission(PERMISSIONS.USER_UPDATE),        controller.unlinkStudent);
 
 module.exports = router;

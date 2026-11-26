@@ -213,4 +213,50 @@ describe('tenant isolation, search, pagination & account provisioning', () => {
     assert.equal(paginated.body.data.users.length, 2);
     assert.ok(paginated.body.data.pagination.total >= 6);
   });
+
+  test('student profile account linking enforces RBAC, tenant isolation, uniqueness, and role-change lock', async () => {
+    const { Student, createStudent, createPlan, provisionSubscription } = require('../helpers/factories');
+    const dbHelpers = require('../helpers/db');
+    await dbHelpers.syncIndexes(Student);
+    const plan = await createPlan({ code: 'USERLINK' }, { 'branches.max': 10, 'students.max': 100, 'tutors.max': 10, 'admins.max': 10 });
+    await provisionSubscription(w.A._id, plan);
+
+    const s1 = await createStudent(w.A._id, w.a1._id, { firstName: 'Aarav', lastName: 'Mehta', admissionNumber: 'STU-UL-1' });
+    const sB = await createStudent(w.B._id, w.b1._id, { firstName: 'Other', lastName: 'Tenant', admissionNumber: 'STU-UL-B' });
+    const stuUser2 = await createUser(w.A._id, 'student', { email: 'stu2.a@example.com' });
+
+    // Non-owner rejected (403)
+    assert.equal((await http.post(`/api/users/${w.studentA1._id}/student-link`, { as: w.adminA1, body: { studentId: String(s1._id) } })).status, 403);
+
+    // Wrong role user rejected (400)
+    const wrongRole = await http.post(`/api/users/${w.parentA1._id}/student-link`, { as: w.ownerA, body: { studentId: String(s1._id) } });
+    assert.equal(wrongRole.status, 400);
+    assert.equal(wrongRole.body.code, 'INVALID_ACCOUNT_ROLE');
+
+    // Cross-tenant student -> 404
+    assert.equal((await http.post(`/api/users/${w.studentA1._id}/student-link`, { as: w.ownerA, body: { studentId: String(sB._id) } })).status, 404);
+
+    // Link studentA1 -> s1
+    const linked = await http.post(`/api/users/${w.studentA1._id}/student-link`, { as: w.ownerA, body: { studentId: String(s1._id) } });
+    assert.equal(linked.status, 200);
+    assert.equal(linked.body.data.user.linkedStudentId, String(s1._id));
+
+    // Duplicate student link on stuUser2 -> 409 STUDENT_ALREADY_LINKED
+    const dup = await http.post(`/api/users/${stuUser2._id}/student-link`, { as: w.ownerA, body: { studentId: String(s1._id) } });
+    assert.equal(dup.status, 409);
+    assert.equal(dup.body.code, 'STUDENT_ALREADY_LINKED');
+
+    // Role change blocked while linked (409 ACCOUNT_LINKED_TO_PROFILE)
+    const roleChange = await http.patch(`/api/users/${w.studentA1._id}`, { as: w.ownerA, body: { role: 'parent' } });
+    assert.equal(roleChange.status, 409);
+    assert.equal(roleChange.body.code, 'ACCOUNT_LINKED_TO_PROFILE');
+
+    // Unlink -> null, then role change succeeds
+    const unlinked = await http.post(`/api/users/${w.studentA1._id}/student-unlink`, { as: w.ownerA, body: {} });
+    assert.equal(unlinked.status, 200);
+    assert.equal(unlinked.body.data.user.linkedStudentId, null);
+
+    const roleOk = await http.patch(`/api/users/${w.studentA1._id}`, { as: w.ownerA, body: { role: 'parent' } });
+    assert.equal(roleOk.status, 200);
+  });
 });
