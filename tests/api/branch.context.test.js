@@ -50,6 +50,7 @@ describe('GET /api/branches/context', () => {
     assert.deepEqual(branchIds(admin), [String(w.a1._id)]);
     assert.equal(admin.body.data.activeBranchId, String(w.a1._id));
     assert.deepEqual(admin.body.data.permissions.sort(), [
+      'attendance.create', 'attendance.delete', 'attendance.read', 'attendance.update', 'attendance.view_analytics',
       'batch.create', 'batch.manage_students', 'batch.manage_tutors', 'batch.read', 'batch.update',
       'branch.manage_settings', 'branch.read', 'branch.read_members', 'branch.update', 'course.read', 'dashboard.branch', 'entitlement.read',
       'parent.create', 'parent.manage_relationships', 'parent.read', 'parent.update', 'parent.view_sensitive_fields',
@@ -60,7 +61,10 @@ describe('GET /api/branches/context', () => {
     ]);
 
     const tutor = await context(w.tutorA1);
-    assert.deepEqual(tutor.body.data.permissions.sort(), ['branch.read', 'entitlement.read', 'timetable.read_own']);
+    assert.deepEqual(tutor.body.data.permissions.sort(), [
+      'attendance.create', 'attendance.read', 'attendance.read_own', 'attendance.update', 'attendance.view_analytics',
+      'branch.read', 'entitlement.read', 'timetable.read_own',
+    ]);
 
     const none = await context(w.adminNoBranch);
     assert.deepEqual(branchIds(none), []);

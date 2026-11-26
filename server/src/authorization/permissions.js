@@ -144,7 +144,17 @@ const TIMETABLE = Object.freeze({
   TIMETABLE_READ_OWN: 'timetable.read_own',
 });
 
-const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...COURSE, ...SUBJECT, ...SESSION, ...PARENT, ...TUTOR, ...BATCH, ...USER, ...PARENT_PORTAL, ...TIMETABLE });
+// Attendance Management (Module 17).
+const ATTENDANCE = Object.freeze({
+  ATTENDANCE_CREATE:         'attendance.create',
+  ATTENDANCE_READ:           'attendance.read',
+  ATTENDANCE_UPDATE:         'attendance.update',
+  ATTENDANCE_DELETE:         'attendance.delete',
+  ATTENDANCE_READ_OWN:       'attendance.read_own',
+  ATTENDANCE_VIEW_ANALYTICS: 'attendance.view_analytics',
+});
+
+const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...COURSE, ...SUBJECT, ...SESSION, ...PARENT, ...TUTOR, ...BATCH, ...USER, ...PARENT_PORTAL, ...TIMETABLE, ...ATTENDANCE });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
 const DASHBOARD_PERMISSIONS = Object.freeze(Object.values(DASHBOARD));
@@ -158,6 +168,7 @@ const BATCH_PERMISSIONS = Object.freeze(Object.values(BATCH));
 const USER_PERMISSIONS = Object.freeze(Object.values(USER));
 const PARENT_PORTAL_PERMISSIONS = Object.freeze(Object.values(PARENT_PORTAL));
 const TIMETABLE_PERMISSIONS = Object.freeze(Object.values(TIMETABLE));
+const ATTENDANCE_PERMISSIONS = Object.freeze(Object.values(ATTENDANCE));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ROLE_PERMISSIONS = Object.freeze({
@@ -196,6 +207,11 @@ const ROLE_PERMISSIONS = Object.freeze({
     TIMETABLE.TIMETABLE_READ,
     TIMETABLE.TIMETABLE_UPDATE,
     TIMETABLE.TIMETABLE_DELETE,
+    ATTENDANCE.ATTENDANCE_CREATE,
+    ATTENDANCE.ATTENDANCE_READ,
+    ATTENDANCE.ATTENDANCE_UPDATE,
+    ATTENDANCE.ATTENDANCE_DELETE,
+    ATTENDANCE.ATTENDANCE_VIEW_ANALYTICS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -210,7 +226,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     STUDENT.STUDENT_UPDATE,
     STUDENT.STUDENT_MANAGE_STATUS,
     STUDENT.STUDENT_VIEW_SENSITIVE,
-    // the course/subject catalog is managed institute-wide; a branch admin may see it (to use it later) but not edit it
+    // the course/subject catalog is read-only for a branch admin (docs/modules/module-13/AUTHORIZATION.md)
     COURSE.COURSE_READ,
     SUBJECT.SUBJECT_READ,
     // a branch administrator operates WITHIN the institute's academic calendar but does not define it
@@ -238,11 +254,25 @@ const ROLE_PERMISSIONS = Object.freeze({
     TIMETABLE.TIMETABLE_READ,
     TIMETABLE.TIMETABLE_UPDATE,
     TIMETABLE.TIMETABLE_DELETE,
+    ATTENDANCE.ATTENDANCE_CREATE,
+    ATTENDANCE.ATTENDANCE_READ,
+    ATTENDANCE.ATTENDANCE_UPDATE,
+    ATTENDANCE.ATTENDANCE_DELETE,
+    ATTENDANCE.ATTENDANCE_VIEW_ANALYTICS,
   ]),
-  // Future branch-scoped roles: see their own branch and what the plan allows (least privilege).
-  [ROLES.TUTOR]:   new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ, TIMETABLE.TIMETABLE_READ_OWN]),
-  [ROLES.STUDENT]: new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ, TIMETABLE.TIMETABLE_READ_OWN]),
-  [ROLES.PARENT]:  new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ, ...PARENT_PORTAL_PERMISSIONS, TIMETABLE.TIMETABLE_READ_OWN]),
+  // Tutor marks and inspects attendance strictly for assigned batches (enforced in service layer).
+  [ROLES.TUTOR]:   new Set([
+    BRANCH.BRANCH_READ,
+    SAAS.ENTITLEMENT_READ,
+    TIMETABLE.TIMETABLE_READ_OWN,
+    ATTENDANCE.ATTENDANCE_CREATE,
+    ATTENDANCE.ATTENDANCE_READ,
+    ATTENDANCE.ATTENDANCE_UPDATE,
+    ATTENDANCE.ATTENDANCE_READ_OWN,
+    ATTENDANCE.ATTENDANCE_VIEW_ANALYTICS,
+  ]),
+  [ROLES.STUDENT]: new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ, TIMETABLE.TIMETABLE_READ_OWN, ATTENDANCE.ATTENDANCE_READ_OWN]),
+  [ROLES.PARENT]:  new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ, ...PARENT_PORTAL_PERMISSIONS, TIMETABLE.TIMETABLE_READ_OWN, ATTENDANCE.ATTENDANCE_READ_OWN]),
 });
 
 /** Does this role hold the permission at all (ignoring which branch)? Unknown role → false. */
@@ -280,6 +310,8 @@ module.exports = {
   PARENT_PORTAL_PERMISSIONS,
   TIMETABLE,
   TIMETABLE_PERMISSIONS,
+  ATTENDANCE,
+  ATTENDANCE_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,
