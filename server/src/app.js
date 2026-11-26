@@ -20,6 +20,7 @@ const academicSessionRoutes = require('./routes/academicSession.routes');
 const parentRoutes    = require('./routes/parent.routes');
 const guardianRoutes  = require('./routes/guardian.routes');
 const tutorRoutes     = require('./routes/tutor.routes');
+const batchRoutes     = require('./routes/batch.routes');
 const noStore = require('./middleware/noStore');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 const AppError = require('./utils/AppError');
@@ -55,6 +56,7 @@ app.use(cors({
 app.use('/api/students', noStore);
 app.use('/api/parents',  noStore);
 app.use('/api/tutors',   noStore);
+app.use('/api/batches',  noStore);
 
 // ─── BODY PARSING ──────────────────────────────────────────────────────────────
 app.use(express.json({ limit: '10kb' }));
@@ -89,6 +91,7 @@ app.use('/api/tutors',    tutorRoutes);
 app.use('/api/courses',   courseRoutes);
 app.use('/api/subjects',  subjectRoutes);
 app.use('/api/academic-sessions', academicSessionRoutes);
+app.use('/api/batches',   batchRoutes);
 
 // ─── ERROR HANDLING ────────────────────────────────────────────────────────────
 app.use(notFound);

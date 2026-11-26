@@ -50,6 +50,7 @@ describe('GET /api/branches/context', () => {
     assert.deepEqual(branchIds(admin), [String(w.a1._id)]);
     assert.equal(admin.body.data.activeBranchId, String(w.a1._id));
     assert.deepEqual(admin.body.data.permissions.sort(), [
+      'batch.create', 'batch.manage_students', 'batch.manage_tutors', 'batch.read', 'batch.update',
       'branch.manage_settings', 'branch.read', 'branch.read_members', 'branch.update', 'course.read', 'dashboard.branch', 'entitlement.read',
       'parent.create', 'parent.manage_relationships', 'parent.read', 'parent.update', 'parent.view_sensitive_fields',
       'session.read',

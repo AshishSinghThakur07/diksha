@@ -44,6 +44,9 @@ import CourseDetailPage from './pages/courses/CourseDetailPage';
 import SubjectListPage from './pages/subjects/SubjectListPage';
 import SubjectFormPage from './pages/subjects/SubjectFormPage';
 import AcademicSessionListPage from './pages/academicSessions/AcademicSessionListPage';
+import BatchListPage from './pages/batches/BatchListPage';
+import BatchCreatePage from './pages/batches/BatchCreatePage';
+import BatchDetailsPage from './pages/batches/BatchDetailsPage';
 import SubscriptionPage from './pages/subscription/SubscriptionPage';
 import PlanListPage from './pages/platform/PlanListPage';
 import PlanEditorPage from './pages/platform/PlanEditorPage';
@@ -179,6 +182,11 @@ const AppRoutes = () => (
 
       {/* Academic Sessions (Module 14): needs a session; the server authorizes every request. */}
       <Route path="/dashboard/academic-sessions" element={<ProtectedRoute><AcademicSessionListPage /></ProtectedRoute>} />
+
+      {/* Batch management (Module 12): needs a session; the server authorizes every request */}
+      <Route path="/dashboard/batches" element={<ProtectedRoute><BatchListPage /></ProtectedRoute>} />
+      <Route path="/dashboard/batches/new" element={<ProtectedRoute><BatchCreatePage /></ProtectedRoute>} />
+      <Route path="/dashboard/batches/:batchId" element={<ProtectedRoute><BatchDetailsPage /></ProtectedRoute>} />
 
       {/* Subscription (institute): needs a session; the server authorizes every request. */}
       <Route path="/dashboard/subscription" element={<ProtectedRoute><SubscriptionPage /></ProtectedRoute>} />

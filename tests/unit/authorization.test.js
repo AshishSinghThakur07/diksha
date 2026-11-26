@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { src } = require('../helpers/server');
 
 const { ROLES, toCanonicalRole } = src('authorization/roles');
-const { PERMISSIONS, ALL_PERMISSIONS, BRANCH_PERMISSIONS, TUTOR_PERMISSIONS, roleHasPermission, permissionsForRole } = src('authorization/permissions');
+const { PERMISSIONS, ALL_PERMISSIONS, BRANCH_PERMISSIONS, TUTOR_PERMISSIONS, BATCH_PERMISSIONS, roleHasPermission, permissionsForRole } = src('authorization/permissions');
 const { buildAccessContext, decide, can, permissionsOn, branchScopeFilter, REASONS } = src('authorization/accessContext');
 
 const oid = (n) => String(n).padStart(24, '0');
@@ -65,6 +65,8 @@ describe('role → permission matrix', () => {
       P.PARENT_CREATE, P.PARENT_READ, P.PARENT_UPDATE, P.PARENT_ARCHIVE, P.PARENT_MANAGE_RELATIONSHIPS, P.PARENT_VIEW_SENSITIVE,
       // all eight tutor permissions (docs/modules/module-11/AUTHORIZATION.md §2)
       ...TUTOR_PERMISSIONS,
+      // all six batch permissions (docs/modules/module-12/AUTHORIZATION.md)
+      ...BATCH_PERMISSIONS,
     ],
     [ROLES.BRANCH_ADMIN]: [
       P.BRANCH_READ, P.BRANCH_UPDATE, P.BRANCH_MANAGE_SETTINGS, P.BRANCH_READ_MEMBERS, P.ENTITLEMENT_READ, P.DASHBOARD_BRANCH,
@@ -78,6 +80,8 @@ describe('role → permission matrix', () => {
       P.PARENT_CREATE, P.PARENT_READ, P.PARENT_UPDATE, P.PARENT_MANAGE_RELATIONSHIPS, P.PARENT_VIEW_SENSITIVE,
       // tutors of their granted branches — but NOT tutor.archive or tutor.manage_account_link (institute level)
       P.TUTOR_CREATE, P.TUTOR_READ, P.TUTOR_UPDATE, P.TUTOR_MANAGE_STATUS, P.TUTOR_MANAGE_BRANCHES, P.TUTOR_VIEW_SENSITIVE,
+      // batches of their granted branches — but NOT batch.archive, same reasoning (docs/modules/module-12/AUTHORIZATION.md)
+      P.BATCH_CREATE, P.BATCH_READ, P.BATCH_UPDATE, P.BATCH_MANAGE_STUDENTS, P.BATCH_MANAGE_TUTORS,
     ],
     [ROLES.TUTOR]: [P.BRANCH_READ, P.ENTITLEMENT_READ],
     [ROLES.STUDENT]: [P.BRANCH_READ, P.ENTITLEMENT_READ],
@@ -107,6 +111,18 @@ describe('role → permission matrix', () => {
   test('students: the platform administrator, tutors, students and parents hold NO student permission', () => {
     for (const role of [ROLES.SUPER_ADMIN, ROLES.TUTOR, ROLES.STUDENT, ROLES.PARENT]) {
       assert.deepEqual(permissionsForRole(role).filter((p) => p.startsWith('student.')), [], role);
+    }
+  });
+
+  test('batches: only enforced permissions exist — there is no batch.delete (a batch is archived, never removed)', () => {
+    const batch = ALL_PERMISSIONS.filter((p) => p.startsWith('batch.')).sort();
+    assert.deepEqual(batch, ['batch.archive', 'batch.create', 'batch.manage_students', 'batch.manage_tutors', 'batch.read', 'batch.update']);
+    assert.ok(!ALL_PERMISSIONS.includes('batch.delete'));
+  });
+
+  test('batches: the platform administrator, tutors, students and parents hold NO batch permission', () => {
+    for (const role of [ROLES.SUPER_ADMIN, ROLES.TUTOR, ROLES.STUDENT, ROLES.PARENT]) {
+      assert.deepEqual(permissionsForRole(role).filter((p) => p.startsWith('batch.')), [], role);
     }
   });
 

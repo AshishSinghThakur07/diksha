@@ -106,7 +106,20 @@ const TUTOR = Object.freeze({
   TUTOR_MANAGE_ACCOUNT_LINK: 'tutor.manage_account_link',      // link / unlink a tutor record to a TUTOR-role login account — institute level
 });
 
-const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...COURSE, ...SUBJECT, ...SESSION, ...PARENT, ...TUTOR });
+// Batches (Module 12). Only permissions that are enforced exist: there is no batch.delete (a batch is archived, never
+// removed). SUPER_ADMIN deliberately has NONE of them: a batch's roster names real students, and the platform view must
+// not be a way to browse them (same reasoning as STUDENT, above). Assignment-scoped TUTOR visibility into batches is
+// tracked in docs/modules/module-12/AUTHORIZATION.md as a planned follow-up.
+const BATCH = Object.freeze({
+  BATCH_CREATE:           'batch.create',
+  BATCH_READ:             'batch.read',
+  BATCH_UPDATE:           'batch.update',
+  BATCH_ARCHIVE:          'batch.archive',             // institute level — a retention decision, like student.archive
+  BATCH_MANAGE_STUDENTS:  'batch.manage_students',      // enroll / remove students
+  BATCH_MANAGE_TUTORS:    'batch.manage_tutors',         // assign / remove tutors
+});
+
+const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...COURSE, ...SUBJECT, ...SESSION, ...PARENT, ...TUTOR, ...BATCH });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
 const DASHBOARD_PERMISSIONS = Object.freeze(Object.values(DASHBOARD));
@@ -116,6 +129,7 @@ const SUBJECT_PERMISSIONS = Object.freeze(Object.values(SUBJECT));
 const SESSION_PERMISSIONS = Object.freeze(Object.values(SESSION));
 const PARENT_PERMISSIONS = Object.freeze(Object.values(PARENT));
 const TUTOR_PERMISSIONS = Object.freeze(Object.values(TUTOR));
+const BATCH_PERMISSIONS = Object.freeze(Object.values(BATCH));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ROLE_PERMISSIONS = Object.freeze({
@@ -147,6 +161,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...SESSION_PERMISSIONS,
     ...PARENT_PERMISSIONS,
     ...TUTOR_PERMISSIONS,
+    ...BATCH_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -179,6 +194,12 @@ const ROLE_PERMISSIONS = Object.freeze({
     TUTOR.TUTOR_MANAGE_STATUS,
     TUTOR.TUTOR_MANAGE_BRANCHES,
     TUTOR.TUTOR_VIEW_SENSITIVE,
+    // batches of their granted branches — everything except archiving, same reasoning as students
+    BATCH.BATCH_CREATE,
+    BATCH.BATCH_READ,
+    BATCH.BATCH_UPDATE,
+    BATCH.BATCH_MANAGE_STUDENTS,
+    BATCH.BATCH_MANAGE_TUTORS,
   ]),
   // Future branch-scoped roles: see their own branch and what the plan allows (least privilege).
   [ROLES.TUTOR]:   new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ]),
@@ -213,6 +234,8 @@ module.exports = {
   PARENT_PERMISSIONS,
   TUTOR,
   TUTOR_PERMISSIONS,
+  BATCH,
+  BATCH_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,
