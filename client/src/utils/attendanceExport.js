@@ -47,31 +47,7 @@ const chunkLines = (lines, perPage = 44) => {
   return pages.length ? pages : [['No attendance records.']];
 };
 
-export const buildAttendancePdfBytes = ({
-  title = 'DIKSHA Attendance Report',
-  summary = null,
-  rows = [],
-} = {}) => {
-  const lines = [
-    title,
-    `Generated: ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`,
-  ];
-  if (summary) {
-    lines.push(
-      `Rate: ${summary.attendancePercentage ?? '-'}% | Marked: ${summary.markedCount ?? 0} | Present: ${summary.presentCount ?? 0} | Absent: ${summary.absentCount ?? 0} | Late: ${summary.lateCount ?? 0} | Leave: ${summary.leaveCount ?? 0}`
-    );
-  }
-  lines.push('------------------------------------------------------------------------------------------');
-  lines.push('Date       | Student (Adm No)            | Batch              | Status  | Remarks');
-  lines.push('------------------------------------------------------------------------------------------');
-  for (const r of rows) {
-    const stu = `${r.student?.fullName || r.studentId || ''} (${r.student?.admissionNumber || '-'})`.slice(0, 27).padEnd(27);
-    const batch = (r.batch ? `${r.batch.name}` : '-').slice(0, 18).padEnd(18);
-    const st = String(r.status || '').toUpperCase().slice(0, 7).padEnd(7);
-    const rem = String(r.remarks || '').slice(0, 24);
-    lines.push(`${(r.dateKey || '').padEnd(10)} | ${stu} | ${batch} | ${st} | ${rem}`);
-  }
-
+const buildPdfDocument = (lines) => {
   const linePages = chunkLines(lines, 44);
   const objects = [];
   objects.push('1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n');
@@ -109,4 +85,58 @@ export const buildAttendancePdfBytes = ({
   }
   pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
   return pdf;
+};
+
+export const buildAttendancePdfBytes = ({
+  title = 'DIKSHA Attendance Report',
+  summary = null,
+  rows = [],
+} = {}) => {
+  const lines = [
+    title,
+    `Generated: ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`,
+  ];
+  if (summary) {
+    lines.push(
+      `Rate: ${summary.attendancePercentage ?? '-'}% | Marked: ${summary.markedCount ?? 0} | Present: ${summary.presentCount ?? 0} | Absent: ${summary.absentCount ?? 0} | Late: ${summary.lateCount ?? 0} | Leave: ${summary.leaveCount ?? 0}`
+    );
+  }
+  lines.push('------------------------------------------------------------------------------------------');
+  lines.push('Date       | Student (Adm No)            | Batch              | Status  | Remarks');
+  lines.push('------------------------------------------------------------------------------------------');
+  for (const r of rows) {
+    const stu = `${r.student?.fullName || r.studentId || ''} (${r.student?.admissionNumber || '-'})`.slice(0, 27).padEnd(27);
+    const batch = (r.batch ? `${r.batch.name}` : '-').slice(0, 18).padEnd(18);
+    const st = String(r.status || '').toUpperCase().slice(0, 7).padEnd(7);
+    const rem = String(r.remarks || '').slice(0, 24);
+    lines.push(`${(r.dateKey || '').padEnd(10)} | ${stu} | ${batch} | ${st} | ${rem}`);
+  }
+  return buildPdfDocument(lines);
+};
+
+export const buildAnalyticsReportCsvString = ({ columns = [], rows = [] } = {}) => {
+  const escape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const header = columns.map((c) => c.label);
+  const body = rows.map((row) => columns.map((c) => row[c.key] ?? ''));
+  return [header, ...body].map((r) => r.map(escape).join(',')).join('\n');
+};
+
+export const buildAnalyticsReportPdfBytes = ({
+  title = 'DIKSHA Attendance Analytics Report',
+  subtitle = '',
+  columns = [],
+  rows = [],
+} = {}) => {
+  const lines = [
+    title,
+    ...(subtitle ? [subtitle] : []),
+    `Generated: ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC | Rows: ${rows.length}`,
+    '------------------------------------------------------------------------------------------',
+    columns.map((c) => String(c.label).slice(0, 15).padEnd(15)).join(' | '),
+    '------------------------------------------------------------------------------------------',
+    ...rows.map((row) =>
+      columns.map((c) => String(row[c.key] ?? '-').slice(0, 15).padEnd(15)).join(' | ')
+    ),
+  ];
+  return buildPdfDocument(lines);
 };
