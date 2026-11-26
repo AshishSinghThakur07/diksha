@@ -1,6 +1,6 @@
 # DIKSHA Module Integration Registry
 
-**Last Updated:** 2026-10-12  
+**Last Updated:** 2026-11-26  
 **Canonical Root:** `C:\Users\ASUS\OneDrive\Desktop\DIKSHA`  
 **Target Branch:** `main`  
 **Maintainer:** Integration Manager
@@ -51,12 +51,12 @@ PLANNED ➔ IN_PROGRESS ➔ DEVELOPMENT_COMPLETE ➔ VERIFICATION_IN_PROGRESS �
 | **Module 06** | Branch Management | `MERGED` | `main` | N/A (canonical root) | *(Merged)* | Module 04 | `VERIFIED` | Integrated into `main` |
 | **Module 07** | SaaS Subscription Foundation | `MERGED` | `main` | N/A (canonical root) | *(Merged)* | Module 06 | `VERIFIED` | Integrated into `main` |
 | **Module 08** | Admin Dashboard | `MERGED` | `main` | N/A (canonical root) | *(Merged)* | Module 07 | `VERIFIED` | Integrated into `main` |
-| **Module 09** | Student Management | `IN_PROGRESS` | `main` | N/A (canonical root) | `cb5f1a7` (Sprints 01–08) | Module 06 | In Progress (Sprints 09–10 pending) | Not Ready — Sprints 09–10 pending completion on `main` |
-| **Module 10** | Parent/Guardian Management | `DEVELOPMENT_COMPLETE` | `feature/module-10-parent-management` | `C:\Users\ASUS\OneDrive\Desktop\diksha-module-10` | `546c9c0` | Module 09 | Clean / Committed | Blocked by Module 09 completion |
-| **Module 11** | Tutor/Teacher Management | `DEVELOPMENT_COMPLETE` | `feature/module-11-tutor-management` | `C:\Users\ASUS\OneDrive\Desktop\diksha-module-11` | `dd0ffc8` | Module 09 | Clean / Committed | Blocked by Module 09 completion |
-| **Module 12** | Batch/Class Management | `DEVELOPMENT_COMPLETE` | `feature/module-12-batch-management` | `C:\Users\ASUS\OneDrive\Desktop\diksha-module-12` | `03aa8e1` | Modules 11, 13, 14 | Clean / Committed | Blocked by Modules 11, 13, 14 integration |
-| **Module 13** | Course & Subject Management | `DEVELOPMENT_COMPLETE` | `feature/module-13-course-subjects` | `C:\Users\ASUS\OneDrive\Desktop\diksha-module-13` | `6241619` | Independent (Modules 02, 03 only) | Clean / Committed | Ready for Gate Verification & Integration Rehearsal |
-| **Module 14** | Academic Session Management | `DEVELOPMENT_COMPLETE` | `feature/module-14-academic-sessions` | `C:\Users\ASUS\OneDrive\Desktop\diksha-module-14` | `839c212` | Independent (Modules 02, 03 only) | Clean / Committed | Ready for Gate Verification & Integration Rehearsal |
+| **Module 09** | Student Management | `MERGED` *(VERIFICATION.md pending)* | `main` | N/A (canonical root) | `f6b103e` (Sprints 01–08 + security suite) | Module 06 | Sprints 01–08 + Phase 1 security tests PASS (`VERIFICATION.md` not separately authored) | Integrated on `main` |
+| **Module 10** | Parent/Guardian Management | `MERGED` | `main` (`feature/module-10-parent-management`) | `diksha-module-10` (archived) | `e4d965d` | Module 09 | `POST_MERGE_VERIFIED` | Integrated into `main` |
+| **Module 11** | Tutor/Teacher Management | `MERGED` | `main` (`feature/module-11-tutor-management`) | `diksha-module-11` (archived) | `f99e9a0` | Module 09 | `POST_MERGE_VERIFIED` | Integrated into `main` |
+| **Module 12** | Batch/Class Management | `MERGED` | `main` (`feature/module-12-batch-management`) | `diksha-module-12` (archived) | `e84cfc0` | Modules 09, 11, 13, 14 | `POST_MERGE_VERIFIED` | Integrated into `main` (Tutor contract wired to Module 11) |
+| **Module 13** | Course & Subject Management | `MERGED` | `main` (`feature/module-13-course-subjects`) | `diksha-module-13` (archived) | `aa18905` | Modules 02, 03 | `POST_MERGE_VERIFIED` | Integrated into `main` |
+| **Module 14** | Academic Session Management | `MERGED` | `main` (`feature/module-14-academic-sessions`) | `diksha-module-14` (archived) | `f579893` | Modules 02, 03 | `POST_MERGE_VERIFIED` | Integrated into `main` |
 
 ---
 

@@ -1,6 +1,6 @@
 # DIKSHA Module Dependency Graph & Parallelism Strategy
 
-**Last Updated:** 2026-10-12  
+**Last Updated:** 2026-11-26  
 **Canonical Root:** `C:\Users\ASUS\OneDrive\Desktop\DIKSHA`  
 **Target Branch:** `main`
 
@@ -18,12 +18,12 @@ graph TD
     M04 --> M06["Module 06\nBranch Management\n✅ MERGED"]
     M06 --> M07["Module 07\nSubscription\n✅ MERGED"]
     M07 --> M08["Module 08\nDashboard\n✅ MERGED"]
-    M06 --> M09["Module 09\nStudent Management\n⚠️ IN_PROGRESS"]
-    M09 --> M10["Module 10\nParent Management\n🔵 IN_PROGRESS"]
-    M09 --> M11["Module 11\nTutor Management\n🔵 IN_PROGRESS"]
-    M02 --> M13["Module 13\nCourse/Subjects\n🟢 INDEPENDENT"]
-    M02 --> M14["Module 14\nAcademic Sessions\n🟢 INDEPENDENT"]
-    M11 --> M12["Module 12\nBatch Management\n🟣 BLOCKED"]
+    M06 --> M09["Module 09\nStudent Management\n✅ ON MAIN"]
+    M09 --> M10["Module 10\nParent Management\n✅ MERGED"]
+    M09 --> M11["Module 11\nTutor Management\n✅ MERGED"]
+    M02 --> M13["Module 13\nCourse/Subjects\n✅ MERGED"]
+    M02 --> M14["Module 14\nAcademic Sessions\n✅ MERGED"]
+    M11 --> M12["Module 12\nBatch Management\n✅ MERGED"]
     M13 --> M12
     M14 --> M12
     
@@ -35,12 +35,12 @@ graph TD
     style M06 fill:#22c55e,stroke:#16a34a,color:#fff
     style M07 fill:#22c55e,stroke:#16a34a,color:#fff
     style M08 fill:#22c55e,stroke:#16a34a,color:#fff
-    style M09 fill:#f59e0b,stroke:#d97706,color:#fff
-    style M10 fill:#3b82f6,stroke:#2563eb,color:#fff
-    style M11 fill:#3b82f6,stroke:#2563eb,color:#fff
-    style M12 fill:#8b5cf6,stroke:#7c3aed,color:#fff
-    style M13 fill:#10b981,stroke:#059669,color:#fff
-    style M14 fill:#10b981,stroke:#059669,color:#fff
+    style M09 fill:#22c55e,stroke:#16a34a,color:#fff
+    style M10 fill:#22c55e,stroke:#16a34a,color:#fff
+    style M11 fill:#22c55e,stroke:#16a34a,color:#fff
+    style M12 fill:#22c55e,stroke:#16a34a,color:#fff
+    style M13 fill:#22c55e,stroke:#16a34a,color:#fff
+    style M14 fill:#22c55e,stroke:#16a34a,color:#fff
 ```
 
 ---
@@ -80,12 +80,12 @@ To minimize regression risk and eliminate merge conflicts, integration into `mai
 
 | Phase | Module ID & Target | Prerequisites | Status / Action |
 |:---|:---|:---|:---|
-| **Phase 1** | **Module 13** (Course & Subjects) | Modules 02, 03 (Already Merged) | Verify worktree `diksha-module-13` (commit `6241619`) and merge to `main`. |
-| **Phase 2** | **Module 14** (Academic Sessions) | Modules 02, 03 (Already Merged) | Verify worktree `diksha-module-14` (commit `839c212`) and merge to `main`. |
-| **Phase 3** | **Module 09** (Student Management) | Finish Sprints 09–10 on `main` | Complete sprints 09–10 on `main`, run `tools/verify-diksha.ps1`, mark `MERGED`. |
-| **Phase 4** | **Module 10** (Parent Management) | Module 09 (`MERGED`) | Rebase/merge `main` into `diksha-module-10` (commit `546c9c0`), verify, and merge. |
-| **Phase 5** | **Module 11** (Tutor Management) | Module 09 (`MERGED`) | Rebase/merge `main` into `diksha-module-11` (commit `dd0ffc8`), verify, and merge. |
-| **Phase 6** | **Module 12** (Batch Management) | Modules 11, 13, 14 (`MERGED`) | Rebase `diksha-module-12` against `main` (now containing 11, 13, 14), verify, and merge. |
+| **Phase 1** | **Module 13** (Course & Subjects) | Modules 02, 03 | **MERGED** (`aa18905`) |
+| **Phase 2** | **Module 14** (Academic Sessions) | Modules 02, 03 | **MERGED** (`f579893`) |
+| **Phase 3** | **Module 09** (Student Management) | Module 06 | **ON MAIN** (`f6b103e`: Sprints 01–08 + security suite PASS; `VERIFICATION.md` not separately authored) |
+| **Phase 4** | **Module 10** (Parent Management) | Module 09 | **MERGED** (`e4d965d`) |
+| **Phase 5** | **Module 11** (Tutor Management) | Module 09 | **MERGED** (`f99e9a0`) |
+| **Phase 6** | **Module 12** (Batch Management) | Modules 09, 11, 13, 14 | **MERGED** (`e84cfc0`; Tutor contract wired to Module 11) |
 
 ---
 
