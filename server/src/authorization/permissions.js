@@ -129,7 +129,13 @@ const USER = Object.freeze({
   USER_MANAGE_STATUS: 'user.manage_status',  // activate / deactivate / suspend another non-owner user
 });
 
-const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...COURSE, ...SUBJECT, ...SESSION, ...PARENT, ...TUTOR, ...BATCH, ...USER });
+// Parent Portal (Module 15 Layer 1). Scoped exclusively to the signed-in PARENT user's own linked Parent profile and active children.
+const PARENT_PORTAL = Object.freeze({
+  PARENT_PORTAL_READ:           'parent_portal.read',
+  PARENT_PORTAL_UPDATE_PROFILE: 'parent_portal.update_profile',
+});
+
+const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...COURSE, ...SUBJECT, ...SESSION, ...PARENT, ...TUTOR, ...BATCH, ...USER, ...PARENT_PORTAL });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
 const DASHBOARD_PERMISSIONS = Object.freeze(Object.values(DASHBOARD));
@@ -141,6 +147,7 @@ const PARENT_PERMISSIONS = Object.freeze(Object.values(PARENT));
 const TUTOR_PERMISSIONS = Object.freeze(Object.values(TUTOR));
 const BATCH_PERMISSIONS = Object.freeze(Object.values(BATCH));
 const USER_PERMISSIONS = Object.freeze(Object.values(USER));
+const PARENT_PORTAL_PERMISSIONS = Object.freeze(Object.values(PARENT_PORTAL));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ROLE_PERMISSIONS = Object.freeze({
@@ -216,7 +223,7 @@ const ROLE_PERMISSIONS = Object.freeze({
   // Future branch-scoped roles: see their own branch and what the plan allows (least privilege).
   [ROLES.TUTOR]:   new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ]),
   [ROLES.STUDENT]: new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ]),
-  [ROLES.PARENT]:  new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ]),
+  [ROLES.PARENT]:  new Set([BRANCH.BRANCH_READ, SAAS.ENTITLEMENT_READ, ...PARENT_PORTAL_PERMISSIONS]),
 });
 
 /** Does this role hold the permission at all (ignoring which branch)? Unknown role → false. */
@@ -250,6 +257,8 @@ module.exports = {
   BATCH_PERMISSIONS,
   USER,
   USER_PERMISSIONS,
+  PARENT_PORTAL,
+  PARENT_PORTAL_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,

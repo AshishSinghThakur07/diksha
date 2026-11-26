@@ -12,6 +12,8 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { DashboardLayout } from '../../layouts';
 import { Skeleton } from '../../components/data-display';
 import { DashboardFrame, RolePlaceholder } from '../../components/dashboard';
+import ParentPortalDashboard from '../parents/ParentPortalDashboard';
+import { useAuth } from '../../context/AuthContext';
 import { useDashboard } from '../../hooks/useDashboard';
 import { resolveDashboard } from '../../services/dashboardService';
 import { pathForDashboard } from '../../constants/dashboardPaths';
@@ -26,7 +28,9 @@ const EntrySkeleton = () => (
 
 export const DashboardEntryPage = () => {
   const { pathname } = useLocation();
+  const { user } = useAuth();
   const { status, data, error, reload } = useDashboard(resolveDashboard);
+  const isParentPortal = user?.role === 'parent' || data?.role === 'PARENT';
 
   useEffect(() => {
     if (status === 'ready' && data && data.dashboard && !pathForDashboard(data.dashboard)) {
@@ -43,8 +47,10 @@ export const DashboardEntryPage = () => {
   return (
     <DashboardLayout>
       <DashboardFrame status={status} error={error} onRetry={reload} skeleton={<EntrySkeleton />} label="your dashboard">
-        {/* no administrator dashboard for this role (or an unknown type): the existing, data-free placeholder */}
-        {data && pathForDashboard(data.dashboard) === null && <RolePlaceholder />}
+        {/* Parents enter their Parent Portal directly at /dashboard; tutors/students keep RolePlaceholder until their modules land */}
+        {data && pathForDashboard(data.dashboard) === null && (
+          isParentPortal ? <ParentPortalDashboard /> : <RolePlaceholder />
+        )}
       </DashboardFrame>
     </DashboardLayout>
   );

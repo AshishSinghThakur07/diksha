@@ -18,6 +18,7 @@ const courseRoutes    = require('./routes/course.routes');
 const subjectRoutes   = require('./routes/subject.routes');
 const academicSessionRoutes = require('./routes/academicSession.routes');
 const parentRoutes    = require('./routes/parent.routes');
+const parentPortalRoutes = require('./routes/parentPortal.routes');
 const guardianRoutes  = require('./routes/guardian.routes');
 const tutorRoutes     = require('./routes/tutor.routes');
 const batchRoutes     = require('./routes/batch.routes');
@@ -88,6 +89,8 @@ app.use('/api/dashboard', dashboardRoutes);
 // Mounted BEFORE studentRoutes: Express tries middleware in registration order
 app.use('/api/students/:studentId/guardians', guardianRoutes);
 app.use('/api/students',  studentRoutes);
+// Mounted BEFORE parentRoutes so /api/parents/me does not match /:parentId
+app.use('/api/parents/me', parentPortalRoutes);
 app.use('/api/parents',   parentRoutes);
 app.use('/api/tutors',    tutorRoutes);
 app.use('/api/courses',   courseRoutes);

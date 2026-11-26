@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { src } = require('../helpers/server');
 
 const { ROLES, toCanonicalRole } = src('authorization/roles');
-const { PERMISSIONS, ALL_PERMISSIONS, BRANCH_PERMISSIONS, TUTOR_PERMISSIONS, BATCH_PERMISSIONS, USER_PERMISSIONS, roleHasPermission, permissionsForRole } = src('authorization/permissions');
+const { PERMISSIONS, ALL_PERMISSIONS, BRANCH_PERMISSIONS, TUTOR_PERMISSIONS, BATCH_PERMISSIONS, USER_PERMISSIONS, PARENT_PORTAL_PERMISSIONS, roleHasPermission, permissionsForRole } = src('authorization/permissions');
 const { buildAccessContext, decide, can, permissionsOn, branchScopeFilter, REASONS } = src('authorization/accessContext');
 
 const oid = (n) => String(n).padStart(24, '0');
@@ -87,7 +87,7 @@ describe('role → permission matrix', () => {
     ],
     [ROLES.TUTOR]: [P.BRANCH_READ, P.ENTITLEMENT_READ],
     [ROLES.STUDENT]: [P.BRANCH_READ, P.ENTITLEMENT_READ],
-    [ROLES.PARENT]: [P.BRANCH_READ, P.ENTITLEMENT_READ],
+    [ROLES.PARENT]: [P.BRANCH_READ, P.ENTITLEMENT_READ, ...PARENT_PORTAL_PERMISSIONS],
   };
 
   for (const [role, granted] of Object.entries(expected)) {
@@ -167,9 +167,17 @@ describe('role → permission matrix', () => {
     }
   });
 
-  test('parents: the platform administrator, tutors, students and parents (the role) hold NO parent permission', () => {
+  test('parents: the platform administrator, tutors, students and parents (the role) hold NO admin parent permission', () => {
     for (const role of [ROLES.SUPER_ADMIN, ROLES.TUTOR, ROLES.STUDENT, ROLES.PARENT]) {
       assert.deepEqual(permissionsForRole(role).filter((p) => p.startsWith('parent.')), [], role);
+    }
+  });
+
+  test('parent_portal: only PARENT role holds parent portal self-service permissions', () => {
+    const portal = ALL_PERMISSIONS.filter((p) => p.startsWith('parent_portal.')).sort();
+    assert.deepEqual(portal, ['parent_portal.read', 'parent_portal.update_profile']);
+    for (const role of [ROLES.SUPER_ADMIN, ROLES.INSTITUTE_ADMIN, ROLES.BRANCH_ADMIN, ROLES.TUTOR, ROLES.STUDENT]) {
+      assert.deepEqual(permissionsForRole(role).filter((p) => p.startsWith('parent_portal.')), [], role);
     }
   });
 
