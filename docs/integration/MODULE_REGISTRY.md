@@ -1,6 +1,6 @@
 # DIKSHA Module Integration Registry
 
-**Last Updated:** 2026-11-26  
+**Last Updated:** 2026-11-27  
 **Canonical Root:** `C:\Users\ASUS\OneDrive\Desktop\DIKSHA`  
 **Target Branch:** `main`  
 **Maintainer:** Integration Manager
@@ -58,7 +58,8 @@ PLANNED ➔ IN_PROGRESS ➔ DEVELOPMENT_COMPLETE ➔ VERIFICATION_IN_PROGRESS �
 | **Module 13** | Course & Subject Management | `MERGED` | `main` (`feature/module-13-course-subjects`) | `diksha-module-13` (archived) | `aa18905` | Modules 02, 03 | `POST_MERGE_VERIFIED` | Integrated into `main` |
 | **Module 14** | Academic Session Management | `MERGED` | `main` (`feature/module-14-academic-sessions`) | `diksha-module-14` (archived) | `f579893` | Modules 02, 03 | `POST_MERGE_VERIFIED` (`VERIFICATION.md` authored) | Integrated into `main` |
 | **Module 15** | Parent Management & Parent Portal *(Layer 1)* | `MERGED` *(Layer 1)* | `main` | N/A (canonical root) | `985f43b` | Modules 09, 10, 11, 12, 14 | `POST_MERGE_VERIFIED` (`VERIFICATION.md` authored) | Layer 1 integrated cleanly; Layer 2 tracks future modules |
-| **Module 16** | Timetable Management | `MERGED` | `main` | N/A (canonical root) | *(Current HEAD)* | Modules 09, 11, 12, 13, 14, 15 | `POST_MERGE_VERIFIED` (`module-16-architecture-audit.md`) | Integrated into `main` |
+| **Module 16** | Timetable Management | `MERGED` | `main` | N/A (canonical root) | `1d74e22` | Modules 09, 11, 12, 13, 14, 15 | `POST_MERGE_VERIFIED` (`module-16-architecture-audit.md`) | Integrated into `main` |
+| **Module 17** | Attendance Management System | `VERIFIED` | `main` | N/A (canonical root) | *(Working tree on `main`; base `1d74e22`)* | Modules 00–16 | `VERIFIED` (`module-17-architecture-audit.md`) | Ready for commit/integration (`1889/1889` tests pass) |
 
 ---
 
