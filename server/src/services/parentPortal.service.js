@@ -19,12 +19,13 @@ const { PERMISSIONS } = require('../authorization/permissions');
 const { resolveLinkedParentForUser } = require('./parent.policy');
 const { searchTermsFor, dedupeKeyFor } = require('../parent/derive');
 const { recordParentEvent } = require('../parent/events');
+const { getChildAttendanceSummariesMap } = require('./attendance.service');
 const { parse, objectIdSchema, updateSelfParentProfileSchema } = require('../validators/parentPortal.validator');
 
 const { GUARDIAN_LINK_STATUS } = StudentGuardian;
 
 const FUTURE_MODULES_STATUS = Object.freeze({
-  attendance: Object.freeze({ available: false, status: 'coming_soon' }),
+  attendance: Object.freeze({ available: true, status: 'active' }),
   assessments: Object.freeze({ available: false, status: 'coming_soon' }),
   assignments: Object.freeze({ available: false, status: 'coming_soon' }),
   fees: Object.freeze({ available: false, status: 'coming_soon' }),
@@ -219,7 +220,7 @@ const getMyChildren = async (access) => {
   const activeStudentIds = students.map((s) => s._id);
   const branchIds = [...new Set(students.map((s) => String(s.branchId)))];
 
-  const [branches, batches, currentSession] = await Promise.all([
+  const [branches, batches, currentSession, attendanceMap] = await Promise.all([
     branchIds.length
       ? Branch.find({ _id: { $in: branchIds } }).byTenant(access.instituteId).select('name code status').lean()
       : [],
@@ -230,6 +231,7 @@ const getMyChildren = async (access) => {
           .lean()
       : [],
     loadCurrentAcademicSession(access.instituteId, branchIds),
+    getChildAttendanceSummariesMap(access.instituteId, activeStudentIds),
   ]);
 
   const branchById = new Map(branches.map((b) => [String(b._id), b]));
@@ -275,6 +277,7 @@ const getMyChildren = async (access) => {
         isEmergencyContact: !!rel.isEmergencyContact,
       },
       batches: batchesByStudent.get(String(s._id)) || [],
+      attendanceSummary: attendanceMap.get(String(s._id)) || null,
     });
   }
 
@@ -313,7 +316,7 @@ const getMyChildDetails = async (access, studentId) => {
     throw AppError.notFound('Child record not found.');
   }
 
-  const [branch, batches, currentSession] = await Promise.all([
+  const [branch, batches, currentSession, attendanceMap] = await Promise.all([
     Branch.findOne({ _id: student.branchId }).byTenant(access.instituteId).select('name code status').lean(),
     Batch.find({ 'students.studentId': student._id, archivedAt: null, status: 'active' })
       .byTenant(access.instituteId)
@@ -321,6 +324,7 @@ const getMyChildDetails = async (access, studentId) => {
       .sort({ startDate: 1, name: 1 })
       .lean(),
     loadCurrentAcademicSession(access.instituteId, [student.branchId]),
+    getChildAttendanceSummariesMap(access.instituteId, [student._id]),
   ]);
 
   const tutorIds = [...new Set(batches.flatMap((b) => (b.tutors || []).map((t) => String(t.tutorId))))];
@@ -372,6 +376,7 @@ const getMyChildDetails = async (access, studentId) => {
       })),
     },
     batches: batchDTOs,
+    attendanceSummary: attendanceMap.get(String(student._id)) || null,
     modulesStatus: FUTURE_MODULES_STATUS,
   };
 };

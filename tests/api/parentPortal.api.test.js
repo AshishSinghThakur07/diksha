@@ -97,7 +97,7 @@ describe('Self-service profile & multi-child academic views', () => {
     assert.equal(profileRes.headers.get('cache-control'), 'no-store');
     assert.equal(profileRes.body.data.parent.fullName, 'Anita Kapoor');
     assert.equal(profileRes.body.data.institute.name, 'Institute A');
-    assert.deepEqual(profileRes.body.data.modulesStatus.attendance, { available: false, status: 'coming_soon' });
+    assert.deepEqual(profileRes.body.data.modulesStatus.attendance, { available: true, status: 'active' });
 
     // Strict validation: cannot rename self or alter status/linkedUserId/instituteId
     const forbiddenField = await http.patch('/api/parents/me', {
