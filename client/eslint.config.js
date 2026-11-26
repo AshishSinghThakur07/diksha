@@ -44,6 +44,7 @@ const browserGlobals = {
   URL: 'readonly',
   URLSearchParams: 'readonly',
   FormData: 'readonly',
+  Blob: 'readonly',
   Headers: 'readonly',
   Request: 'readonly',
   Response: 'readonly',

@@ -10,7 +10,7 @@ const { build } = require('../helpers/world');
 const {
   User, Parent, Student, StudentGuardian, Tutor, AcademicSession,
   createParent, createStudent, createGuardianLink, createPlan, provisionSubscription,
-  createAcademicSession, createTutor, createTutorBranchAssignment,
+  createTutor, createTutorBranchAssignment,
 } = require('../helpers/factories');
 const { src } = require('../helpers/server');
 

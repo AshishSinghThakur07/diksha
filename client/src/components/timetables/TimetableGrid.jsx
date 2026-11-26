@@ -2,8 +2,8 @@
 // Responsive Weekly (Mon-Sun) and Daily schedule view with current-day highlighting.
 
 import React from 'react';
-import { Button, Card } from '../components/ui';
-import { Badge, EmptyState } from '../components/data-display';
+import { Button, Card } from '../ui';
+import { Badge, EmptyState } from '../data-display';
 
 export const DAYS = [
   { key: 'MONDAY', label: 'Monday', short: 'Mon' },
