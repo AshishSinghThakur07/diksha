@@ -11,6 +11,7 @@ const TutorBranchAssignment = require('../models/TutorBranchAssignment');
 const AcademicSession = require('../models/AcademicSession');
 const Student = require('../models/Student');
 const StudentGuardian = require('../models/StudentGuardian');
+const User = require('../models/User');
 const AppError = require('../utils/AppError');
 const { PERMISSIONS } = require('../authorization/permissions');
 const { decide, branchScopeFilter } = require('../authorization/accessContext');
@@ -229,15 +230,17 @@ const listTimetables = async (access, rawQuery = {}) => {
   assertAllowed(access, PERMISSIONS.TIMETABLE_READ);
   const query = parse(listTimetablesQuerySchema, rawQuery);
 
-  const filter = { ...branchScopeFilter(access) };
-  if (query.academicSessionId) filter.academicSessionId = query.academicSessionId;
-  if (query.batchId) filter.batchId = query.batchId;
-  if (query.teacherId) filter.teacherId = query.teacherId;
-  if (query.subjectId) filter.subjectId = query.subjectId;
-  if (query.branchId) filter.branchId = query.branchId;
-  if (query.dayOfWeek) filter.dayOfWeek = query.dayOfWeek;
-  if (query.status) filter.status = query.status;
-  if (query.room) filter.room = new RegExp(query.room.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  // Intersect branchScopeFilter via $and so a client ?branchId= can never overwrite branch scope.
+  const and = [branchScopeFilter(access)];
+  if (query.academicSessionId) and.push({ academicSessionId: query.academicSessionId });
+  if (query.batchId) and.push({ batchId: query.batchId });
+  if (query.teacherId) and.push({ teacherId: query.teacherId });
+  if (query.subjectId) and.push({ subjectId: query.subjectId });
+  if (query.branchId) and.push({ branchId: query.branchId });
+  if (query.dayOfWeek) and.push({ dayOfWeek: query.dayOfWeek });
+  if (query.status) and.push({ status: query.status });
+  if (query.room) and.push({ room: new RegExp(query.room.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') });
+  const filter = and.length === 1 ? and[0] : { $and: and };
 
   const skip = (query.page - 1) * query.limit;
   const [rows, total] = await Promise.all([
@@ -330,6 +333,10 @@ const checkConflicts = async (access, rawQuery) => {
   assertAllowed(access, PERMISSIONS.TIMETABLE_READ);
   const q = parse(conflictCheckQuerySchema, rawQuery);
   const batch = await loadScopedBatch(access, q.batchId);
+  if (q.teacherId) {
+    const tutorOk = await Tutor.exists({ _id: q.teacherId, archivedAt: null }).byTenant(access.instituteId);
+    if (!tutorOk) throw AppError.notFound('Teacher not found.');
+  }
   const conflicts = await findConflicts(
     access.instituteId,
     { ...q, branchId: batch.branchId, status: TIMETABLE_STATUS.ACTIVE },
@@ -378,8 +385,12 @@ const getMyTeacherTimetable = async (access) => {
 
 const getMyStudentTimetable = async (access) => {
   assertAllowed(access, PERMISSIONS.TIMETABLE_READ_OWN);
-  // Student model may optionally carry linkedUserId in future; return graceful empty if no linked student exists.
-  const student = await Student.findOne({ linkedUserId: access.userId, archivedAt: null })
+  const user = await User.findOne({ _id: access.userId, instituteId: access.instituteId, status: 'active' })
+    .select('linkedStudentId')
+    .lean();
+  if (!user || !user.linkedStudentId) return { linked: false, timetables: [] };
+
+  const student = await Student.findOne({ _id: user.linkedStudentId, archivedAt: null })
     .byTenant(access.instituteId)
     .select('_id')
     .lean();

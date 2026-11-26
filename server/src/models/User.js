@@ -81,10 +81,15 @@ const userSchema = new mongoose.Schema(
     status:  { type: String, enum: Object.values(STATUS), default: STATUS.ACTIVE },
     profile: { type: profileSchema, default: () => ({}) },
 
-    // ── Parent linkage (for student↔parent relationship) ─────────────────────
+    // ── Parent & Student linkage ──────────────────────────────────────────────
     parentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
+      default: null,
+    },
+    linkedStudentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Student',
       default: null,
     },
 
@@ -115,6 +120,11 @@ userSchema.index({ instituteId: 1, status: 1 },  { name: 'idx_user_institute_sta
 userSchema.index({ email: 1 }, { name: 'idx_user_email_lookup' });
 // Password reset finds the user by the token's SHA-256 digest. Sparse: only users with a pending reset.
 userSchema.index({ passwordResetToken: 1 }, { sparse: true, name: 'idx_user_password_reset_token' });
+// One login user per student profile per institute.
+userSchema.index(
+  { instituteId: 1, linkedStudentId: 1 },
+  { unique: true, partialFilterExpression: { linkedStudentId: { $type: 'objectId' } }, name: 'idx_user_institute_linked_student_unique' }
+);
 
 // ─── Pre-save: hash password ───────────────────────────────────────────────────
 userSchema.pre('save', async function (next) {

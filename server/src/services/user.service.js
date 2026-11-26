@@ -348,6 +348,11 @@ const updateInstituteUser = async (access, userId, rawInput = {}) => {
           });
         }
       }
+      if (user.role === ROLES.STUDENT && user.linkedStudentId) {
+        throw AppError.conflict('Unlink this user from the student profile before changing their role.', {
+          code: 'ACCOUNT_LINKED_TO_PROFILE',
+        });
+      }
     }
   }
 

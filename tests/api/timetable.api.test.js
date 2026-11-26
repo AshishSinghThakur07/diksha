@@ -153,8 +153,11 @@ describe('Multi-tenant isolation, RBAC & role-scoped schedules', () => {
     assert.equal((await http.get(`/api/timetables/${entryId}`, { as: w.ownerB })).status, 404);
     assert.equal((await http.post('/api/timetables', { as: w.ownerA, body: { batchId: String(batchB1._id), dayOfWeek: 'MONDAY', startTime: '09:00', endTime: '10:00' } })).status, 404);
 
-    // Branch admin A2 cannot read/edit branch A1 timetable -> 404
+    // Branch admin A2 cannot read/edit branch A1 timetable -> 404 and ?branchId=A1 cannot bypass branch scope
     assert.equal((await http.get(`/api/timetables/${entryId}`, { as: w.adminA2 })).status, 404);
+    const bypassList = await http.get(`/api/timetables?branchId=${w.a1._id}`, { as: w.adminA2 });
+    assert.equal(bypassList.status, 200);
+    assert.equal(bypassList.body.data.timetables.length, 0);
 
     // Tutor, Student, Parent cannot create/update/delete -> 403
     for (const who of ['tutorA1', 'studentA1', 'parentA1']) {
@@ -200,10 +203,17 @@ describe('Multi-tenant isolation, RBAC & role-scoped schedules', () => {
     assert.equal(tutorRes.body.data.timetables.length, 1);
     assert.equal(tutorRes.body.data.timetables[0].room, 'Hall A');
 
-    // Student endpoint returns 200 cleanly (unlinked student record returns empty linked: false)
+    // Student endpoint returns 200 cleanly (unlinked student record returns empty linked: false; linked sees schedule)
     const studentRes = await http.get('/api/timetables/student/me', { as: w.studentA1 });
     assert.equal(studentRes.status, 200);
     assert.equal(studentRes.body.data.linked, false);
+
+    await User.updateOne({ _id: w.studentA1._id }, { $set: { linkedStudentId: child._id } });
+    const linkedStudentRes = await http.get('/api/timetables/student/me', { as: w.studentA1 });
+    assert.equal(linkedStudentRes.status, 200);
+    assert.equal(linkedStudentRes.body.data.linked, true);
+    assert.equal(linkedStudentRes.body.data.timetables.length, 1);
+    assert.equal(linkedStudentRes.body.data.timetables[0].batch.batchCode, 'JEE-T1');
 
     // Parent sees linked child's timetable
     const parentRes = await http.get('/api/timetables/parent/children', { as: w.parentA1 });

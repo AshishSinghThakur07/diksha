@@ -55,11 +55,12 @@ describe('GET /api/branches/context', () => {
       'parent.create', 'parent.manage_relationships', 'parent.read', 'parent.update', 'parent.view_sensitive_fields',
       'session.read',
       'student.create', 'student.manage_status', 'student.read', 'student.update', 'student.view_sensitive_fields', 'subject.read',
+      'timetable.create', 'timetable.delete', 'timetable.read', 'timetable.update',
       'tutor.create', 'tutor.manage_branches', 'tutor.manage_status', 'tutor.read', 'tutor.update', 'tutor.view_sensitive_fields',
     ]);
 
     const tutor = await context(w.tutorA1);
-    assert.deepEqual(tutor.body.data.permissions, ['branch.read', 'entitlement.read']);
+    assert.deepEqual(tutor.body.data.permissions.sort(), ['branch.read', 'entitlement.read', 'timetable.read_own']);
 
     const none = await context(w.adminNoBranch);
     assert.deepEqual(branchIds(none), []);
