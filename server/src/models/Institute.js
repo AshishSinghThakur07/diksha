@@ -50,6 +50,10 @@ const settingsSchema = new mongoose.Schema(
     maxStudents:      { type: Number, default: 500 },
     feesEnabled:      { type: Boolean, default: true },
     attendanceEnabled:{ type: Boolean, default: true },
+    attendanceLowThreshold: { type: Number, default: 75, min: 1, max: 100 },
+    attendanceNearThresholdMargin: { type: Number, default: 5, min: 0, max: 25 },
+    attendanceLateCountsAsPresent: { type: Boolean, default: true },
+    attendanceLeaveCountsAsPresent: { type: Boolean, default: false },
   },
   { _id: false }
 );

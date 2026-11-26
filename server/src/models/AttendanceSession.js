@@ -109,6 +109,10 @@ const attendanceSessionSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    isHoliday: {
+      type: Boolean,
+      default: false,
+    },
     notes: {
       type: String,
       trim: true,
@@ -168,6 +172,18 @@ attendanceSessionSchema.index(
   { instituteId: 1, 'records.studentId': 1, attendanceDate: -1 },
   { name: 'idx_att_student_date' }
 );
+attendanceSessionSchema.index(
+  { instituteId: 1, academicSessionId: 1, archivedAt: 1, attendanceDate: -1 },
+  { name: 'idx_att_acad_date' }
+);
+attendanceSessionSchema.index(
+  { instituteId: 1, subjectId: 1, archivedAt: 1, attendanceDate: -1 },
+  { name: 'idx_att_subject_date' }
+);
+attendanceSessionSchema.index(
+  { instituteId: 1, archivedAt: 1, dateKey: -1, sessionStatus: 1 },
+  { name: 'idx_att_datekey_status' }
+);
 
 attendanceSessionSchema.pre('validate', async function normalizeAndValidate() {
   if (this.isNew && this.instituteId && this.branchId) {
@@ -203,7 +219,7 @@ attendanceSessionSchema.pre('validate', async function normalizeAndValidate() {
     seen.add(sid);
   }
 
-  if (this.sessionStatus !== SESSION_STATUS.FINALIZED) {
+  if (this.sessionStatus !== SESSION_STATUS.FINALIZED && this.sessionStatus !== SESSION_STATUS.CANCELLED) {
     const hasAnyMarked = (this.records || []).some((r) => isMarkedStatus(r.status));
     this.sessionStatus = hasAnyMarked ? SESSION_STATUS.MARKED : SESSION_STATUS.DRAFT;
   }
