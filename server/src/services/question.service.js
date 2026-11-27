@@ -2,9 +2,11 @@
 // Core business logic for Question CRUD, academic mapping, search/filtering, duplicate detection,
 // Module 21 attachments, and immutable QuestionVersion history (Module 26).
 
+const mongoose = require('mongoose');
 const AcademicSession = require('../models/AcademicSession');
 const Branch = require('../models/Branch');
 const Course = require('../models/Course');
+const CourseSubject = require('../models/CourseSubject');
 const File = require('../models/File');
 const Question = require('../models/Question');
 const QuestionBank = require('../models/QuestionBank');
@@ -213,10 +215,11 @@ const getMetadata = async ({ access }) => {
         ? { _id: { $in: [...ctx.tutorBranchIds] }, archivedAt: null }
         : { archivedAt: null };
 
-  const [sessions, courses, subjects, branches, banks] = await Promise.all([
+  const [sessions, courses, subjects, courseSubjects, branches, banks] = await Promise.all([
     AcademicSession.find({ archivedAt: null }).byTenant(instituteId).select('name sessionCode isCurrent').sort({ startDate: -1 }).lean(),
     Course.find({ archivedAt: null }).byTenant(instituteId).select('name courseCode').sort({ name: 1 }).lean(),
     Subject.find({ archivedAt: null }).byTenant(instituteId).select('name subjectCode').sort({ name: 1 }).lean(),
+    CourseSubject.find({ status: 'active' }).byTenant(instituteId).select('courseId subjectId order').sort({ order: 1 }).lean(),
     Branch.find(branchFilter).byTenant(instituteId).select('name code').sort({ name: 1 }).lean(),
     QuestionBank.find({ ...accessSvc.buildBankReadScopeFilter({ ctx }), status: 'active' })
       .byTenant(instituteId)
@@ -233,8 +236,123 @@ const getMetadata = async ({ access }) => {
     sessions,
     courses,
     subjects,
+    courseSubjects,
     branches,
     questionBanks: banks,
+  };
+};
+
+const toObjectId = (value) => (value ? new mongoose.Types.ObjectId(String(value)) : null);
+
+const buildAggregateScopeMatch = ({ ctx }) => {
+  if (ctx.role === ROLES.INSTITUTE_ADMIN) {
+    return {};
+  }
+  const userOid = toObjectId(ctx.userIdStr);
+  if (ctx.role === ROLES.BRANCH_ADMIN) {
+    const grantOids = [...ctx.branchGrants].map(toObjectId).filter(Boolean);
+    return {
+      $or: [{ branchId: null }, { branchId: { $in: grantOids } }, { createdBy: userOid }],
+    };
+  }
+  if (ctx.role === ROLES.TUTOR) {
+    const tutorBranchOids = [...ctx.tutorBranchIds].map(toObjectId).filter(Boolean);
+    return {
+      $or: [
+        { createdBy: userOid },
+        {
+          status: QUESTION_STATUSES.PUBLISHED,
+          ...(tutorBranchOids.length ? { $or: [{ branchId: null }, { branchId: { $in: tutorBranchOids } }] } : { branchId: null }),
+        },
+      ],
+    };
+  }
+  return { _id: null };
+};
+
+const getSummary = async ({ access, query = {} }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  if (!roleHasPermission(access.role, PERMISSIONS.QUESTION_READ)) {
+    throw AppError.forbidden('Your role does not have permission to view question summary analytics.');
+  }
+
+  const ctx = await accessSvc.resolveQuestionBankActorContext(access);
+  const andConditions = [buildAggregateScopeMatch({ ctx })];
+
+  if (query.subjectId) andConditions.push({ subjectId: toObjectId(query.subjectId) });
+  if (query.courseId) andConditions.push({ courseId: toObjectId(query.courseId) });
+  if (query.academicSessionId) andConditions.push({ academicSessionId: toObjectId(query.academicSessionId) });
+  if (query.branchId) {
+    if (ctx.role === ROLES.BRANCH_ADMIN && !ctx.branchGrants.has(String(query.branchId))) {
+      throw AppError.forbidden('Requested branch is outside your assigned scope.');
+    }
+    andConditions.push({ branchId: toObjectId(query.branchId) });
+  }
+
+  const baseMatch = andConditions.length === 1 ? andConditions[0] : { $and: andConditions };
+  const activeFilter = { status: { $ne: QUESTION_STATUSES.ARCHIVED } };
+
+  const [facetResult = {}] = await Question.aggregate([
+    { $match: baseMatch },
+    {
+      $facet: {
+        total: [{ $count: 'count' }],
+        byStatus: [{ $group: { _id: '$status', count: { $sum: 1 } } }],
+        byType: [{ $match: activeFilter }, { $group: { _id: '$questionType', count: { $sum: 1 } } }],
+        byDifficulty: [{ $match: activeFilter }, { $group: { _id: '$difficulty', count: { $sum: 1 } } }],
+        bySubject: [{ $match: activeFilter }, { $group: { _id: '$subjectId', count: { $sum: 1 } } }, { $sort: { count: -1 } }],
+        topTags: [
+          { $match: activeFilter },
+          { $unwind: '$tags' },
+          { $group: { _id: '$tags', count: { $sum: 1 } } },
+          { $sort: { count: -1, _id: 1 } },
+          { $limit: 15 },
+        ],
+      },
+    },
+  ]).option({ tenantId: instituteId });
+
+  const byStatus = { draft: 0, published: 0, archived: 0 };
+  for (const row of facetResult.byStatus || []) {
+    if (row._id && byStatus[row._id] !== undefined) byStatus[row._id] = row.count;
+  }
+
+  const byType = Object.fromEntries(QUESTION_TYPES.map((t) => [t, 0]));
+  for (const row of facetResult.byType || []) {
+    if (row._id && byType[row._id] !== undefined) byType[row._id] = row.count;
+  }
+
+  const byDifficulty = Object.fromEntries(DIFFICULTY_LEVELS.map((d) => [d, 0]));
+  for (const row of facetResult.byDifficulty || []) {
+    if (row._id && byDifficulty[row._id] !== undefined) byDifficulty[row._id] = row.count;
+  }
+
+  const subjectIds = (facetResult.bySubject || []).map((r) => r._id).filter(Boolean);
+  const subjects = subjectIds.length
+    ? await Subject.find({ _id: { $in: subjectIds } }).byTenant(instituteId).select('name subjectCode').lean()
+    : [];
+  const subjectMap = new Map(subjects.map((s) => [String(s._id), s]));
+
+  const bySubject = (facetResult.bySubject || []).map((row) => {
+    const sub = row._id ? subjectMap.get(String(row._id)) : null;
+    return {
+      subjectId: row._id ? String(row._id) : null,
+      name: sub ? sub.name : 'Unassigned Subject',
+      subjectCode: sub ? sub.subjectCode : null,
+      count: row.count,
+    };
+  });
+
+  const topTags = (facetResult.topTags || []).map((row) => ({ tag: row._id, count: row.count }));
+
+  return {
+    total: facetResult.total?.[0]?.count || 0,
+    activeTotal: byStatus.draft + byStatus.published,
+    byStatus,
+    byType,
+    byDifficulty,
+    bySubject,
+    topTags,
   };
 };
 
@@ -691,6 +809,7 @@ module.exports = {
   hydrateQuestions,
   bindQuestionFiles,
   getMetadata,
+  getSummary,
   createQuestion,
   getQuestionById,
   listQuestions,

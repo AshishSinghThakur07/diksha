@@ -13,6 +13,7 @@ const router = express.Router();
 router.use(noStore, protect, resolveAccess);
 
 router.get('/meta', requirePermission(PERMISSIONS.QUESTION_READ), ctrl.getMetadata);
+router.get('/summary', requirePermission(PERMISSIONS.QUESTION_READ), ctrl.getSummary);
 
 router.post('/', requirePermission(PERMISSIONS.QUESTION_CREATE), ctrl.createQuestion);
 router.get('/', requirePermission(PERMISSIONS.QUESTION_READ), ctrl.listQuestions);

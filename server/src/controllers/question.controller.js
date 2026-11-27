@@ -8,11 +8,22 @@ const {
   createQuestionSchema,
   updateQuestionSchema,
   listQuestionsQuerySchema,
+  summaryQuerySchema,
 } = require('../validators/questionBank.validator');
 
 const getMetadata = async (req, res, next) => {
   try {
     const data = await questionService.getMetadata({ access: req.access });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getSummary = async (req, res, next) => {
+  try {
+    const query = parse(summaryQuerySchema, req.query);
+    const data = await questionService.getSummary({ access: req.access, query });
     res.status(200).json({ success: true, data });
   } catch (error) {
     next(error);
@@ -114,6 +125,7 @@ const restoreQuestion = async (req, res, next) => {
 
 module.exports = {
   getMetadata,
+  getSummary,
   createQuestion,
   listQuestions,
   getQuestionById,

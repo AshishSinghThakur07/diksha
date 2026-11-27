@@ -209,6 +209,13 @@ const previewQuestionQuerySchema = z.object({
   includeAnswerKey: booleanQueryFlag,
 });
 
+const summaryQuerySchema = z.object({
+  subjectId: objectIdSchema.optional(),
+  courseId: objectIdSchema.optional(),
+  academicSessionId: objectIdSchema.optional(),
+  branchId: objectIdSchema.optional(),
+});
+
 const restoreVersionSchema = z.strictObject({
   changeNote: safeOptionalText(300, 'Change note').optional().default('Restored from previous version'),
 });
@@ -315,6 +322,7 @@ module.exports = {
   checkDuplicateSchema,
   listQuestionsQuerySchema,
   previewQuestionQuerySchema,
+  summaryQuerySchema,
   restoreVersionSchema,
   createQuestionBankSchema,
   updateQuestionBankSchema,
