@@ -31,6 +31,7 @@ const communityRoutes = require('./routes/community.routes');
 const fileRoutes = require('./routes/file.routes');
 const studyMaterialRoutes = require('./routes/studyMaterial.routes');
 const assignmentRoutes = require('./routes/assignment.routes');
+const submissionRoutes = require('./routes/submission.routes');
 const noStore = require('./middleware/noStore');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 const AppError = require('./utils/AppError');
@@ -76,6 +77,7 @@ app.use('/api/communities', noStore);
 app.use('/api/files', noStore);
 app.use('/api/study-materials', noStore);
 app.use('/api/assignments', noStore);
+app.use('/api/submissions', noStore);
 
 // ─── BODY PARSING ──────────────────────────────────────────────────────────────
 app.use(express.json({ limit: '10kb' }));
@@ -122,6 +124,7 @@ app.use('/api/communities', communityRoutes);
 app.use('/api/files', fileRoutes);
 app.use('/api/study-materials', studyMaterialRoutes);
 app.use('/api/assignments', assignmentRoutes);
+app.use('/api/submissions', submissionRoutes);
 
 // ─── ERROR HANDLING ────────────────────────────────────────────────────────────
 app.use(notFound);

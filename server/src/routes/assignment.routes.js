@@ -7,6 +7,7 @@ const { resolveAccess, requirePermission } = require('../middleware/access.middl
 const { PERMISSIONS } = require('../authorization/permissions');
 const noStore = require('../middleware/noStore');
 const ctrl = require('../controllers/assignment.controller');
+const subCtrl = require('../controllers/assignmentSubmission.controller');
 
 const router = express.Router();
 
@@ -26,5 +27,10 @@ router.delete('/:id', requirePermission(PERMISSIONS.ASSIGNMENT_DELETE), ctrl.del
 router.post('/:id/publish', requirePermission(PERMISSIONS.ASSIGNMENT_PUBLISH), ctrl.publishAssignment);
 router.post('/:id/close', requirePermission(PERMISSIONS.ASSIGNMENT_CLOSE), ctrl.closeAssignment);
 router.post('/:id/archive', requirePermission(PERMISSIONS.ASSIGNMENT_ARCHIVE), ctrl.archiveAssignment);
+
+// Student submissions & attempt history
+router.post('/:id/submissions', requirePermission(PERMISSIONS.ASSIGNMENT_SUBMIT), subCtrl.submitAssignment);
+router.get('/:id/submission', requirePermission(PERMISSIONS.ASSIGNMENT_READ), subCtrl.getMySubmission);
+router.get('/:id/submissions/history', requirePermission(PERMISSIONS.ASSIGNMENT_READ), subCtrl.getMySubmissionHistory);
 
 module.exports = router;
