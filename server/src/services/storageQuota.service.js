@@ -1,9 +1,13 @@
 // server/src/services/storageQuota.service.js
 // Concurrency-safe institute storage quota reservation, rollback, release, and usage tracking (Module 21).
 
+const mongoose = require('mongoose');
 const Institute = require('../models/Institute');
 const File = require('../models/File');
 const StorageQuota = require('../models/StorageQuota');
+const { FILE_CATEGORIES } = File;
+const { PERMISSIONS, roleHasPermission } = require('../authorization/permissions');
+const { ROLES } = require('../authorization/roles');
 const AppError = require('../utils/AppError');
 
 const MB = 1024 * 1024;
@@ -208,6 +212,146 @@ const restoreSoftDeletedQuota = async ({ instituteId, file, institute = null }) 
   return updated;
 };
 
+const getStorageUsage = async ({ access, institute = null }) => {
+  if (!access?.instituteId) {
+    throw AppError.badRequest('An active institute scope is required to inspect storage usage.', {
+      code: 'INSTITUTE_SCOPE_REQUIRED',
+    });
+  }
+  if (!roleHasPermission(access.role, PERMISSIONS.FILE_VIEW_USAGE)) {
+    throw AppError.forbidden('Your role does not have permission to view storage quota analytics.');
+  }
+  if (access.role === ROLES.BRANCH_ADMIN && (!access.branchGrants || access.branchGrants.size === 0)) {
+    throw AppError.forbidden('You must be assigned to at least one branch to view storage usage.', {
+      code: 'BRANCH_ACCESS_REQUIRED',
+    });
+  }
+
+  const instituteId = access.instituteId;
+  const instDoc =
+    institute ||
+    (await Institute.findById(instituteId).select('settings.storageQuotaBytes settings.fileMaxUploadBytes').lean());
+  const quotaDoc = await ensureQuotaRecord(instituteId, instDoc);
+  const effectiveQuota = getEffectiveQuotaBytes(instDoc);
+  if (effectiveQuota !== quotaDoc.quotaBytes) {
+    quotaDoc.quotaBytes = effectiveQuota;
+    await StorageQuota.updateOne({ _id: quotaDoc._id }, { $set: { quotaBytes: effectiveQuota } }).byTenant(instituteId);
+  }
+
+  const usedBytes = Number(quotaDoc.usedBytes || 0);
+  const quotaBytes = Number(quotaDoc.quotaBytes || 0);
+  const remainingBytes = Math.max(0, quotaBytes - usedBytes);
+  const usagePercentage = quotaBytes > 0 ? Math.min(100, Number(((usedBytes / quotaBytes) * 100).toFixed(2))) : 100;
+
+  const categoryMap = {};
+  const categoryBreakdown = FILE_CATEGORIES.map((category) => {
+    const catBytes = Number(quotaDoc.categoryBytes?.[category] || 0);
+    categoryMap[category] = catBytes;
+    return {
+      category,
+      usedBytes: catBytes,
+      sharePercentage: usedBytes > 0 ? Number(((catBytes / usedBytes) * 100).toFixed(2)) : 0,
+    };
+  });
+
+  let branchBreakdown = null;
+  if (access.role === ROLES.BRANCH_ADMIN) {
+    const grantObjIds = [...access.branchGrants.keys()]
+      .filter((id) => mongoose.isValidObjectId(id))
+      .map((id) => new mongoose.Types.ObjectId(id));
+    branchBreakdown = grantObjIds.length
+      ? await File.aggregate([
+          { $match: { status: { $in: ['active', 'pending'] }, branchId: { $in: grantObjIds } } },
+          {
+            $group: {
+              _id: '$branchId',
+              usedBytes: { $sum: '$sizeBytes' },
+              fileCount: { $sum: 1 },
+            },
+          },
+        ]).option({ tenantId: instituteId })
+      : [];
+  }
+
+  return {
+    instituteId: String(instituteId),
+    quotaBytes,
+    usedBytes,
+    remainingBytes,
+    usagePercentage,
+    isNearLimit: usagePercentage >= 85,
+    isAtLimit: remainingBytes === 0,
+    activeFileCount: Number(quotaDoc.activeFileCount || 0),
+    softDeletedBytes: Number(quotaDoc.softDeletedBytes || 0),
+    softDeletedFileCount: Number(quotaDoc.softDeletedFileCount || 0),
+    categoryBytes: categoryMap,
+    categoryBreakdown,
+    branchBreakdown,
+    lastReconciledAt: quotaDoc.lastReconciledAt || null,
+  };
+};
+
+const reconcileQuotaFromFiles = async ({ access, institute = null }) => {
+  if (!access?.instituteId) {
+    throw AppError.badRequest('An active institute scope is required to reconcile quota.');
+  }
+  if (!roleHasPermission(access.role, PERMISSIONS.FILE_MANAGE) || access.role === ROLES.SUPER_ADMIN) {
+    throw AppError.forbidden('Only institute or branch managers can reconcile storage quotas.');
+  }
+
+  const instituteId = access.instituteId;
+  const rows = await File.aggregate([
+    { $match: { status: { $in: ['active', 'pending', 'soft_deleted', 'delete_failed'] } } },
+    {
+      $group: {
+        _id: { status: '$status', category: '$category' },
+        bytes: { $sum: '$sizeBytes' },
+        count: { $sum: 1 },
+      },
+    },
+  ]).option({ tenantId: instituteId });
+
+  let usedBytes = 0;
+  let activeFileCount = 0;
+  let softDeletedBytes = 0;
+  let softDeletedFileCount = 0;
+  const categoryBytes = {};
+  for (const c of FILE_CATEGORIES) categoryBytes[c] = 0;
+
+  for (const row of rows) {
+    const status = row._id.status;
+    const category = row._id.category;
+    if (status === 'active' || status === 'pending') {
+      usedBytes += row.bytes;
+      activeFileCount += row.count;
+      if (category in categoryBytes) categoryBytes[category] += row.bytes;
+    } else if (status === 'soft_deleted' || status === 'delete_failed') {
+      softDeletedBytes += row.bytes;
+      softDeletedFileCount += row.count;
+    }
+  }
+
+  const quotaDoc = await ensureQuotaRecord(instituteId, institute);
+  const effectiveQuota = getEffectiveQuotaBytes(institute);
+  const now = new Date();
+  await StorageQuota.updateOne(
+    { _id: quotaDoc._id },
+    {
+      $set: {
+        quotaBytes: effectiveQuota,
+        usedBytes,
+        activeFileCount,
+        softDeletedBytes,
+        softDeletedFileCount,
+        categoryBytes,
+        lastReconciledAt: now,
+      },
+    }
+  ).byTenant(instituteId);
+
+  return getStorageUsage({ access, institute });
+};
+
 module.exports = {
   getEnvDefaultQuotaBytes,
   getEffectiveQuotaBytes,
@@ -217,4 +361,6 @@ module.exports = {
   markQuotaSoftDeleted,
   releaseSoftDeletedQuota,
   restoreSoftDeletedQuota,
+  getStorageUsage,
+  reconcileQuotaFromFiles,
 };

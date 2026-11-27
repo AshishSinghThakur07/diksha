@@ -13,8 +13,10 @@ const router = express.Router();
 
 router.use(noStore, protect, resolveAccess);
 
-// Named metadata, audit & upload endpoints (MUST precede /:id parameterized routes)
+// Named metadata, usage, audit & upload endpoints (MUST precede /:id parameterized routes)
 router.get('/meta', requirePermission(PERMISSIONS.FILE_READ), ctrl.getMetadata);
+router.get('/usage', requirePermission(PERMISSIONS.FILE_VIEW_USAGE), ctrl.getStorageUsage);
+router.post('/usage/reconcile', requirePermission(PERMISSIONS.FILE_MANAGE), ctrl.reconcileStorageUsage);
 router.get('/orphans', requirePermission(PERMISSIONS.FILE_MANAGE), ctrl.detectOrphans);
 router.post('/orphans/cleanup', requirePermission(PERMISSIONS.FILE_MANAGE), ctrl.cleanupOrphans);
 router.post('/upload', requirePermission(PERMISSIONS.FILE_UPLOAD), fileUploadMiddleware, ctrl.uploadFile);

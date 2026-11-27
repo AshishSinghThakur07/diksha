@@ -8,7 +8,7 @@ const { isPlatformAdmin } = require('../middleware/instituteAccess.middleware');
 // Fields only a platform administrator may change: they describe the commercial relationship, not the
 // institute's own profile.
 const PLATFORM_ONLY_FIELDS = ['status', 'subscriptionPlan'];
-const PLATFORM_ONLY_SETTINGS = ['maxBranches', 'maxStudents'];
+const PLATFORM_ONLY_SETTINGS = ['maxBranches', 'maxStudents', 'storageQuotaBytes'];
 
 // Nested sections are merged key-by-key. `$set: { settings: {...} }` would REPLACE the whole sub-document,
 // so a partial update would silently reset every sibling (including the platform-controlled limits).

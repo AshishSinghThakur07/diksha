@@ -2,6 +2,7 @@
 // HTTP request handlers for centralized File Management & Storage API (Module 21).
 
 const fileStorageService = require('../services/fileStorage.service');
+const storageQuotaService = require('../services/storageQuota.service');
 const AppError = require('../utils/AppError');
 const {
   parse,
@@ -286,8 +287,34 @@ const cleanupOrphans = async (req, res, next) => {
   }
 };
 
+const getStorageUsage = async (req, res, next) => {
+  try {
+    const usage = await storageQuotaService.getStorageUsage({
+      access: req.access,
+      institute: req.institute,
+    });
+    res.status(200).json({ success: true, data: { usage } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const reconcileStorageUsage = async (req, res, next) => {
+  try {
+    const usage = await storageQuotaService.reconcileQuotaFromFiles({
+      access: req.access,
+      institute: req.institute,
+    });
+    res.status(200).json({ success: true, message: 'Storage usage reconciled.', data: { usage } });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getMetadata,
+  getStorageUsage,
+  reconcileStorageUsage,
   uploadFile,
   requestUploadSignature,
   completeUpload,
