@@ -105,3 +105,50 @@ export const downloadStudyMaterialResource = async (material) => {
   }
   return access;
 };
+
+// ─── Module 23 Learning Experience Endpoints ─────────────────────────────────
+
+export const getLearningDashboard = async () => {
+  const res = await api.get('/study-materials/learning-dashboard');
+  return res.data.data;
+};
+
+export const getSubjectsSummary = async () => {
+  const res = await api.get('/study-materials/subjects-summary');
+  return res.data.data;
+};
+
+export const listBookmarks = async (params = {}) => {
+  const res = await api.get('/study-materials/bookmarks', { params: cleanParams(params) });
+  return res.data.data;
+};
+
+export const addBookmark = async (materialId) => {
+  const res = await api.post(`/study-materials/${encodeURIComponent(materialId)}/bookmark`, {});
+  return res.data.data;
+};
+
+export const removeBookmark = async (materialId) => {
+  const res = await api.delete(`/study-materials/${encodeURIComponent(materialId)}/bookmark`);
+  return res.data.data;
+};
+
+export const listRecentMaterials = async (params = {}) => {
+  const res = await api.get('/study-materials/recent', { params: cleanParams(params) });
+  return res.data.data;
+};
+
+export const recordMaterialAccess = async (materialId) => {
+  const res = await api.post(`/study-materials/${encodeURIComponent(materialId)}/access`, {});
+  return res.data.data;
+};
+
+export const listOfflineEligibleMaterials = async (params = {}) => {
+  const res = await api.get('/study-materials/offline-eligible', { params: cleanParams(params) });
+  return res.data.data;
+};
+
+export const revalidateOfflineMaterials = async (items = []) => {
+  const res = await api.post('/study-materials/offline-revalidate', { items });
+  return res.data.data.results || [];
+};

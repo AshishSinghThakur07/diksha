@@ -3,6 +3,7 @@
 
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { BranchProvider } from './context/BranchContext';
 import { SubscriptionProvider } from './context/SubscriptionContext';
@@ -43,6 +44,7 @@ import AnnouncementsPage from './pages/announcements/AnnouncementsPage';
 import CommunityPage from './pages/community/CommunityPage';
 import FilesPage from './pages/files/FilesPage';
 import StudyMaterialsPage from './pages/studyMaterials/StudyMaterialsPage';
+import LearningDashboardPage from './pages/learning/LearningDashboardPage';
 import TutorListPage from './pages/tutors/TutorListPage';
 import TutorCreatePage from './pages/tutors/TutorCreatePage';
 import TutorDetailsPage from './pages/tutors/TutorDetailsPage';
@@ -200,6 +202,9 @@ const AppRoutes = () => (
       {/* Study Material Management (Module 22) */}
       <Route path="/dashboard/material" element={<ProtectedRoute><StudyMaterialsPage /></ProtectedRoute>} />
 
+      {/* Student PWA Learning Hub (Module 23) */}
+      <Route path="/dashboard/learn" element={<ProtectedRoute><LearningDashboardPage /></ProtectedRoute>} />
+
       {/* Tutor management (Module 11): needs a session; the server authorizes every request */}
       <Route path="/dashboard/teachers" element={<ProtectedRoute><TutorListPage /></ProtectedRoute>} />
       <Route path="/dashboard/teachers/new" element={<ProtectedRoute><TutorCreatePage /></ProtectedRoute>} />
@@ -244,18 +249,29 @@ const AppRoutes = () => (
   </>
 );
 
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
 const App = () => (
-  <BrowserRouter>
-    <AuthProvider>
-      <BranchProvider>
-        <SubscriptionProvider>
-          <ToastProvider>
-            <AppRoutes />
-          </ToastProvider>
-        </SubscriptionProvider>
-      </BranchProvider>
-    </AuthProvider>
-  </BrowserRouter>
+  <QueryClientProvider client={queryClient}>
+    <BrowserRouter>
+      <AuthProvider>
+        <BranchProvider>
+          <SubscriptionProvider>
+            <ToastProvider>
+              <AppRoutes />
+            </ToastProvider>
+          </SubscriptionProvider>
+        </BranchProvider>
+      </AuthProvider>
+    </BrowserRouter>
+  </QueryClientProvider>
 );
 
 export default App;

@@ -181,6 +181,7 @@ const RAW_NAVIGATION = {
   // ── 4. STUDENT ─────────────────────────────────────────────────
   student: [
     { label: 'Dashboard',     path: '/dashboard',            icon: Icons.Dashboard },
+    { label: 'Learning Hub',  path: '/dashboard/learn',      icon: Icons.StudyMaterial },
     { label: 'Timetable',     path: '/dashboard/timetables', icon: Icons.Sessions },
     { label: 'My Batch',      path: '/dashboard/batch',       icon: Icons.Batches },
     { label: 'Attendance',    path: '/dashboard/attendance',  icon: Icons.Attendance },

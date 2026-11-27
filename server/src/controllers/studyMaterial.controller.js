@@ -2,6 +2,7 @@
 // HTTP request handlers for DIKSHA Study Material Management System (/api/study-materials, Module 22).
 
 const studyMaterialService = require('../services/studyMaterial.service');
+const learningService = require('../services/studyMaterialLearning.service');
 const {
   parse,
   materialIdParamSchema,
@@ -12,6 +13,8 @@ const {
   publishMaterialSchema,
   categoriesUpdateSchema,
   listMaterialsQuerySchema,
+  listLearningQuerySchema,
+  offlineRevalidateSchema,
 } = require('../validators/studyMaterial.validator');
 
 const getMetadata = async (req, res, next) => {
@@ -122,7 +125,12 @@ const getMaterialById = async (req, res, next) => {
       access: req.access,
       materialId: id,
     });
-    res.status(200).json({ success: true, data: { material } });
+    const [enriched] = await learningService.attachUserLearningFlags(
+      req.access.instituteId,
+      req.access.userId,
+      [material]
+    );
+    res.status(200).json({ success: true, data: { material: enriched || material } });
   } catch (error) {
     next(error);
   }
@@ -245,6 +253,96 @@ const updateCategories = async (req, res, next) => {
   }
 };
 
+// ─── Module 23 Learning Experience Handlers ───────────────────────────────────
+
+const getLearningDashboard = async (req, res, next) => {
+  try {
+    const data = await learningService.getLearningDashboard({ access: req.access });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getSubjectsSummary = async (req, res, next) => {
+  try {
+    const data = await learningService.getSubjectsSummary({ access: req.access });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const listBookmarks = async (req, res, next) => {
+  try {
+    const query = parse(listLearningQuerySchema, req.query);
+    const data = await learningService.listBookmarks({ access: req.access, query });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const addBookmark = async (req, res, next) => {
+  try {
+    const { id } = parse(materialIdParamSchema, req.params);
+    const data = await learningService.addBookmark({ access: req.access, materialId: id });
+    res.status(200).json({ success: true, message: 'Material bookmarked.', data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const removeBookmark = async (req, res, next) => {
+  try {
+    const { id } = parse(materialIdParamSchema, req.params);
+    const data = await learningService.removeBookmark({ access: req.access, materialId: id });
+    res.status(200).json({ success: true, message: 'Bookmark removed.', data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const listRecentMaterials = async (req, res, next) => {
+  try {
+    const query = parse(listLearningQuerySchema, req.query);
+    const data = await learningService.listRecentMaterials({ access: req.access, query });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const recordMaterialAccess = async (req, res, next) => {
+  try {
+    const { id } = parse(materialIdParamSchema, req.params);
+    const data = await learningService.recordAccess({ access: req.access, materialId: id });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const listOfflineEligible = async (req, res, next) => {
+  try {
+    const query = parse(listLearningQuerySchema, req.query);
+    const data = await learningService.listOfflineEligible({ access: req.access, query });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const revalidateOfflineMaterials = async (req, res, next) => {
+  try {
+    const { items } = parse(offlineRevalidateSchema, req.body || {});
+    const data = await learningService.revalidateOfflineMaterials({ access: req.access, items });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getMetadata,
   createMaterial,
@@ -262,4 +360,13 @@ module.exports = {
   archiveMaterial,
   restoreMaterial,
   updateCategories,
+  getLearningDashboard,
+  getSubjectsSummary,
+  listBookmarks,
+  addBookmark,
+  removeBookmark,
+  listRecentMaterials,
+  recordMaterialAccess,
+  listOfflineEligible,
+  revalidateOfflineMaterials,
 };

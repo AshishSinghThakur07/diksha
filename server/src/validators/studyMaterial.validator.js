@@ -146,6 +146,25 @@ const listMaterialsQuerySchema = z.object({
   sortOrder:         z.enum(['asc', 'desc']).optional().default('desc'),
 });
 
+const listLearningQuerySchema = z.object({
+  subjectId: objectIdSchema.optional(),
+  category:  z.string().trim().max(80).optional(),
+  search:    z.string().trim().max(120).optional(),
+  page:      z.coerce.number().int().min(1).optional().default(1),
+  limit:     z.coerce.number().int().min(1).max(50).optional().default(20),
+});
+
+const offlineRevalidateSchema = z.strictObject({
+  items: z
+    .array(
+      z.strictObject({
+        materialId: objectIdSchema,
+        savedUpdatedAt: optionalDate,
+      })
+    )
+    .max(100),
+});
+
 module.exports = {
   parse,
   materialIdParamSchema,
@@ -156,4 +175,6 @@ module.exports = {
   publishMaterialSchema,
   categoriesUpdateSchema,
   listMaterialsQuerySchema,
+  listLearningQuerySchema,
+  offlineRevalidateSchema,
 };
