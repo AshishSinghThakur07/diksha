@@ -541,9 +541,19 @@ const listQuestions = async ({ access, query }) => {
     if (tagList.length > 0) andConditions.push({ tags: { $in: tagList } });
   }
   if (query.hasAttachments === true) {
-    andConditions.push({ attachmentFileIds: { $exists: true, $ne: [] } });
+    andConditions.push({
+      $or: [
+        { 'attachmentFileIds.0': { $exists: true } },
+        { options: { $elemMatch: { attachmentFileId: { $ne: null } } } },
+      ],
+    });
   } else if (query.hasAttachments === false) {
-    andConditions.push({ $or: [{ attachmentFileIds: { $exists: false } }, { attachmentFileIds: { $size: 0 } }] });
+    andConditions.push({
+      $and: [
+        { $or: [{ attachmentFileIds: { $exists: false } }, { attachmentFileIds: { $size: 0 } }] },
+        { options: { $not: { $elemMatch: { attachmentFileId: { $ne: null } } } } },
+      ],
+    });
   }
   if (query.questionBankId) {
     const bank = await QuestionBank.findOne({ _id: query.questionBankId }).byTenant(instituteId).lean();
@@ -553,17 +563,30 @@ const listQuestions = async ({ access, query }) => {
     const items = await QuestionBankItem.find({ questionBankId: bank._id }).byTenant(instituteId).select('questionId').lean();
     andConditions.push({ _id: { $in: items.map((i) => i.questionId) } });
   }
+  if (query.excludeBankId) {
+    const exBank = await QuestionBank.findOne({ _id: query.excludeBankId }).byTenant(instituteId).lean();
+    if (!exBank || !accessSvc.canActorReadBank({ access, ctx, bank: exBank })) {
+      throw AppError.notFound('Excluded question bank not found.');
+    }
+    const exItems = await QuestionBankItem.find({ questionBankId: exBank._id }).byTenant(instituteId).select('questionId').lean();
+    if (exItems.length > 0) {
+      andConditions.push({ _id: { $nin: exItems.map((i) => i.questionId) } });
+    }
+  }
   if (query.search) {
-    const pattern = new RegExp(escapeRegex(query.search), 'i');
-    andConditions.push({
-      $or: [
-        { questionText: pattern },
-        { chapterTitle: pattern },
-        { topic: pattern },
-        { learningOutcome: pattern },
-        { tags: pattern },
-      ],
-    });
+    const tokens = String(query.search).trim().split(/\s+/).filter(Boolean).slice(0, 6);
+    for (const token of tokens) {
+      const pattern = new RegExp(escapeRegex(token), 'i');
+      andConditions.push({
+        $or: [
+          { questionText: pattern },
+          { chapterTitle: pattern },
+          { topic: pattern },
+          { learningOutcome: pattern },
+          { tags: pattern },
+        ],
+      });
+    }
   }
 
   const filter = andConditions.length === 1 ? andConditions[0] : { $and: andConditions };
@@ -801,6 +824,56 @@ const restoreQuestion = async ({ access, questionId }) => {
   return hydrated;
 };
 
+const checkDuplicate = async ({ access, payload }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  if (!roleHasPermission(access.role, PERMISSIONS.QUESTION_READ)) {
+    throw AppError.forbidden('Your role does not have permission to check question duplicates.');
+  }
+
+  const ctx = await accessSvc.resolveQuestionBankActorContext(access);
+  const normalizedOptions = normalizeOptionsInput(payload.questionType, payload.options || []);
+  const sig = computeDuplicateSignature({
+    subjectId: payload.subjectId,
+    questionType: payload.questionType,
+    questionText: payload.questionText,
+    options: normalizedOptions,
+  });
+
+  const filter = {
+    duplicateSignature: sig,
+    status: { $ne: QUESTION_STATUSES.ARCHIVED },
+  };
+  if (payload.excludeQuestionId) {
+    filter._id = { $ne: payload.excludeQuestionId };
+  }
+
+  const docs = await Question.find(filter)
+    .byTenant(instituteId)
+    .select('_id subjectId branchId questionType questionText status createdBy createdAt')
+    .sort({ createdAt: -1 })
+    .limit(10)
+    .lean();
+
+  const matches = docs.map((doc) => {
+    const readable = accessSvc.canActorReadQuestion({ access, ctx, question: doc });
+    return {
+      _id: String(doc._id),
+      status: doc.status,
+      questionType: doc.questionType,
+      subjectId: doc.subjectId ? String(doc.subjectId) : null,
+      createdAt: doc.createdAt,
+      readable,
+      questionText: readable ? doc.questionText : null,
+    };
+  });
+
+  return {
+    hasDuplicate: matches.length > 0,
+    duplicateCount: matches.length,
+    matches,
+  };
+};
+
 module.exports = {
   normalizeOptionsInput,
   normalizeAnswerKeyInput,
@@ -810,6 +883,7 @@ module.exports = {
   bindQuestionFiles,
   getMetadata,
   getSummary,
+  checkDuplicate,
   createQuestion,
   getQuestionById,
   listQuestions,

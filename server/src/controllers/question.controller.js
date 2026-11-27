@@ -7,6 +7,7 @@ const {
   questionIdParamSchema,
   createQuestionSchema,
   updateQuestionSchema,
+  checkDuplicateSchema,
   listQuestionsQuerySchema,
   summaryQuerySchema,
 } = require('../validators/questionBank.validator');
@@ -24,6 +25,16 @@ const getSummary = async (req, res, next) => {
   try {
     const query = parse(summaryQuerySchema, req.query);
     const data = await questionService.getSummary({ access: req.access, query });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const checkDuplicate = async (req, res, next) => {
+  try {
+    const payload = parse(checkDuplicateSchema, req.body);
+    const data = await questionService.checkDuplicate({ access: req.access, payload });
     res.status(200).json({ success: true, data });
   } catch (error) {
     next(error);
@@ -126,6 +137,7 @@ const restoreQuestion = async (req, res, next) => {
 module.exports = {
   getMetadata,
   getSummary,
+  checkDuplicate,
   createQuestion,
   listQuestions,
   getQuestionById,

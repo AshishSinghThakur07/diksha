@@ -195,6 +195,7 @@ const listQuestionsQuerySchema = z.object({
   status: z.enum(Object.values(QUESTION_STATUSES)).optional(),
   createdBy: objectIdSchema.optional(),
   questionBankId: objectIdSchema.optional(),
+  excludeBankId: objectIdSchema.optional(),
   tag: safeOptionalText(40, 'Tag').optional(),
   tags: safeOptionalText(200, 'Tags').optional(),
   hasAttachments: booleanQueryFlag,
