@@ -40,6 +40,7 @@ const RESOURCE_TYPE_REFS = Object.freeze([
   'Institute',
   'StudyMaterial',
   'Assignment',
+  'AssignmentSubmission',
   'None',
 ]);
 

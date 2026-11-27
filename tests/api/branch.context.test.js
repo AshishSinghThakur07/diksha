@@ -51,6 +51,7 @@ describe('GET /api/branches/context', () => {
     assert.equal(admin.body.data.activeBranchId, String(w.a1._id));
     assert.deepEqual(admin.body.data.permissions.sort(), [
       'announcement.archive', 'announcement.create', 'announcement.delete', 'announcement.publish', 'announcement.read', 'announcement.update', 'announcement.view_receipts',
+      'assignment.archive', 'assignment.close', 'assignment.create', 'assignment.delete', 'assignment.evaluate', 'assignment.publish', 'assignment.read', 'assignment.update',
       'attendance.create', 'attendance.delete', 'attendance.read', 'attendance.update', 'attendance.view_analytics',
       'batch.create', 'batch.manage_students', 'batch.manage_tutors', 'batch.read', 'batch.update',
       'branch.manage_settings', 'branch.read', 'branch.read_members', 'branch.update',
@@ -69,6 +70,7 @@ describe('GET /api/branches/context', () => {
     const tutor = await context(w.tutorA1);
     assert.deepEqual(tutor.body.data.permissions.sort(), [
       'announcement.archive', 'announcement.create', 'announcement.publish', 'announcement.read', 'announcement.update', 'announcement.view_receipts',
+      'assignment.archive', 'assignment.close', 'assignment.create', 'assignment.delete', 'assignment.evaluate', 'assignment.publish', 'assignment.read', 'assignment.update',
       'attendance.create', 'attendance.read', 'attendance.read_own', 'attendance.update', 'attendance.view_analytics',
       'branch.read',
       'community.comment', 'community.manage', 'community.moderate', 'community.pin', 'community.post', 'community.react', 'community.read', 'community.report',

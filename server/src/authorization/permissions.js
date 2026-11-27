@@ -198,6 +198,19 @@ const STUDY_MATERIAL = Object.freeze({
   STUDY_MATERIAL_MANAGE_CATEGORIES: 'study_material.manage_categories',
 });
 
+// Assignment Management System (Module 24).
+const ASSIGNMENT = Object.freeze({
+  ASSIGNMENT_CREATE:   'assignment.create',
+  ASSIGNMENT_READ:     'assignment.read',
+  ASSIGNMENT_UPDATE:   'assignment.update',
+  ASSIGNMENT_PUBLISH:  'assignment.publish',
+  ASSIGNMENT_CLOSE:    'assignment.close',
+  ASSIGNMENT_ARCHIVE:  'assignment.archive',
+  ASSIGNMENT_DELETE:   'assignment.delete',
+  ASSIGNMENT_SUBMIT:   'assignment.submit',
+  ASSIGNMENT_EVALUATE: 'assignment.evaluate',
+});
+
 const PERMISSIONS = Object.freeze({
   ...BRANCH,
   ...SAAS,
@@ -217,6 +230,7 @@ const PERMISSIONS = Object.freeze({
   ...COMMUNITY,
   ...FILE,
   ...STUDY_MATERIAL,
+  ...ASSIGNMENT,
 });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
@@ -236,7 +250,12 @@ const ANNOUNCEMENT_PERMISSIONS = Object.freeze(Object.values(ANNOUNCEMENT));
 const COMMUNITY_PERMISSIONS = Object.freeze(Object.values(COMMUNITY));
 const FILE_PERMISSIONS = Object.freeze(Object.values(FILE));
 const STUDY_MATERIAL_PERMISSIONS = Object.freeze(Object.values(STUDY_MATERIAL));
+const ASSIGNMENT_PERMISSIONS = Object.freeze(Object.values(ASSIGNMENT));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
+
+const ASSIGNMENT_STAFF_PERMISSIONS = Object.freeze(
+  ASSIGNMENT_PERMISSIONS.filter((p) => p !== ASSIGNMENT.ASSIGNMENT_SUBMIT)
+);
 
 const COMMUNITY_STAFF_PERMISSIONS = Object.freeze(
   COMMUNITY_PERMISSIONS.filter((p) => p !== COMMUNITY.COMMUNITY_READ_CHILD_FEED)
@@ -288,6 +307,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...COMMUNITY_STAFF_PERMISSIONS,
     ...FILE_PERMISSIONS,
     ...STUDY_MATERIAL_PERMISSIONS,
+    ...ASSIGNMENT_STAFF_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -344,6 +364,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     STUDY_MATERIAL.STUDY_MATERIAL_PUBLISH,
     STUDY_MATERIAL.STUDY_MATERIAL_ARCHIVE,
     STUDY_MATERIAL.STUDY_MATERIAL_DELETE,
+    ...ASSIGNMENT_STAFF_PERMISSIONS,
   ]),
   // Tutor marks/inspects attendance, manages scoped announcements, and curates assigned batch study materials.
   [ROLES.TUTOR]:   new Set([
@@ -371,6 +392,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     STUDY_MATERIAL.STUDY_MATERIAL_PUBLISH,
     STUDY_MATERIAL.STUDY_MATERIAL_ARCHIVE,
     STUDY_MATERIAL.STUDY_MATERIAL_DELETE,
+    ...ASSIGNMENT_STAFF_PERMISSIONS,
   ]),
   [ROLES.STUDENT]: new Set([
     BRANCH.BRANCH_READ,
@@ -387,6 +409,8 @@ const ROLE_PERMISSIONS = Object.freeze({
     FILE.FILE_READ,
     FILE.FILE_DELETE,
     STUDY_MATERIAL.STUDY_MATERIAL_READ,
+    ASSIGNMENT.ASSIGNMENT_READ,
+    ASSIGNMENT.ASSIGNMENT_SUBMIT,
   ]),
   [ROLES.PARENT]:  new Set([
     BRANCH.BRANCH_READ,
@@ -398,6 +422,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     COMMUNITY.COMMUNITY_READ_CHILD_FEED,
     FILE.FILE_READ,
     STUDY_MATERIAL.STUDY_MATERIAL_READ,
+    ASSIGNMENT.ASSIGNMENT_READ,
   ]),
 });
 
@@ -447,6 +472,8 @@ module.exports = {
   FILE_PERMISSIONS,
   STUDY_MATERIAL,
   STUDY_MATERIAL_PERMISSIONS,
+  ASSIGNMENT,
+  ASSIGNMENT_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,
