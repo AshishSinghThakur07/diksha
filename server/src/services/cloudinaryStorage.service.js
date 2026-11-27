@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const path = require('path');
 const {
   getConfiguredCloudinary,
-  isCloudinaryConfigured,
+  isCloudinaryConfigured: isCloudinaryEnvConfigured,
   readCloudinaryEnv,
   validateCloudinaryEnv,
 } = require('../config/cloudinary');
@@ -20,6 +20,9 @@ let testClientOverride = null;
 const setCloudinaryClientForTest = (client) => {
   testClientOverride = client || null;
 };
+
+const isCloudinaryConfigured = (env = process.env) =>
+  Boolean(testClientOverride || isCloudinaryEnvConfigured(env));
 
 const resolveClient = (env = process.env) => {
   if (testClientOverride) return testClientOverride;
