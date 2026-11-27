@@ -3,6 +3,7 @@
 
 const communityService = require('../services/community.service');
 const communityCommentService = require('../services/communityComment.service');
+const communityReactionService = require('../services/communityReaction.service');
 
 const handle = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 
@@ -122,6 +123,17 @@ const deleteComment = handle(async (req, res) => {
   res.status(200).json({ success: true, data });
 });
 
+const upsertReaction = handle(async (req, res) => {
+  const data = await communityReactionService.upsertReaction(req.access, req.params.communityId, req.body);
+  res.status(200).json({ success: true, data });
+});
+
+const removeReaction = handle(async (req, res) => {
+  const payload = { ...(req.body || {}), ...(req.query || {}) };
+  const data = await communityReactionService.removeReaction(req.access, req.params.communityId, payload);
+  res.status(200).json({ success: true, data });
+});
+
 module.exports = {
   listCommunities,
   getCommunityDetails,
@@ -138,4 +150,6 @@ module.exports = {
   createComment,
   updateComment,
   deleteComment,
+  upsertReaction,
+  removeReaction,
 };

@@ -33,4 +33,7 @@ router.post('/:communityId/posts/:postId/comments', requirePermission(PERMISSION
 router.patch('/:communityId/comments/:commentId', requirePermission(PERMISSIONS.COMMUNITY_COMMENT), ctrl.updateComment);
 router.delete('/:communityId/comments/:commentId', requirePermission(PERMISSIONS.COMMUNITY_COMMENT), ctrl.deleteComment);
 
+router.post('/:communityId/reactions', requirePermission(PERMISSIONS.COMMUNITY_REACT), ctrl.upsertReaction);
+router.delete('/:communityId/reactions', requirePermission(PERMISSIONS.COMMUNITY_REACT), ctrl.removeReaction);
+
 module.exports = router;

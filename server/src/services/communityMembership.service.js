@@ -222,22 +222,39 @@ const ensureAccessibleBatchesHaveCommunities = async (access, identity) => {
   );
 };
 
+const checkRoleBranchPermission = (access, permission, branch) => {
+  const isMemberRole = access.role === ROLES.STUDENT || access.role === ROLES.PARENT;
+  if (!isMemberRole) {
+    return decide(access, permission, branch);
+  }
+  const base = decide(access, permission, null);
+  if (!base.allowed) return base;
+  if (branch && String(branch.instituteId) !== String(access.instituteId)) {
+    return { allowed: false, reason: REASONS.OUT_OF_SCOPE };
+  }
+  if (branch && permission !== PERMISSIONS.COMMUNITY_READ && permission !== PERMISSIONS.COMMUNITY_READ_CHILD_FEED) {
+    if (branch.status === 'archived') return { allowed: false, reason: REASONS.BRANCH_ARCHIVED };
+    if (branch.status === 'suspended') return { allowed: false, reason: REASONS.BRANCH_SUSPENDED };
+  }
+  return { allowed: true };
+};
+
 const computeCapabilities = ({ access, community, branch, isMemberModerator, isEnrolledStudent, isParentReadOnly }) => {
   const branchOperational = branch && branch.status !== 'archived' && (access.isInstituteWide || branch.status !== 'suspended');
   const communityActive = community.status === COMMUNITY_STATUS.ACTIVE;
   const isStaffManager = access.isInstituteWide || access.role === ROLES.BRANCH_ADMIN || isMemberModerator;
   const writableMember = isStaffManager || isEnrolledStudent;
 
-  const canManage = Boolean(branchOperational && isStaffManager && decide(access, PERMISSIONS.COMMUNITY_MANAGE, branch).allowed);
-  const canModerate = Boolean(branchOperational && isStaffManager && decide(access, PERMISSIONS.COMMUNITY_MODERATE, branch).allowed);
-  const canPin = Boolean(branchOperational && isStaffManager && decide(access, PERMISSIONS.COMMUNITY_PIN, branch).allowed);
+  const canManage = Boolean(branchOperational && isStaffManager && checkRoleBranchPermission(access, PERMISSIONS.COMMUNITY_MANAGE, branch).allowed);
+  const canModerate = Boolean(branchOperational && isStaffManager && checkRoleBranchPermission(access, PERMISSIONS.COMMUNITY_MODERATE, branch).allowed);
+  const canPin = Boolean(branchOperational && isStaffManager && checkRoleBranchPermission(access, PERMISSIONS.COMMUNITY_PIN, branch).allowed);
 
   const canPost = Boolean(
     branchOperational &&
       communityActive &&
       writableMember &&
       !isParentReadOnly &&
-      decide(access, PERMISSIONS.COMMUNITY_POST, branch).allowed &&
+      checkRoleBranchPermission(access, PERMISSIONS.COMMUNITY_POST, branch).allowed &&
       (isStaffManager || community.settings?.allowStudentPosts !== false)
   );
   const canComment = Boolean(
@@ -245,7 +262,7 @@ const computeCapabilities = ({ access, community, branch, isMemberModerator, isE
       communityActive &&
       writableMember &&
       !isParentReadOnly &&
-      decide(access, PERMISSIONS.COMMUNITY_COMMENT, branch).allowed &&
+      checkRoleBranchPermission(access, PERMISSIONS.COMMUNITY_COMMENT, branch).allowed &&
       community.settings?.allowComments !== false
   );
   const canReply = Boolean(canComment && community.settings?.allowReplies !== false);
@@ -254,7 +271,7 @@ const computeCapabilities = ({ access, community, branch, isMemberModerator, isE
       communityActive &&
       writableMember &&
       !isParentReadOnly &&
-      decide(access, PERMISSIONS.COMMUNITY_REACT, branch).allowed &&
+      checkRoleBranchPermission(access, PERMISSIONS.COMMUNITY_REACT, branch).allowed &&
       community.settings?.allowReactions !== false
   );
   const canAttach = Boolean(canPost && community.settings?.allowAttachments !== false);
@@ -263,7 +280,7 @@ const computeCapabilities = ({ access, community, branch, isMemberModerator, isE
       communityActive &&
       writableMember &&
       !isParentReadOnly &&
-      decide(access, PERMISSIONS.COMMUNITY_REPORT, branch).allowed
+      checkRoleBranchPermission(access, PERMISSIONS.COMMUNITY_REPORT, branch).allowed
   );
 
   return {
@@ -323,7 +340,7 @@ const resolveCommunityAccess = async (access, communityId, requiredPermission = 
         code: 'PARENT_COMMUNITY_DISABLED',
       });
     }
-    const decision = decide(access, PERMISSIONS.COMMUNITY_READ_CHILD_FEED, branch);
+    const decision = checkRoleBranchPermission(access, PERMISSIONS.COMMUNITY_READ_CHILD_FEED, branch);
     if (!decision.allowed) throwBranchDecisionError(decision);
 
     const identity = await resolveCallerIdentityLinks(access);
@@ -349,16 +366,10 @@ const resolveCommunityAccess = async (access, communityId, requiredPermission = 
     };
   }
 
-  // Standard role permission check + branch scope check via decide()
-  const decision = decide(access, requiredPermission, branch);
+  // Standard role permission check + branch scope check via checkRoleBranchPermission()
+  const decision = checkRoleBranchPermission(access, requiredPermission, branch);
   if (!decision.allowed) {
-    if (access.role === ROLES.STUDENT && decision.reason === REASONS.OUT_OF_SCOPE) {
-      // Students operate cleanly by batch enrollment rather than explicit branch Membership rows
-      const readDecision = decide(access, requiredPermission, null);
-      if (!readDecision.allowed) throwBranchDecisionError(readDecision);
-    } else {
-      throwBranchDecisionError(decision);
-    }
+    throwBranchDecisionError(decision);
   }
 
   let isMemberModerator = false;
