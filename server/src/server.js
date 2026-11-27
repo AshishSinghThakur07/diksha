@@ -8,6 +8,7 @@ const { connectDB, disconnectDB } = require('./config/database');
 const { startAnnouncementScheduler, stopAnnouncementScheduler } = require('./jobs/announcementScheduler');
 const { startStudyMaterialScheduler, stopStudyMaterialScheduler } = require('./jobs/studyMaterialScheduler');
 const { startAssignmentScheduler, stopAssignmentScheduler } = require('./jobs/assignmentScheduler');
+const { initNotificationHooks } = require('./services/notificationDispatcher.service');
 
 const PORT = process.env.PORT || 5000;
 const NODE_ENV = process.env.NODE_ENV || 'development';
@@ -21,6 +22,7 @@ const startServer = async () => {
     startAnnouncementScheduler();
     startStudyMaterialScheduler();
     startAssignmentScheduler();
+    initNotificationHooks();
 
     // 3. Start HTTP server
     const server = app.listen(PORT, () => {
