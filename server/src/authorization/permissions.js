@@ -178,7 +178,16 @@ const COMMUNITY = Object.freeze({
   COMMUNITY_REPORT:          'community.report',
 });
 
-const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...COURSE, ...SUBJECT, ...SESSION, ...PARENT, ...TUTOR, ...BATCH, ...USER, ...PARENT_PORTAL, ...TIMETABLE, ...ATTENDANCE, ...ANNOUNCEMENT, ...COMMUNITY });
+// Centralized File Management & Storage System (Module 21).
+const FILE = Object.freeze({
+  FILE_UPLOAD:     'file.upload',
+  FILE_READ:       'file.read',
+  FILE_MANAGE:     'file.manage',
+  FILE_DELETE:     'file.delete',
+  FILE_VIEW_USAGE: 'file.view_usage',
+});
+
+const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...COURSE, ...SUBJECT, ...SESSION, ...PARENT, ...TUTOR, ...BATCH, ...USER, ...PARENT_PORTAL, ...TIMETABLE, ...ATTENDANCE, ...ANNOUNCEMENT, ...COMMUNITY, ...FILE });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
 const DASHBOARD_PERMISSIONS = Object.freeze(Object.values(DASHBOARD));
@@ -195,6 +204,7 @@ const TIMETABLE_PERMISSIONS = Object.freeze(Object.values(TIMETABLE));
 const ATTENDANCE_PERMISSIONS = Object.freeze(Object.values(ATTENDANCE));
 const ANNOUNCEMENT_PERMISSIONS = Object.freeze(Object.values(ANNOUNCEMENT));
 const COMMUNITY_PERMISSIONS = Object.freeze(Object.values(COMMUNITY));
+const FILE_PERMISSIONS = Object.freeze(Object.values(FILE));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const COMMUNITY_STAFF_PERMISSIONS = Object.freeze(
@@ -212,6 +222,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     SAAS.SUBSCRIPTION_CANCEL,
     SAAS.ENTITLEMENT_READ,
     DASHBOARD.DASHBOARD_PLATFORM,
+    FILE.FILE_VIEW_USAGE,
   ]),
   [ROLES.INSTITUTE_ADMIN]: new Set([
     ...BRANCH_PERMISSIONS,
@@ -244,6 +255,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ATTENDANCE.ATTENDANCE_VIEW_ANALYTICS,
     ...ANNOUNCEMENT_PERMISSIONS,
     ...COMMUNITY_STAFF_PERMISSIONS,
+    ...FILE_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -293,6 +305,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ATTENDANCE.ATTENDANCE_VIEW_ANALYTICS,
     ...ANNOUNCEMENT_PERMISSIONS,
     ...COMMUNITY_STAFF_PERMISSIONS,
+    ...FILE_PERMISSIONS,
   ]),
   // Tutor marks/inspects attendance and manages scoped announcements strictly for assigned batches (enforced in service layer).
   [ROLES.TUTOR]:   new Set([
@@ -311,6 +324,9 @@ const ROLE_PERMISSIONS = Object.freeze({
     ANNOUNCEMENT.ANNOUNCEMENT_ARCHIVE,
     ANNOUNCEMENT.ANNOUNCEMENT_VIEW_RECEIPTS,
     ...COMMUNITY_STAFF_PERMISSIONS,
+    FILE.FILE_UPLOAD,
+    FILE.FILE_READ,
+    FILE.FILE_DELETE,
   ]),
   [ROLES.STUDENT]: new Set([
     BRANCH.BRANCH_READ,
@@ -323,6 +339,9 @@ const ROLE_PERMISSIONS = Object.freeze({
     COMMUNITY.COMMUNITY_COMMENT,
     COMMUNITY.COMMUNITY_REACT,
     COMMUNITY.COMMUNITY_REPORT,
+    FILE.FILE_UPLOAD,
+    FILE.FILE_READ,
+    FILE.FILE_DELETE,
   ]),
   [ROLES.PARENT]:  new Set([
     BRANCH.BRANCH_READ,
@@ -332,6 +351,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ATTENDANCE.ATTENDANCE_READ_OWN,
     ANNOUNCEMENT.ANNOUNCEMENT_READ,
     COMMUNITY.COMMUNITY_READ_CHILD_FEED,
+    FILE.FILE_READ,
   ]),
 });
 
@@ -377,6 +397,8 @@ module.exports = {
   COMMUNITY,
   COMMUNITY_PERMISSIONS,
   COMMUNITY_STAFF_PERMISSIONS,
+  FILE,
+  FILE_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,

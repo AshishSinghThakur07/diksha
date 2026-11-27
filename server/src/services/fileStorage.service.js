@@ -6,6 +6,7 @@ const File = require('../models/File');
 const AppError = require('../utils/AppError');
 const cloudinaryService = require('./cloudinaryStorage.service');
 const storageQuotaService = require('./storageQuota.service');
+const fileAccessService = require('./fileAccess.service');
 const {
   validateMetadataAgainstPolicy,
   validateUploadCandidate,
@@ -52,6 +53,7 @@ const getUploadMetadata = () => ({
  */
 const uploadFileDirect = async ({ access, institute, userId, metadata, file }) => {
   const instituteId = requireInstituteScope(access);
+  await fileAccessService.assertCanUploadFile({ access, institute, metadata });
   if (metadata?.resourceId && (!metadata.resourceTypeRef || metadata.resourceTypeRef === 'None')) {
     throw AppError.badRequest('resourceTypeRef is required when resourceId is specified.', {
       code: 'INVALID_RESOURCE_REFERENCE',
@@ -212,6 +214,7 @@ const uploadFileDirect = async ({ access, institute, userId, metadata, file }) =
  */
 const createSignedUploadTicket = async ({ access, institute, userId, payload }) => {
   const instituteId = requireInstituteScope(access);
+  await fileAccessService.assertCanUploadFile({ access, institute, metadata: payload });
 
   if (!cloudinaryService.isCloudinaryConfigured()) {
     throw new AppError(
