@@ -34,6 +34,7 @@ const assignmentRoutes = require('./routes/assignment.routes');
 const submissionRoutes = require('./routes/submission.routes');
 const notificationRoutes = require('./routes/notification.routes');
 const questionRoutes = require('./routes/question.routes');
+const questionBankRoutes = require('./routes/questionBank.routes');
 const noStore = require('./middleware/noStore');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 const AppError = require('./utils/AppError');
@@ -131,6 +132,7 @@ app.use('/api/assignments', assignmentRoutes);
 app.use('/api/submissions', submissionRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/questions', questionRoutes);
+app.use('/api/question-banks', questionBankRoutes);
 
 // ─── ERROR HANDLING ────────────────────────────────────────────────────────────
 app.use(notFound);
