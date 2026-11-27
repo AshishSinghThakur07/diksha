@@ -8,6 +8,8 @@ import { Drawer } from '../components/feedback/Drawer';
 import { SidebarNav } from '../components/layout/SidebarNav';
 import { BranchSwitcher } from '../components/branches/BranchSwitcher';
 import { useBranches } from '../context/BranchContext';
+import { InstallPWAButton } from '../components/feedback/InstallPWAButton';
+import { NetworkStatus } from '../components/feedback/NetworkStatus';
 
 export const DashboardLayout = ({ children, role = 'owner', instituteName: instituteNameProp }) => {
   const { user, logout } = useAuth();
@@ -126,6 +128,8 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
           </div>
 
           <div className="flex items-center gap-3">
+            <NetworkStatus />
+            <InstallPWAButton />
             <BranchSwitcher />
             <Link
               to="/design-system"
