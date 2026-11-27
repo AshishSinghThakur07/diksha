@@ -81,6 +81,25 @@ const settingsSchema = new mongoose.Schema(
         'Important Update',
       ],
     },
+    studyMaterialCategories: {
+      type: [String],
+      default: [
+        'Class Notes',
+        'Chapter Notes',
+        'PDF Notes',
+        'Worksheets',
+        'Assignments Reference',
+        'Practice Questions',
+        'Previous Year Papers',
+        'Important Questions',
+        'Presentations',
+        'Diagrams',
+        'Reference Books',
+        'Video Resources',
+        'External Resources',
+        'Other',
+      ],
+    },
   },
   { _id: false }
 );
