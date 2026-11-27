@@ -23,6 +23,7 @@ const { ROLES, toCanonicalRole } = require('../authorization/roles');
 const AppError = require('../utils/AppError');
 const fileStorageService = require('./fileStorage.service');
 const accessSvc = require('./studyMaterialAccess.service');
+const { ensureFreshStudyMaterials } = require('../jobs/studyMaterialScheduler');
 
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -298,6 +299,8 @@ const getMaterialById = async ({ access, materialId }) => {
     throw AppError.forbidden('Your role does not have permission to view study materials.');
   }
 
+  await ensureFreshStudyMaterials(instituteId);
+
   const doc = await StudyMaterial.findOne({ _id: materialId, status: { $ne: MATERIAL_STATUS.DELETED } }).byTenant(instituteId);
   if (!doc) {
     throw AppError.notFound('Study material not found.');
@@ -430,6 +433,8 @@ const listMaterials = async ({ access, query, mode = 'all' }) => {
     throw AppError.forbidden('Your role does not have permission to browse study materials.');
   }
 
+  await ensureFreshStudyMaterials(instituteId);
+
   const ctx = await accessSvc.resolveMaterialActorContext(access);
   if (access.role === ROLES.BRANCH_ADMIN && ctx.branchGrants.size === 0) {
     throw AppError.forbidden('You must be assigned to at least one branch to list study materials.', {
@@ -526,6 +531,8 @@ const getAuthorizedResourceAccess = async ({ access, institute, materialId }) =>
     throw AppError.forbidden('Your role does not have permission to access study materials.');
   }
 
+  await ensureFreshStudyMaterials(instituteId);
+
   const doc = await StudyMaterial.findOne({ _id: materialId, status: { $ne: MATERIAL_STATUS.DELETED } }).byTenant(instituteId);
   if (!doc) {
     throw AppError.notFound('Study material not found.');
@@ -561,6 +568,161 @@ const getAuthorizedResourceAccess = async ({ access, institute, materialId }) =>
   };
 };
 
+const publishMaterial = async ({ access, materialId, payload = {} }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  const existing = await StudyMaterial.findOne({ _id: materialId, status: { $ne: MATERIAL_STATUS.DELETED } }).byTenant(instituteId);
+  if (!existing) throw AppError.notFound('Study material not found.');
+
+  const ctx = await accessSvc.resolveMaterialActorContext(access);
+  await accessSvc.assertCanMutateMaterial({
+    access,
+    ctx,
+    material: existing,
+    permission: PERMISSIONS.STUDY_MATERIAL_PUBLISH,
+  });
+
+  if (existing.status === MATERIAL_STATUS.ARCHIVED) {
+    throw AppError.badRequest('Archived study materials must be restored before publishing.', {
+      code: 'INVALID_STATUS_TRANSITION',
+    });
+  }
+
+  if (payload.scheduledAt) {
+    if (new Date(payload.scheduledAt).getTime() <= Date.now()) {
+      throw AppError.badRequest('Scheduled publication timestamp must be in the future.', {
+        code: 'INVALID_SCHEDULE_TIME',
+      });
+    }
+    existing.status = MATERIAL_STATUS.SCHEDULED;
+    existing.scheduledAt = new Date(payload.scheduledAt);
+    existing.publishedAt = null;
+  } else {
+    existing.status = MATERIAL_STATUS.PUBLISHED;
+    existing.scheduledAt = null;
+    existing.publishedAt = existing.publishedAt || new Date();
+  }
+
+  existing.updatedBy = access.userId;
+  await existing.save();
+
+  const [hydrated] = await hydrateMaterials(instituteId, [existing], access, ctx);
+  return hydrated;
+};
+
+const unpublishMaterial = async ({ access, materialId }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  const existing = await StudyMaterial.findOne({ _id: materialId, status: { $ne: MATERIAL_STATUS.DELETED } }).byTenant(instituteId);
+  if (!existing) throw AppError.notFound('Study material not found.');
+
+  const ctx = await accessSvc.resolveMaterialActorContext(access);
+  await accessSvc.assertCanMutateMaterial({
+    access,
+    ctx,
+    material: existing,
+    permission: PERMISSIONS.STUDY_MATERIAL_PUBLISH,
+  });
+
+  if (![MATERIAL_STATUS.PUBLISHED, MATERIAL_STATUS.SCHEDULED].includes(existing.status)) {
+    throw AppError.badRequest('Only published or scheduled materials can be unpublished back to draft.', {
+      code: 'INVALID_STATUS_TRANSITION',
+    });
+  }
+
+  existing.status = MATERIAL_STATUS.DRAFT;
+  existing.scheduledAt = null;
+  existing.updatedBy = access.userId;
+  await existing.save();
+
+  const [hydrated] = await hydrateMaterials(instituteId, [existing], access, ctx);
+  return hydrated;
+};
+
+const archiveMaterial = async ({ access, materialId }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  const existing = await StudyMaterial.findOne({ _id: materialId, status: { $ne: MATERIAL_STATUS.DELETED } }).byTenant(instituteId);
+  if (!existing) throw AppError.notFound('Study material not found.');
+
+  const ctx = await accessSvc.resolveMaterialActorContext(access);
+  await accessSvc.assertCanMutateMaterial({
+    access,
+    ctx,
+    material: existing,
+    permission: PERMISSIONS.STUDY_MATERIAL_ARCHIVE,
+  });
+
+  if (existing.status === MATERIAL_STATUS.ARCHIVED) {
+    const [hydrated] = await hydrateMaterials(instituteId, [existing], access, ctx);
+    return hydrated;
+  }
+
+  existing.status = MATERIAL_STATUS.ARCHIVED;
+  existing.archivedAt = new Date();
+  existing.archivedBy = access.userId;
+  existing.scheduledAt = null;
+  existing.updatedBy = access.userId;
+  await existing.save();
+
+  const [hydrated] = await hydrateMaterials(instituteId, [existing], access, ctx);
+  return hydrated;
+};
+
+const restoreMaterial = async ({ access, materialId }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  const existing = await StudyMaterial.findOne({ _id: materialId }).byTenant(instituteId);
+  if (!existing) throw AppError.notFound('Study material not found.');
+
+  const ctx = await accessSvc.resolveMaterialActorContext(access);
+  await accessSvc.assertCanMutateMaterial({
+    access,
+    ctx,
+    material: existing,
+    permission: PERMISSIONS.STUDY_MATERIAL_UPDATE,
+  });
+
+  if (![MATERIAL_STATUS.ARCHIVED, MATERIAL_STATUS.DELETED].includes(existing.status)) {
+    throw AppError.badRequest('Only archived or deleted study materials can be restored.', {
+      code: 'INVALID_STATUS_TRANSITION',
+    });
+  }
+
+  // Verify referenced Module 21 file still exists and is active before restoring file-backed materials
+  if (existing.materialType === MATERIAL_TYPES.FILE && existing.fileId) {
+    const activeFile = await File.findOne({ _id: existing.fileId, status: 'active' }).byTenant(instituteId).select('_id').lean();
+    if (!activeFile) {
+      throw AppError.badRequest('Cannot restore material because its underlying file is deleted or missing.', {
+        code: 'FILE_UNAVAILABLE_FOR_RESTORE',
+      });
+    }
+  }
+
+  existing.status = MATERIAL_STATUS.DRAFT;
+  existing.archivedAt = null;
+  existing.archivedBy = null;
+  existing.deletedAt = null;
+  existing.deletedBy = null;
+  existing.scheduledAt = null;
+  existing.updatedBy = access.userId;
+  await existing.save();
+
+  const [hydrated] = await hydrateMaterials(instituteId, [existing], access, ctx);
+  return hydrated;
+};
+
+const updateCategories = async ({ access, categories }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  if (!roleHasPermission(access.role, PERMISSIONS.STUDY_MATERIAL_MANAGE_CATEGORIES)) {
+    throw AppError.forbidden('Only institute administrators may configure study material categories.');
+  }
+  const deduplicated = [...new Set(categories.map((c) => c.trim()).filter(Boolean))];
+  const updated = await Institute.findOneAndUpdate(
+    { _id: instituteId },
+    { $set: { 'settings.studyMaterialCategories': deduplicated } },
+    { new: true }
+  ).select('settings.studyMaterialCategories').lean();
+  if (!updated) throw AppError.notFound('Institute not found.');
+  return updated.settings.studyMaterialCategories;
+};
+
 module.exports = {
   getMetadata,
   createMaterial,
@@ -569,5 +731,10 @@ module.exports = {
   softDeleteMaterial,
   listMaterials,
   getAuthorizedResourceAccess,
+  publishMaterial,
+  unpublishMaterial,
+  archiveMaterial,
+  restoreMaterial,
+  updateCategories,
   hydrateMaterials,
 };

@@ -9,6 +9,8 @@ const {
   batchIdParamSchema,
   createMaterialSchema,
   updateMaterialSchema,
+  publishMaterialSchema,
+  categoriesUpdateSchema,
   listMaterialsQuerySchema,
 } = require('../validators/studyMaterial.validator');
 
@@ -168,6 +170,81 @@ const getResourceAccess = async (req, res, next) => {
   }
 };
 
+const publishMaterial = async (req, res, next) => {
+  try {
+    const { id } = parse(materialIdParamSchema, req.params);
+    const payload = parse(publishMaterialSchema, req.body || {});
+    const material = await studyMaterialService.publishMaterial({
+      access: req.access,
+      materialId: id,
+      payload,
+    });
+    res.status(200).json({
+      success: true,
+      message: material.status === 'scheduled' ? 'Study material scheduled for publication.' : 'Study material published.',
+      data: { material },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const unpublishMaterial = async (req, res, next) => {
+  try {
+    const { id } = parse(materialIdParamSchema, req.params);
+    const material = await studyMaterialService.unpublishMaterial({
+      access: req.access,
+      materialId: id,
+    });
+    res.status(200).json({ success: true, message: 'Study material moved to draft.', data: { material } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const archiveMaterial = async (req, res, next) => {
+  try {
+    const { id } = parse(materialIdParamSchema, req.params);
+    const material = await studyMaterialService.archiveMaterial({
+      access: req.access,
+      materialId: id,
+    });
+    res.status(200).json({ success: true, message: 'Study material archived.', data: { material } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const restoreMaterial = async (req, res, next) => {
+  try {
+    const { id } = parse(materialIdParamSchema, req.params);
+    const material = await studyMaterialService.restoreMaterial({
+      access: req.access,
+      materialId: id,
+    });
+    res.status(200).json({ success: true, message: 'Study material restored to draft.', data: { material } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updateCategories = async (req, res, next) => {
+  try {
+    const { categories } = parse(categoriesUpdateSchema, req.body);
+    const updated = await studyMaterialService.updateCategories({
+      access: req.access,
+      categories,
+    });
+    res.status(200).json({
+      success: true,
+      message: 'Study material categories updated.',
+      data: { categories: updated },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getMetadata,
   createMaterial,
@@ -180,4 +257,9 @@ module.exports = {
   updateMaterial,
   deleteMaterial,
   getResourceAccess,
+  publishMaterial,
+  unpublishMaterial,
+  archiveMaterial,
+  restoreMaterial,
+  updateCategories,
 };

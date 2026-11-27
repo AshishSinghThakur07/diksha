@@ -6,6 +6,7 @@ require('dotenv').config();
 const app = require('./app');
 const { connectDB, disconnectDB } = require('./config/database');
 const { startAnnouncementScheduler, stopAnnouncementScheduler } = require('./jobs/announcementScheduler');
+const { startStudyMaterialScheduler, stopStudyMaterialScheduler } = require('./jobs/studyMaterialScheduler');
 
 const PORT = process.env.PORT || 5000;
 const NODE_ENV = process.env.NODE_ENV || 'development';
@@ -15,8 +16,9 @@ const startServer = async () => {
     // 1. Connect to MongoDB Atlas first
     await connectDB();
 
-    // 2. Start idempotent scheduled announcement worker
+    // 2. Start idempotent scheduled announcement and study material workers
     startAnnouncementScheduler();
+    startStudyMaterialScheduler();
 
     // 3. Start HTTP server
     const server = app.listen(PORT, () => {
@@ -36,6 +38,7 @@ const startServer = async () => {
     const shutdown = async (signal) => {
       console.log(`\n[Server] ${signal} received — shutting down gracefully...`);
       stopAnnouncementScheduler();
+      stopStudyMaterialScheduler();
       server.close(async () => {
         await disconnectDB();
         console.log('[Server] HTTP server closed.');
