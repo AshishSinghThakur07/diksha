@@ -452,10 +452,16 @@ const listMaterials = async ({ access, query, mode = 'all' }) => {
     filter.status = query.status;
   }
 
-  if (query.subjectId) filter.subjectId = query.subjectId;
+  if (query.subjectId) {
+    await accessSvc.assertCanBrowseSubject({ instituteId, subjectId: query.subjectId });
+    filter.subjectId = query.subjectId;
+  }
   if (query.courseId) filter.courseId = query.courseId;
   if (query.academicSessionId) filter.academicSessionId = query.academicSessionId;
-  if (query.batchId) filter.batchIds = query.batchId;
+  if (query.batchId) {
+    await accessSvc.assertCanBrowseBatch({ access, ctx, batchId: query.batchId });
+    filter.batchIds = query.batchId;
+  }
   if (query.branchId) {
     if (ctx.role === ROLES.BRANCH_ADMIN && !ctx.branchGrants.has(String(query.branchId))) {
       throw AppError.forbidden('Requested branch is outside your assigned scope.');

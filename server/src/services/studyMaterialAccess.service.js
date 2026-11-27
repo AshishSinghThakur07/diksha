@@ -494,6 +494,43 @@ const buildMaterialReadScopeFilter = ({ ctx }) => {
   return { _id: null };
 };
 
+const assertCanBrowseSubject = async ({ instituteId, subjectId }) => {
+  const exists = await Subject.exists({ _id: subjectId, archivedAt: null }).byTenant(instituteId);
+  if (!exists) {
+    throw AppError.notFound('Subject not found in your institute.');
+  }
+};
+
+const assertCanBrowseBatch = async ({ access, ctx, batchId }) => {
+  const batch = await Batch.findOne({ _id: batchId, archivedAt: null })
+    .byTenant(ctx.instituteId)
+    .select('_id branchId')
+    .lean();
+  if (!batch) {
+    throw AppError.notFound('Batch not found in your institute.');
+  }
+  if (ctx.role === ROLES.BRANCH_ADMIN) {
+    if (!ctx.branchGrants.has(String(batch.branchId))) {
+      throw AppError.forbidden('Requested batch is outside your assigned branches.');
+    }
+  } else if (ctx.role === ROLES.TUTOR) {
+    if (!ctx.assignedBatchIds.has(String(batch._id))) {
+      throw AppError.forbidden('Tutors can only browse materials for batches they are assigned to.');
+    }
+  } else if (ctx.role === ROLES.STUDENT) {
+    if (!ctx.enrolledBatchIds.has(String(batch._id))) {
+      throw AppError.forbidden('You can only browse materials for batches you are enrolled in.');
+    }
+  } else if (ctx.role === ROLES.PARENT) {
+    if (!ctx.childBatchIds.has(String(batch._id))) {
+      throw AppError.forbidden('You can only browse materials for batches your linked child is enrolled in.');
+    }
+  } else if (access.role === ROLES.SUPER_ADMIN) {
+    throw AppError.forbidden('Platform administrators cannot browse institute batch materials.');
+  }
+  return batch;
+};
+
 module.exports = {
   isStaffAdmin,
   requireInstituteScope,
@@ -502,4 +539,6 @@ module.exports = {
   assertCanMutateMaterial,
   canActorReadMaterial,
   buildMaterialReadScopeFilter,
+  assertCanBrowseSubject,
+  assertCanBrowseBatch,
 };
