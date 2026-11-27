@@ -6,6 +6,7 @@ const Branch = require('../models/Branch');
 const CommunityPost = require('../models/CommunityPost');
 const File = require('../models/File');
 const Institute = require('../models/Institute');
+const StudyMaterial = require('../models/StudyMaterial');
 const User = require('../models/User');
 const { PERMISSIONS, roleHasPermission } = require('../authorization/permissions');
 const { ROLES, toCanonicalRole } = require('../authorization/roles');
@@ -724,6 +725,16 @@ const assertNoActiveResourceReference = async (instituteId, file) => {
         code: 'FILE_IN_USE',
       });
     }
+  }
+
+  const activeMaterial = await StudyMaterial.exists({
+    fileId: file._id,
+    status: { $in: ['draft', 'scheduled', 'published'] },
+  }).byTenant(instituteId);
+  if (activeMaterial) {
+    throw new AppError(409, 'File is currently attached to an active study material. Archive or detach it first.', {
+      code: 'FILE_IN_USE',
+    });
   }
 
   const [usedAsAvatar, usedAsBranding] = await Promise.all([

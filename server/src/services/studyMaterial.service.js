@@ -364,6 +364,8 @@ const updateMaterial = async ({ access, materialId, payload }) => {
     'scheduledAt',
   ];
 
+  const previousFileId = existing.fileId ? String(existing.fileId) : null;
+
   for (const field of editableFields) {
     if (payload[field] !== undefined) {
       existing[field] = payload[field];
@@ -371,6 +373,21 @@ const updateMaterial = async ({ access, materialId, payload }) => {
   }
   existing.updatedBy = access.userId;
   await existing.save();
+
+  const nextFileId = existing.fileId ? String(existing.fileId) : null;
+  if (previousFileId && previousFileId !== nextFileId) {
+    const stillUsedElsewhere = await StudyMaterial.exists({
+      _id: { $ne: existing._id },
+      fileId: previousFileId,
+      status: { $in: [MATERIAL_STATUS.DRAFT, MATERIAL_STATUS.SCHEDULED, MATERIAL_STATUS.PUBLISHED] },
+    }).byTenant(instituteId);
+    if (!stillUsedElsewhere) {
+      await File.updateOne(
+        { _id: previousFileId, resourceTypeRef: 'StudyMaterial', resourceId: existing._id },
+        { $set: { resourceTypeRef: 'None', resourceId: null } }
+      ).byTenant(instituteId);
+    }
+  }
 
   if (fileDoc && (fileDoc.resourceTypeRef === 'None' || !fileDoc.resourceId)) {
     await File.updateOne(

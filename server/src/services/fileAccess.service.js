@@ -8,6 +8,7 @@ const Institute = require('../models/Institute');
 const Parent = require('../models/Parent');
 const Student = require('../models/Student');
 const StudentGuardian = require('../models/StudentGuardian');
+const StudyMaterial = require('../models/StudyMaterial');
 const Tutor = require('../models/Tutor');
 const TutorBranchAssignment = require('../models/TutorBranchAssignment');
 const User = require('../models/User');
@@ -114,6 +115,8 @@ const resolveFileActorContext = async (access, institute = null) => {
       Parent.findOne({ linkedUserId: access.userId, archivedAt: null }).byTenant(instituteId).select('_id status').lean(),
     ]);
     ctx.allowParentCommunity = Boolean(instDoc?.settings?.communityAllowParentReadOnly);
+    ctx.childIds = new Set();
+    ctx.childBranchIds = new Set();
     if (parentDoc) {
       ctx.parent = parentDoc;
       const links = await StudentGuardian.find({ parentId: parentDoc._id, status: 'active' })
@@ -124,8 +127,12 @@ const resolveFileActorContext = async (access, institute = null) => {
       if (childIds.length > 0) {
         const activeStudents = await Student.find({ _id: { $in: childIds }, archivedAt: null })
           .byTenant(instituteId)
-          .select('_id')
+          .select('_id branchId')
           .lean();
+        for (const s of activeStudents) {
+          ctx.childIds.add(String(s._id));
+          if (s.branchId) ctx.childBranchIds.add(String(s.branchId));
+        }
         const validIds = activeStudents.map((s) => s._id);
         if (validIds.length > 0) {
           const batches = await Batch.find({ 'students.studentId': { $in: validIds }, archivedAt: null })
@@ -253,6 +260,52 @@ const assertCanUploadFile = async ({ access, institute, metadata }) => {
   throw AppError.forbidden('File uploads are not allowed for your role.');
 };
 
+const isStudyMaterialFileVisibleToActor = async (instituteId, file, ctx) => {
+  const mat = await StudyMaterial.findOne({ _id: file.resourceId, status: { $ne: 'deleted' } })
+    .byTenant(instituteId)
+    .select('status branchId audienceType batchIds studentIds parentVisible createdBy')
+    .lean();
+  if (!mat) return false;
+  if (ctx.role === ROLES.INSTITUTE_ADMIN) return true;
+  if (ctx.role === ROLES.BRANCH_ADMIN) {
+    if (String(mat.createdBy) === ctx.userIdStr) return true;
+    return !mat.branchId || ctx.branchGrants.has(String(mat.branchId));
+  }
+  if (ctx.role === ROLES.TUTOR) {
+    if (String(mat.createdBy) === ctx.userIdStr) return true;
+    if (mat.status !== 'published') return false;
+    if (mat.branchId && !ctx.tutorBranchIds.has(String(mat.branchId))) return false;
+    if (mat.audienceType === 'batches') {
+      return (mat.batchIds || []).some((id) => ctx.assignedBatchIds.has(String(id)));
+    }
+    return true;
+  }
+  if (ctx.role === ROLES.STUDENT) {
+    if (!ctx.studentId || mat.status !== 'published') return false;
+    if (mat.branchId && ctx.studentBranchId && String(mat.branchId) !== ctx.studentBranchId) return false;
+    if (mat.audienceType === 'batches') {
+      return (mat.batchIds || []).some((id) => ctx.enrolledBatchIds.has(String(id)));
+    }
+    if (mat.audienceType === 'students') {
+      return (mat.studentIds || []).some((id) => String(id) === ctx.studentId);
+    }
+    return true;
+  }
+  if (ctx.role === ROLES.PARENT) {
+    if (!ctx.parent || !ctx.childIds?.size) return false;
+    if (mat.status !== 'published' || !mat.parentVisible) return false;
+    if (mat.branchId && !ctx.childBranchIds?.has(String(mat.branchId))) return false;
+    if (mat.audienceType === 'batches') {
+      return (mat.batchIds || []).some((id) => ctx.childBatchIds.has(String(id)));
+    }
+    if (mat.audienceType === 'students') {
+      return (mat.studentIds || []).some((id) => ctx.childIds.has(String(id)));
+    }
+    return true;
+  }
+  return false;
+};
+
 const evaluateFileRead = async ({ access, file, ctx }) => {
   const isUploader = String(file.uploadedBy) === ctx.userIdStr;
 
@@ -285,6 +338,9 @@ const evaluateFileRead = async ({ access, file, ctx }) => {
     if (file.category === 'announcement') {
       return isAnnouncementVisibleToActor(ctx.instituteId, file, ctx);
     }
+    if (file.category === 'study_material' && file.resourceTypeRef === 'StudyMaterial' && file.resourceId) {
+      return isStudyMaterialFileVisibleToActor(ctx.instituteId, file, ctx);
+    }
     const linkedBatchId = await resolveLinkedBatchId(ctx.instituteId, file);
     if (linkedBatchId) return ctx.assignedBatchIds.has(linkedBatchId);
     if (file.branchId) return ctx.tutorBranchIds.has(String(file.branchId));
@@ -314,6 +370,9 @@ const evaluateFileRead = async ({ access, file, ctx }) => {
       return Boolean(batchId && ctx.enrolledBatchIds.has(batchId));
     }
     if (file.category === 'study_material') {
+      if (file.resourceTypeRef === 'StudyMaterial' && file.resourceId) {
+        return isStudyMaterialFileVisibleToActor(ctx.instituteId, file, ctx);
+      }
       if (file.accessLevel === 'institute') return true;
       const batchId = await resolveLinkedBatchId(ctx.instituteId, file);
       if (batchId) return ctx.enrolledBatchIds.has(batchId);
@@ -326,6 +385,9 @@ const evaluateFileRead = async ({ access, file, ctx }) => {
     if (file.accessLevel === 'private') return false;
     if (file.category === 'announcement') {
       return isAnnouncementVisibleToActor(ctx.instituteId, file, ctx);
+    }
+    if (file.category === 'study_material' && file.resourceTypeRef === 'StudyMaterial' && file.resourceId) {
+      return isStudyMaterialFileVisibleToActor(ctx.instituteId, file, ctx);
     }
     if (file.category === 'community') {
       if (!ctx.allowParentCommunity) return false;
@@ -442,7 +504,12 @@ const buildScopedListFilter = ({ access, ctx }) => {
       $or: [
         { uploadedBy: access.userId },
         { accessLevel: 'public_branding' },
-        { category: { $in: ctx.allowParentCommunity ? ['announcement', 'community'] : ['announcement'] }, accessLevel: { $ne: 'private' } },
+        {
+          category: {
+            $in: ctx.allowParentCommunity ? ['announcement', 'community', 'study_material'] : ['announcement', 'study_material'],
+          },
+          accessLevel: { $ne: 'private' },
+        },
       ],
     };
   }
