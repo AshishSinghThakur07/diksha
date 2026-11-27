@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import { uploadFile } from '../services/fileService';
 import Input from '../components/common/Input';
 import PasswordInput from '../components/common/PasswordInput';
 import Button from '../components/common/Button';
@@ -28,6 +29,36 @@ const ProfilePage = () => {
   const [passwordAlert, setPasswordAlert] = useState(null);
   const [passwordLoading, setPasswordLoading] = useState(false);
   const [passwordErrors, setPasswordErrors] = useState({});
+  const [avatarUploading, setAvatarUploading] = useState(false);
+
+  const canUploadAvatar = Boolean(user?.instituteId) && user?.role !== 'super_admin';
+
+  const handleAvatarChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      setProfileAlert({ variant: 'error', message: 'Profile avatar must be 2 MB or smaller (PNG, JPG, WEBP).' });
+      return;
+    }
+    setProfileAlert(null);
+    setAvatarUploading(true);
+    try {
+      const uploaded = await uploadFile(file, {
+        category: 'profile_avatar',
+        resourceTypeRef: 'User',
+        resourceId: user?.id || user?._id,
+      });
+      const nextAvatarUrl = uploaded?.secureUrl || `/api/files/${uploaded._id}/preview?redirect=1`;
+      await api.put('/account/profile', { avatarUrl: nextAvatarUrl });
+      await checkAuth();
+      setProfileAlert({ variant: 'success', message: 'Profile avatar updated.' });
+    } catch (error) {
+      setProfileAlert({ variant: 'error', message: error?.response?.data?.message || error.message });
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
 
   const handleProfileChange = (e) => {
     const { name, value } = e.target;
@@ -114,6 +145,30 @@ const ProfilePage = () => {
                 onClose={() => setProfileAlert(null)}
                 className="mb-4"
               />
+            )}
+            {canUploadAvatar && (
+              <div className="flex items-center gap-4 mb-5 pb-5 border-b border-gray-100">
+                <div className="h-14 w-14 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-semibold overflow-hidden shrink-0">
+                  {user?.avatarUrl ? (
+                    <img src={user.avatarUrl} alt={user?.fullName || 'Avatar'} className="h-full w-full object-cover" />
+                  ) : (
+                    <span>{(user?.fullName || 'U').charAt(0).toUpperCase()}</span>
+                  )}
+                </div>
+                <div className="space-y-1">
+                  <label className="inline-flex cursor-pointer items-center rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">
+                    {avatarUploading ? 'Uploading…' : 'Change Avatar'}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="sr-only"
+                      disabled={avatarUploading}
+                      onChange={handleAvatarChange}
+                    />
+                  </label>
+                  <p className="text-xs text-gray-500">PNG, JPG, or WEBP up to 2 MB.</p>
+                </div>
+              </div>
             )}
             <form onSubmit={handleProfileSubmit} className="flex flex-col gap-4">
               <Input label="Full name" name="fullName" value={profileForm.fullName} onChange={handleProfileChange} required />

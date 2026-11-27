@@ -24,6 +24,7 @@ export const IMPLEMENTED_NAV_PATHS = Object.freeze([
   '/dashboard/analytics',
   '/dashboard/announcements',
   '/dashboard/communities',
+  '/dashboard/files',
   '/dashboard/subscription',
   '/platform/plans',
   '/platform/subscriptions',
