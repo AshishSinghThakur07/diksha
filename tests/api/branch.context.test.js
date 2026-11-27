@@ -60,6 +60,8 @@ describe('GET /api/branches/context', () => {
       'file.delete', 'file.manage', 'file.read', 'file.upload', 'file.view_usage',
       'notification.manage', 'notification.read', 'notification.send',
       'parent.create', 'parent.manage_relationships', 'parent.read', 'parent.update', 'parent.view_sensitive_fields',
+      'question.archive', 'question.create', 'question.export', 'question.import', 'question.read', 'question.update',
+      'question_bank.archive', 'question_bank.create', 'question_bank.manage_items', 'question_bank.read', 'question_bank.update',
       'session.read',
       'student.create', 'student.manage_status', 'student.read', 'student.update', 'student.view_sensitive_fields',
       'study_material.archive', 'study_material.create', 'study_material.delete', 'study_material.publish', 'study_material.read', 'study_material.update',
@@ -77,6 +79,8 @@ describe('GET /api/branches/context', () => {
       'community.comment', 'community.manage', 'community.moderate', 'community.pin', 'community.post', 'community.react', 'community.read', 'community.report',
       'entitlement.read', 'file.delete', 'file.read', 'file.upload',
       'notification.manage', 'notification.read', 'notification.send',
+      'question.archive', 'question.create', 'question.export', 'question.import', 'question.read', 'question.update',
+      'question_bank.archive', 'question_bank.create', 'question_bank.manage_items', 'question_bank.read', 'question_bank.update',
       'study_material.archive', 'study_material.create', 'study_material.delete', 'study_material.publish', 'study_material.read', 'study_material.update',
       'timetable.read_own',
     ]);

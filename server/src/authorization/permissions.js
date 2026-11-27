@@ -218,6 +218,24 @@ const NOTIFICATION = Object.freeze({
   NOTIFICATION_SEND:   'notification.send',
 });
 
+// Question Bank Management (Module 26). Staff-only: students, parents & super_admin hold none.
+const QUESTION = Object.freeze({
+  QUESTION_CREATE:  'question.create',
+  QUESTION_READ:    'question.read',
+  QUESTION_UPDATE:  'question.update',
+  QUESTION_ARCHIVE: 'question.archive',
+  QUESTION_IMPORT:  'question.import',
+  QUESTION_EXPORT:  'question.export',
+});
+
+const QUESTION_BANK = Object.freeze({
+  QUESTION_BANK_CREATE:       'question_bank.create',
+  QUESTION_BANK_READ:         'question_bank.read',
+  QUESTION_BANK_UPDATE:       'question_bank.update',
+  QUESTION_BANK_ARCHIVE:      'question_bank.archive',
+  QUESTION_BANK_MANAGE_ITEMS: 'question_bank.manage_items',
+});
+
 const PERMISSIONS = Object.freeze({
   ...BRANCH,
   ...SAAS,
@@ -239,6 +257,8 @@ const PERMISSIONS = Object.freeze({
   ...STUDY_MATERIAL,
   ...ASSIGNMENT,
   ...NOTIFICATION,
+  ...QUESTION,
+  ...QUESTION_BANK,
 });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
@@ -260,6 +280,8 @@ const FILE_PERMISSIONS = Object.freeze(Object.values(FILE));
 const STUDY_MATERIAL_PERMISSIONS = Object.freeze(Object.values(STUDY_MATERIAL));
 const ASSIGNMENT_PERMISSIONS = Object.freeze(Object.values(ASSIGNMENT));
 const NOTIFICATION_PERMISSIONS = Object.freeze(Object.values(NOTIFICATION));
+const QUESTION_PERMISSIONS = Object.freeze(Object.values(QUESTION));
+const QUESTION_BANK_PERMISSIONS = Object.freeze(Object.values(QUESTION_BANK));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ASSIGNMENT_STAFF_PERMISSIONS = Object.freeze(
@@ -319,6 +341,8 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...STUDY_MATERIAL_PERMISSIONS,
     ...ASSIGNMENT_STAFF_PERMISSIONS,
     ...NOTIFICATION_PERMISSIONS,
+    ...QUESTION_PERMISSIONS,
+    ...QUESTION_BANK_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -377,6 +401,8 @@ const ROLE_PERMISSIONS = Object.freeze({
     STUDY_MATERIAL.STUDY_MATERIAL_DELETE,
     ...ASSIGNMENT_STAFF_PERMISSIONS,
     ...NOTIFICATION_PERMISSIONS,
+    ...QUESTION_PERMISSIONS,
+    ...QUESTION_BANK_PERMISSIONS,
   ]),
   // Tutor marks/inspects attendance, manages scoped announcements, and curates assigned batch study materials.
   [ROLES.TUTOR]:   new Set([
@@ -406,6 +432,8 @@ const ROLE_PERMISSIONS = Object.freeze({
     STUDY_MATERIAL.STUDY_MATERIAL_DELETE,
     ...ASSIGNMENT_STAFF_PERMISSIONS,
     ...NOTIFICATION_PERMISSIONS,
+    ...QUESTION_PERMISSIONS,
+    ...QUESTION_BANK_PERMISSIONS,
   ]),
   [ROLES.STUDENT]: new Set([
     BRANCH.BRANCH_READ,
@@ -493,6 +521,10 @@ module.exports = {
   ASSIGNMENT_PERMISSIONS,
   NOTIFICATION,
   NOTIFICATION_PERMISSIONS,
+  QUESTION,
+  QUESTION_PERMISSIONS,
+  QUESTION_BANK,
+  QUESTION_BANK_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,
