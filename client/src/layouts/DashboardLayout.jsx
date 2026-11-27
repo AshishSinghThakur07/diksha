@@ -10,6 +10,7 @@ import { BranchSwitcher } from '../components/branches/BranchSwitcher';
 import { useBranches } from '../context/BranchContext';
 import { InstallPWAButton } from '../components/feedback/InstallPWAButton';
 import { NetworkStatus } from '../components/feedback/NetworkStatus';
+import { NotificationBell } from '../components/notifications/NotificationBell';
 
 export const DashboardLayout = ({ children, role = 'owner', instituteName: instituteNameProp }) => {
   const { user, logout } = useAuth();
@@ -131,6 +132,7 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
             <NetworkStatus />
             <InstallPWAButton />
             <BranchSwitcher />
+            <NotificationBell />
             <Link
               to="/design-system"
               className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 px-2.5 py-1.5 rounded-lg border border-primary-100 transition-colors"
