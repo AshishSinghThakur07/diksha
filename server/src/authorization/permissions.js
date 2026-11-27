@@ -211,6 +211,13 @@ const ASSIGNMENT = Object.freeze({
   ASSIGNMENT_EVALUATE: 'assignment.evaluate',
 });
 
+// Notifications & Real-Time Alerts (Module 25).
+const NOTIFICATION = Object.freeze({
+  NOTIFICATION_READ:   'notification.read',
+  NOTIFICATION_MANAGE: 'notification.manage',
+  NOTIFICATION_SEND:   'notification.send',
+});
+
 const PERMISSIONS = Object.freeze({
   ...BRANCH,
   ...SAAS,
@@ -231,6 +238,7 @@ const PERMISSIONS = Object.freeze({
   ...FILE,
   ...STUDY_MATERIAL,
   ...ASSIGNMENT,
+  ...NOTIFICATION,
 });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
@@ -251,6 +259,7 @@ const COMMUNITY_PERMISSIONS = Object.freeze(Object.values(COMMUNITY));
 const FILE_PERMISSIONS = Object.freeze(Object.values(FILE));
 const STUDY_MATERIAL_PERMISSIONS = Object.freeze(Object.values(STUDY_MATERIAL));
 const ASSIGNMENT_PERMISSIONS = Object.freeze(Object.values(ASSIGNMENT));
+const NOTIFICATION_PERMISSIONS = Object.freeze(Object.values(NOTIFICATION));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ASSIGNMENT_STAFF_PERMISSIONS = Object.freeze(
@@ -273,6 +282,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     SAAS.ENTITLEMENT_READ,
     DASHBOARD.DASHBOARD_PLATFORM,
     FILE.FILE_VIEW_USAGE,
+    ...NOTIFICATION_PERMISSIONS,
   ]),
   [ROLES.INSTITUTE_ADMIN]: new Set([
     ...BRANCH_PERMISSIONS,
@@ -308,6 +318,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...FILE_PERMISSIONS,
     ...STUDY_MATERIAL_PERMISSIONS,
     ...ASSIGNMENT_STAFF_PERMISSIONS,
+    ...NOTIFICATION_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -365,6 +376,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     STUDY_MATERIAL.STUDY_MATERIAL_ARCHIVE,
     STUDY_MATERIAL.STUDY_MATERIAL_DELETE,
     ...ASSIGNMENT_STAFF_PERMISSIONS,
+    ...NOTIFICATION_PERMISSIONS,
   ]),
   // Tutor marks/inspects attendance, manages scoped announcements, and curates assigned batch study materials.
   [ROLES.TUTOR]:   new Set([
@@ -393,6 +405,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     STUDY_MATERIAL.STUDY_MATERIAL_ARCHIVE,
     STUDY_MATERIAL.STUDY_MATERIAL_DELETE,
     ...ASSIGNMENT_STAFF_PERMISSIONS,
+    ...NOTIFICATION_PERMISSIONS,
   ]),
   [ROLES.STUDENT]: new Set([
     BRANCH.BRANCH_READ,
@@ -411,6 +424,8 @@ const ROLE_PERMISSIONS = Object.freeze({
     STUDY_MATERIAL.STUDY_MATERIAL_READ,
     ASSIGNMENT.ASSIGNMENT_READ,
     ASSIGNMENT.ASSIGNMENT_SUBMIT,
+    NOTIFICATION.NOTIFICATION_READ,
+    NOTIFICATION.NOTIFICATION_MANAGE,
   ]),
   [ROLES.PARENT]:  new Set([
     BRANCH.BRANCH_READ,
@@ -423,6 +438,8 @@ const ROLE_PERMISSIONS = Object.freeze({
     FILE.FILE_READ,
     STUDY_MATERIAL.STUDY_MATERIAL_READ,
     ASSIGNMENT.ASSIGNMENT_READ,
+    NOTIFICATION.NOTIFICATION_READ,
+    NOTIFICATION.NOTIFICATION_MANAGE,
   ]),
 });
 
@@ -474,6 +491,8 @@ module.exports = {
   STUDY_MATERIAL_PERMISSIONS,
   ASSIGNMENT,
   ASSIGNMENT_PERMISSIONS,
+  NOTIFICATION,
+  NOTIFICATION_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,
