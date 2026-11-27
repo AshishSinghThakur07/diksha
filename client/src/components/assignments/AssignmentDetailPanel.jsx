@@ -192,6 +192,25 @@ export const AssignmentDetailPanel = ({
               <SubmissionHistoryList attempts={attempts} maximumMarks={assignment.maximumMarks} />
             </div>
           ) : null}
+
+          {role === 'parent' && assignment.childSubmissions?.length > 0 ? (
+            <div className="space-y-3 border-t border-slate-200 pt-3">
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Child Submission & Evaluation Summary (Read-Only)
+              </h4>
+              {assignment.childSubmissions.map((cs) => (
+                <div key={cs.student._id} className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                  <div className="text-sm font-semibold text-slate-900">
+                    {cs.student.fullName} ({cs.student.admissionNumber})
+                  </div>
+                  <SubmissionHistoryList
+                    attempts={cs.submission ? [cs.submission] : []}
+                    maximumMarks={assignment.maximumMarks}
+                  />
+                </div>
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : null}
     </Modal>
