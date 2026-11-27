@@ -5,6 +5,8 @@ const Notification = require('../models/Notification');
 const NotificationPreference = require('../models/NotificationPreference');
 const PushSubscription = require('../models/PushSubscription');
 const AppError = require('../utils/AppError');
+const pushNotificationService = require('./pushNotification.service');
+const emailNotificationService = require('./emailNotification.service');
 
 const DEFAULT_PREFERENCES = Object.freeze({
   channels: {
@@ -122,6 +124,22 @@ const createNotification = async (instituteId, payload) => {
       channels: allowedChannels,
       clientRequestId: clientRequestId || null,
     });
+    // 4. Multi-channel dispatch (non-blocking)
+    if (allowedChannels.includes(Notification.NOTIFICATION_CHANNEL.PUSH)) {
+      pushNotificationService.dispatchPushNotification(instituteId, recipientUserId, doc).catch((err) => {
+        if (process.env.NODE_ENV !== 'test') {
+          console.error('[NotificationService] Push dispatch failed:', err.message);
+        }
+      });
+    }
+    if (allowedChannels.includes(Notification.NOTIFICATION_CHANNEL.EMAIL)) {
+      emailNotificationService.dispatchEmailNotification(instituteId, recipientUserId, doc).catch((err) => {
+        if (process.env.NODE_ENV !== 'test') {
+          console.error('[NotificationService] Email dispatch failed:', err.message);
+        }
+      });
+    }
+
     return doc;
   } catch (err) {
     // Handle duplicate clientRequestId idempotently
