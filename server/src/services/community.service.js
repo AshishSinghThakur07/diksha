@@ -589,7 +589,11 @@ const createPost = async (access, communityId, rawBody) => {
     throw err;
   }
 
-  await Community.updateOne({ _id: community._id }, { $inc: { postCount: 1 } }).byTenant(access.instituteId);
+  await Community.updateOne(
+    { _id: community._id },
+    { $inc: { postCount: 1 } },
+    { timestamps: false }
+  ).byTenant(access.instituteId);
   const [hydrated] = await hydratePosts(access, [doc.toObject()], capabilities);
   return { post: hydrated, deduplicated: false };
 };
@@ -751,9 +755,11 @@ const deletePost = async (access, communityId, postId, rawBody = {}) => {
       { postId: post._id, status: COMMENT_STATUS.ACTIVE },
       { $set: { status: COMMENT_STATUS.REMOVED, removedAt: new Date(), removedBy: access.userId } }
     ).byTenant(access.instituteId),
-    Community.updateOne({ _id: community._id, postCount: { $gt: 0 } }, { $inc: { postCount: -1 } }).byTenant(
-      access.instituteId
-    ),
+    Community.updateOne(
+      { _id: community._id, postCount: { $gt: 0 } },
+      { $inc: { postCount: -1 } },
+      { timestamps: false }
+    ).byTenant(access.instituteId),
     cleanupPostAttachments({ instituteId: access.instituteId, postId: post._id }),
   ]);
 

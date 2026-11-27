@@ -28,4 +28,9 @@ router.post('/:communityId/posts/:postId/attachments', requirePermission(PERMISS
 router.get('/:communityId/attachments/:attachmentId/download', ctrl.downloadAttachment);
 router.delete('/:communityId/posts/:postId/attachments/:attachmentId', requirePermission(PERMISSIONS.COMMUNITY_POST), ctrl.deleteAttachment);
 
+router.get('/:communityId/posts/:postId/comments', ctrl.listComments);
+router.post('/:communityId/posts/:postId/comments', requirePermission(PERMISSIONS.COMMUNITY_COMMENT), ctrl.createComment);
+router.patch('/:communityId/comments/:commentId', requirePermission(PERMISSIONS.COMMUNITY_COMMENT), ctrl.updateComment);
+router.delete('/:communityId/comments/:commentId', requirePermission(PERMISSIONS.COMMUNITY_COMMENT), ctrl.deleteComment);
+
 module.exports = router;

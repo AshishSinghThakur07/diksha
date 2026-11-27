@@ -2,6 +2,7 @@
 // HTTP request/response handlers for Batch Communities & Discussions (/api/communities, Module 20).
 
 const communityService = require('../services/community.service');
+const communityCommentService = require('../services/communityComment.service');
 
 const handle = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 
@@ -81,6 +82,46 @@ const deleteAttachment = handle(async (req, res) => {
   res.status(200).json({ success: true, data });
 });
 
+const listComments = handle(async (req, res) => {
+  const data = await communityCommentService.listComments(
+    req.access,
+    req.params.communityId,
+    req.params.postId,
+    req.query
+  );
+  res.status(200).json({ success: true, data });
+});
+
+const createComment = handle(async (req, res) => {
+  const data = await communityCommentService.createComment(
+    req.access,
+    req.params.communityId,
+    req.params.postId,
+    req.body
+  );
+  res.status(data.deduplicated ? 200 : 201).json({ success: true, data });
+});
+
+const updateComment = handle(async (req, res) => {
+  const data = await communityCommentService.updateComment(
+    req.access,
+    req.params.communityId,
+    req.params.commentId,
+    req.body
+  );
+  res.status(200).json({ success: true, data });
+});
+
+const deleteComment = handle(async (req, res) => {
+  const data = await communityCommentService.deleteComment(
+    req.access,
+    req.params.communityId,
+    req.params.commentId,
+    req.body
+  );
+  res.status(200).json({ success: true, data });
+});
+
 module.exports = {
   listCommunities,
   getCommunityDetails,
@@ -93,4 +134,8 @@ module.exports = {
   uploadAttachment,
   downloadAttachment,
   deleteAttachment,
+  listComments,
+  createComment,
+  updateComment,
+  deleteComment,
 };
