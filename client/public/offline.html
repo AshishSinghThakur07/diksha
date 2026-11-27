@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1e40af" />
+    <title>Offline — DIKSHA</title>
+    <style>
+      body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; }
+      .card { max-width: 440px; width: 100%; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 28px; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06); text-align: center; }
+      .badge { display: inline-flex; width: 48px; height: 48px; border-radius: 12px; background: #1e40af; color: #fff; font-weight: 700; font-size: 20px; align-items: center; justify-content: center; margin-bottom: 14px; }
+      h1 { font-size: 20px; margin: 0 0 8px; }
+      p { font-size: 14px; color: #475569; line-height: 1.5; margin: 0 0 20px; }
+      .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+      a, button { padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; border: none; }
+      .primary { background: #1e40af; color: #fff; }
+      .secondary { background: #f1f5f9; color: #0f172a; }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="badge">D</div>
+      <h1>You are currently offline</h1>
+      <p>Your device has no active internet connection. Previously downloaded study materials remain accessible in your Offline Library once the app shell loads.</p>
+      <div class="actions">
+        <button class="primary" onclick="window.location.reload()">Try Reconnecting</button>
+        <a class="secondary" href="/dashboard/learn/offline">Open Offline Library</a>
+      </div>
+    </main>
+  </body>
+</html>

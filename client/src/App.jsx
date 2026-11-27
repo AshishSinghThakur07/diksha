@@ -10,6 +10,7 @@ import { SubscriptionProvider } from './context/SubscriptionContext';
 import { ToastProvider } from './components/feedback/Toast';
 import { OfflineBanner } from './components/feedback/OfflineBanner';
 import { PwaInstallPrompt } from './components/feedback/PwaInstallPrompt';
+import { UpdateAvailablePrompt } from './components/feedback/UpdateAvailablePrompt';
 
 // Pages
 import HomePage from './pages/HomePage';
@@ -48,6 +49,7 @@ import LearningDashboardPage from './pages/learning/LearningDashboardPage';
 import SubjectLibraryPage from './pages/learning/SubjectLibraryPage';
 import MaterialDetailPage from './pages/learning/MaterialDetailPage';
 import OfflineLibraryPage from './pages/learning/OfflineLibraryPage';
+import OfflineFallbackPage from './pages/learning/OfflineFallbackPage';
 import TutorListPage from './pages/tutors/TutorListPage';
 import TutorCreatePage from './pages/tutors/TutorCreatePage';
 import TutorDetailsPage from './pages/tutors/TutorDetailsPage';
@@ -125,6 +127,7 @@ const AppRoutes = () => (
       {/* Public Pages */}
       <Route path="/" element={<HomePage />} />
       <Route path="/design-system" element={<DesignSystemShowcasePage />} />
+      <Route path="/offline" element={<OfflineFallbackPage />} />
 
       {/* Guest-only auth routes */}
       <Route
@@ -253,6 +256,7 @@ const AppRoutes = () => (
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     <PwaInstallPrompt />
+    <UpdateAvailablePrompt />
   </>
 );
 

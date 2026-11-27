@@ -9,26 +9,14 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['apple-touch-icon.png', 'icons/*.png'],
-      manifest: {
-        name: 'DIKSHA — Coaching Management',
-        short_name: 'DIKSHA',
-        description: 'Smart SaaS platform for coaching institutes in India',
-        theme_color: '#1e40af',
-        background_color: '#ffffff',
-        display: 'standalone',
-        orientation: 'portrait',
-        scope: '/',
-        start_url: '/',
-        icons: [
-          { src: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          // Separate maskable asset (mark inside the 80% safe zone) — never combine "any maskable" in one entry
-          { src: '/icons/icon-512x512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-        ],
-      },
+      registerType: 'prompt',
+      manifest: false, // Single authoritative manifest served from client/public/manifest.json
+      includeAssets: ['apple-touch-icon.png', 'icons/*.png', 'offline.html', 'diksha-sw-ext.js'],
       workbox: {
+        cleanupOutdatedCaches: true,
+        importScripts: ['/diksha-sw-ext.js'],
+        navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/api\//],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
         runtimeCaching: [
           // API responses are personal, per-caller data — dashboards, branches, subscriptions and STUDENT RECORDS (about minors). The API answers
