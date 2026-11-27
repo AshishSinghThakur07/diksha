@@ -67,6 +67,18 @@ const settingsSchema = new mongoose.Schema(
         'Batch Update',
       ],
     },
+    communityAllowParentReadOnly: { type: Boolean, default: false },
+    communityPostTypes: {
+      type: [String],
+      default: [
+        'General Discussion',
+        'Academic Question',
+        'Study Resource',
+        'Doubt',
+        'Assignment Discussion',
+        'Important Update',
+      ],
+    },
   },
   { _id: false }
 );

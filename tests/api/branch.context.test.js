@@ -53,7 +53,9 @@ describe('GET /api/branches/context', () => {
       'announcement.archive', 'announcement.create', 'announcement.delete', 'announcement.publish', 'announcement.read', 'announcement.update', 'announcement.view_receipts',
       'attendance.create', 'attendance.delete', 'attendance.read', 'attendance.update', 'attendance.view_analytics',
       'batch.create', 'batch.manage_students', 'batch.manage_tutors', 'batch.read', 'batch.update',
-      'branch.manage_settings', 'branch.read', 'branch.read_members', 'branch.update', 'course.read', 'dashboard.branch', 'entitlement.read',
+      'branch.manage_settings', 'branch.read', 'branch.read_members', 'branch.update',
+      'community.comment', 'community.manage', 'community.moderate', 'community.pin', 'community.post', 'community.react', 'community.read', 'community.report',
+      'course.read', 'dashboard.branch', 'entitlement.read',
       'parent.create', 'parent.manage_relationships', 'parent.read', 'parent.update', 'parent.view_sensitive_fields',
       'session.read',
       'student.create', 'student.manage_status', 'student.read', 'student.update', 'student.view_sensitive_fields', 'subject.read',
@@ -65,7 +67,9 @@ describe('GET /api/branches/context', () => {
     assert.deepEqual(tutor.body.data.permissions.sort(), [
       'announcement.archive', 'announcement.create', 'announcement.publish', 'announcement.read', 'announcement.update', 'announcement.view_receipts',
       'attendance.create', 'attendance.read', 'attendance.read_own', 'attendance.update', 'attendance.view_analytics',
-      'branch.read', 'entitlement.read', 'timetable.read_own',
+      'branch.read',
+      'community.comment', 'community.manage', 'community.moderate', 'community.pin', 'community.post', 'community.react', 'community.read', 'community.report',
+      'entitlement.read', 'timetable.read_own',
     ]);
 
     const none = await context(w.adminNoBranch);
