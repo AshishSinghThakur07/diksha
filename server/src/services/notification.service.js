@@ -74,7 +74,7 @@ const createNotification = async (instituteId, payload) => {
   } = payload;
 
   if (!instituteId || !recipientUserId || !title || !message) {
-    throw new AppError('instituteId, recipientUserId, title, and message are required', 400);
+    throw AppError.badRequest('instituteId, recipientUserId, title, and message are required');
   }
 
   // 1. Check user preferences
@@ -90,7 +90,14 @@ const createNotification = async (instituteId, payload) => {
   }
 
   // 2. Evaluate channel eligibility
+  const inQuietHours = isQuietHoursActive(effectivePref.quietHours);
   const allowedChannels = channels.filter((ch) => {
+    // If quiet hours is active and priority is not urgent, suppress external interruptive channels (push, email)
+    if (inQuietHours && priority !== Notification.NOTIFICATION_PRIORITY.URGENT) {
+      if (ch === Notification.NOTIFICATION_CHANNEL.PUSH || ch === Notification.NOTIFICATION_CHANNEL.EMAIL) {
+        return false;
+      }
+    }
     if (ch === Notification.NOTIFICATION_CHANNEL.IN_APP) {
       return effectivePref.channels?.inApp ?? true;
     }
@@ -221,7 +228,7 @@ const markAsRead = async (instituteId, recipientUserId, notificationId) => {
   }).byTenant(instituteId);
 
   if (!notif) {
-    throw new AppError('Notification not found', 404);
+    throw AppError.notFound('Notification not found');
   }
 
   if (!notif.read) {
@@ -262,7 +269,7 @@ const archiveNotification = async (instituteId, recipientUserId, notificationId)
   }).byTenant(instituteId);
 
   if (!notif) {
-    throw new AppError('Notification not found', 404);
+    throw AppError.notFound('Notification not found');
   }
 
   notif.archived = true;
@@ -282,7 +289,7 @@ const deleteNotification = async (instituteId, recipientUserId, notificationId) 
   }).byTenant(instituteId);
 
   if (result.deletedCount === 0) {
-    throw new AppError('Notification not found', 404);
+    throw AppError.notFound('Notification not found');
   }
 
   return { success: true };
