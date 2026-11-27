@@ -129,6 +129,9 @@ export const BatchDetailsPage = () => {
                 <Link to="/dashboard/material">
                   <Button variant="secondary" className="w-full sm:w-auto">Study Materials</Button>
                 </Link>
+                <Link to="/dashboard/assignments">
+                  <Button variant="secondary" className="w-full sm:w-auto">Assignments</Button>
+                </Link>
                 <Link to="/dashboard/communities">
                   <Button variant="secondary" className="w-full sm:w-auto">Batch Community</Button>
                 </Link>

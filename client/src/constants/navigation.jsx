@@ -130,6 +130,7 @@ const RAW_NAVIGATION = {
     { label: 'Communities',   path: '/dashboard/communities', icon: Icons.Communities },
     { label: 'Files',         path: '/dashboard/files',        icon: Icons.Files },
     { label: 'Study Material',path: '/dashboard/material',     icon: Icons.StudyMaterial },
+    { label: 'Assignments',   path: '/dashboard/assignments',  icon: Icons.Assessments },
     { label: 'Subscription',  path: '/dashboard/subscription', icon: Icons.Subscription },
     { label: 'Settings',      path: '/dashboard/settings',    icon: Icons.Settings },
   ],
@@ -159,6 +160,7 @@ const RAW_NAVIGATION = {
     { label: 'Communities',   path: '/dashboard/communities', icon: Icons.Communities },
     { label: 'Files',         path: '/dashboard/files',        icon: Icons.Files },
     { label: 'Study Material',path: '/dashboard/material',     icon: Icons.StudyMaterial },
+    { label: 'Assignments',   path: '/dashboard/assignments',  icon: Icons.Assessments },
     { label: 'Assessments',   path: '/dashboard/assessments', icon: Icons.Assessments },
     { label: 'Fees & Finance',path: '/dashboard/fees',        icon: Icons.Fees },
     { label: 'Settings',      path: '/dashboard/settings',    icon: Icons.Settings },
@@ -176,6 +178,7 @@ const RAW_NAVIGATION = {
     { label: 'Files',         path: '/dashboard/files',        icon: Icons.Files },
     { label: 'Assessments',   path: '/dashboard/assessments', icon: Icons.Assessments },
     { label: 'Study Material',path: '/dashboard/material',    icon: Icons.StudyMaterial },
+    { label: 'Assignments',   path: '/dashboard/assignments',  icon: Icons.Assessments },
   ],
 
   // ── 4. STUDENT ─────────────────────────────────────────────────
@@ -191,6 +194,7 @@ const RAW_NAVIGATION = {
     { label: 'Files',         path: '/dashboard/files',        icon: Icons.Files },
     { label: 'Tests & Scores',path: '/dashboard/assessments', icon: Icons.Assessments },
     { label: 'Study Material',path: '/dashboard/material',    icon: Icons.StudyMaterial },
+    { label: 'Assignments',   path: '/dashboard/assignments',  icon: Icons.Assessments },
     { label: 'Fee Status',    path: '/dashboard/fees',        icon: Icons.Fees },
   ],
 
@@ -203,6 +207,7 @@ const RAW_NAVIGATION = {
     { label: 'Announcements', path: '/dashboard/announcements', icon: Icons.Announcements },
     { label: 'Communities',   path: '/dashboard/communities', icon: Icons.Communities },
     { label: 'Study Material',path: '/dashboard/material',    icon: Icons.StudyMaterial },
+    { label: 'Assignments',   path: '/dashboard/assignments',  icon: Icons.Assessments },
     { label: 'Test Reports',  path: '/dashboard/assessments', icon: Icons.Assessments },
     { label: 'Fee Payments',  path: '/dashboard/fees',        icon: Icons.Fees },
   ],

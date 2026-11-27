@@ -28,7 +28,6 @@ const RELATIONSHIP_LABELS = {
 
 const UPCOMING_MODULE_CARDS = [
   { key: 'assessments', label: 'Test & Exam Reports', note: 'Published test scores and progress remarks arrive with Assessments.' },
-  { key: 'assignments', label: 'Homework & Assignments', note: 'Assigned tasks and submission status arrive with Assignments.' },
   { key: 'fees', label: 'Fee Invoices & Payments', note: 'Installments, receipts, and fee history arrive with Fee Management.' },
 ];
 
@@ -189,6 +188,9 @@ export const ParentPortalDashboard = () => {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Link to="/dashboard/assignments">
+            <Button variant="secondary">Assignments</Button>
+          </Link>
           <Link to="/dashboard/material">
             <Button variant="secondary">Study Materials</Button>
           </Link>

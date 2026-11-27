@@ -27,7 +27,7 @@ const { GUARDIAN_LINK_STATUS } = StudentGuardian;
 const FUTURE_MODULES_STATUS = Object.freeze({
   attendance: Object.freeze({ available: true, status: 'active' }),
   assessments: Object.freeze({ available: false, status: 'coming_soon' }),
-  assignments: Object.freeze({ available: false, status: 'coming_soon' }),
+  assignments: Object.freeze({ available: true, status: 'active' }),
   fees: Object.freeze({ available: false, status: 'coming_soon' }),
   announcements: Object.freeze({ available: true, status: 'active' }),
   studyMaterials: Object.freeze({ available: true, status: 'active' }),
