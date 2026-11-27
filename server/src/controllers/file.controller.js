@@ -11,6 +11,8 @@ const {
   fileIdParamSchema,
   listFilesQuerySchema,
   accessUrlQuerySchema,
+  replaceFileSchema,
+  cleanupOrphansSchema,
 } = require('../validators/file.validator');
 
 const encodeContentDisposition = (dispositionType, filename = 'file') => {
@@ -196,6 +198,94 @@ const downloadFile = async (req, res, next) => {
   }
 };
 
+const softDeleteFile = async (req, res, next) => {
+  try {
+    const { id } = parse(fileIdParamSchema, req.params);
+    const result = await fileStorageService.softDeleteFile({
+      access: req.access,
+      institute: req.institute,
+      userId: req.user._id,
+      fileId: id,
+    });
+    res.status(200).json({ success: true, message: 'File moved to trash.', data: result });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const restoreFile = async (req, res, next) => {
+  try {
+    const { id } = parse(fileIdParamSchema, req.params);
+    const result = await fileStorageService.restoreFile({
+      access: req.access,
+      institute: req.institute,
+      fileId: id,
+    });
+    res.status(200).json({ success: true, message: 'File restored successfully.', data: result });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const permanentDeleteFile = async (req, res, next) => {
+  try {
+    const { id } = parse(fileIdParamSchema, req.params);
+    const result = await fileStorageService.permanentDeleteFile({
+      access: req.access,
+      institute: req.institute,
+      userId: req.user._id,
+      fileId: id,
+    });
+    res.status(200).json({ success: true, message: 'File permanently deleted.', data: result });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const replaceFile = async (req, res, next) => {
+  try {
+    if (!req.file) {
+      throw AppError.badRequest('No replacement file attached under field "file".', { code: 'ATTACHMENT_MISSING' });
+    }
+    const { id } = parse(fileIdParamSchema, req.params);
+    const body = parse(replaceFileSchema, req.body);
+    const result = await fileStorageService.replaceFile({
+      access: req.access,
+      institute: req.institute,
+      userId: req.user._id,
+      fileId: id,
+      body,
+      uploadedFile: req.file,
+    });
+    res.status(200).json({ success: true, message: 'File replaced successfully.', data: result });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const detectOrphans = async (req, res, next) => {
+  try {
+    const result = await fileStorageService.detectOrphans({ access: req.access });
+    res.status(200).json({ success: true, data: result });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const cleanupOrphans = async (req, res, next) => {
+  try {
+    const options = parse(cleanupOrphansSchema, req.body);
+    const result = await fileStorageService.cleanupOrphans({
+      access: req.access,
+      userId: req.user._id,
+      options,
+    });
+    res.status(200).json({ success: true, message: 'Orphan cleanup evaluated.', data: result });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getMetadata,
   uploadFile,
@@ -206,4 +296,10 @@ module.exports = {
   getFileAccess,
   previewFile,
   downloadFile,
+  softDeleteFile,
+  restoreFile,
+  permanentDeleteFile,
+  replaceFile,
+  detectOrphans,
+  cleanupOrphans,
 };

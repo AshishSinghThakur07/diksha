@@ -1,8 +1,11 @@
 // server/src/services/fileStorage.service.js
 // Centralized tenant-scoped File Management & Storage service orchestrating validation, quotas & Cloudinary/DB persistence (Module 21).
 
+const Announcement = require('../models/Announcement');
 const Branch = require('../models/Branch');
+const CommunityPost = require('../models/CommunityPost');
 const File = require('../models/File');
+const Institute = require('../models/Institute');
 const User = require('../models/User');
 const { PERMISSIONS, roleHasPermission } = require('../authorization/permissions');
 const { ROLES, toCanonicalRole } = require('../authorization/roles');
@@ -694,6 +697,337 @@ const getFileForDelivery = async ({ access, institute, fileId, mode = 'download'
   };
 };
 
+const SOFT_DELETE_RETENTION_DAYS = 30;
+
+const assertNoActiveResourceReference = async (instituteId, file) => {
+  if (file.resourceTypeRef === 'Announcement' && file.resourceId) {
+    const activeAnn = await Announcement.exists({
+      _id: file.resourceId,
+      status: { $ne: 'archived' },
+      $or: [{ 'attachments.attachmentId': file._id }, { 'attachments.fileId': file._id }],
+    }).byTenant(instituteId);
+    if (activeAnn) {
+      throw new AppError(409, 'File is currently attached to an active announcement. Detach or replace it first.', {
+        code: 'FILE_IN_USE',
+      });
+    }
+  }
+
+  if (file.resourceTypeRef === 'CommunityPost' && file.resourceId) {
+    const activePost = await CommunityPost.exists({
+      _id: file.resourceId,
+      status: 'active',
+      $or: [{ 'attachments.attachmentId': file._id }, { 'attachments.fileId': file._id }],
+    }).byTenant(instituteId);
+    if (activePost) {
+      throw new AppError(409, 'File is currently attached to an active community post. Detach or replace it first.', {
+        code: 'FILE_IN_USE',
+      });
+    }
+  }
+
+  const [usedAsAvatar, usedAsBranding] = await Promise.all([
+    User.exists({ instituteId, status: 'active', 'profile.avatarFileId': file._id }),
+    Institute.exists({
+      _id: instituteId,
+      $or: [{ 'branding.logoFileId': file._id }, { 'branding.faviconFileId': file._id }],
+    }),
+  ]);
+
+  if (usedAsAvatar || usedAsBranding) {
+    throw new AppError(409, 'File is currently referenced as an active profile avatar or branding asset.', {
+      code: 'FILE_IN_USE',
+    });
+  }
+};
+
+const softDeleteFile = async ({ access, institute, userId, fileId }) => {
+  const instituteId = requireInstituteScope(access);
+  const file = await File.findOne({ _id: fileId, status: { $ne: 'deleted' } }).byTenant(instituteId);
+  if (!file) throw AppError.notFound('File not found.');
+
+  await fileAccessService.assertCanModifyFile({ access, institute, file, action: 'delete' });
+
+  if (file.status === 'soft_deleted') {
+    throw AppError.badRequest('File is already in trash.', { code: 'ALREADY_SOFT_DELETED' });
+  }
+  if (file.status !== 'active') {
+    throw AppError.badRequest(`File in "${file.status}" state cannot be soft-deleted.`, {
+      code: 'INVALID_FILE_STATE',
+    });
+  }
+
+  await assertNoActiveResourceReference(instituteId, file);
+
+  const now = new Date();
+  const restoreExpiresAt = new Date(now.getTime() + SOFT_DELETE_RETENTION_DAYS * 86400_000);
+  await storageQuotaService.markQuotaSoftDeleted({ instituteId, file });
+
+  file.status = 'soft_deleted';
+  file.deletedAt = now;
+  file.deletedBy = userId;
+  file.restoreExpiresAt = restoreExpiresAt;
+  file.quotaCounted = false;
+  await file.save();
+
+  return { file: file.toSafeJSON() };
+};
+
+const restoreFile = async ({ access, institute, fileId }) => {
+  const instituteId = requireInstituteScope(access);
+  const file = await File.findOne({ _id: fileId, status: { $ne: 'deleted' } }).byTenant(instituteId);
+  if (!file) throw AppError.notFound('File not found.');
+
+  await fileAccessService.assertCanModifyFile({ access, institute, file, action: 'manage' });
+  if (file.status !== 'soft_deleted') {
+    throw AppError.badRequest('Only soft-deleted files can be restored.', { code: 'INVALID_FILE_STATE' });
+  }
+
+  await storageQuotaService.restoreSoftDeletedQuota({ instituteId, file, institute });
+
+  file.status = 'active';
+  file.deletedAt = null;
+  file.deletedBy = null;
+  file.restoreExpiresAt = null;
+  file.quotaCounted = true;
+  await file.save();
+
+  return { file: file.toSafeJSON() };
+};
+
+const executePermanentRemoval = async ({ instituteId, userId, file }) => {
+  const wasActive = file.status === 'active';
+  const trackedBytes = Number(file.quotaReservedBytes || file.sizeBytes || 0);
+
+  if (file.storageProvider === 'cloudinary') {
+    try {
+      await cloudinaryService.deleteAssetFromCloudinary({
+        publicId: file.publicId,
+        resourceType: file.resourceType,
+        deliveryType: file.deliveryType === 'upload' ? 'upload' : 'authenticated',
+      });
+    } catch (err) {
+      if (wasActive && file.quotaCounted) {
+        await storageQuotaService.markQuotaSoftDeleted({ instituteId, file });
+        file.quotaCounted = false;
+      }
+      file.status = 'delete_failed';
+      file.deletedAt = file.deletedAt || new Date();
+      file.deletedBy = file.deletedBy || userId;
+      file.purgeAttemptCount = Number(file.purgeAttemptCount || 0) + 1;
+      file.purgeError = err.message || 'Cloud storage deletion failed.';
+      await file.save();
+      throw err;
+    }
+  }
+
+  if (wasActive && file.quotaCounted) {
+    await storageQuotaService.markQuotaSoftDeleted({ instituteId, file });
+  }
+  if (trackedBytes > 0) {
+    await storageQuotaService.releaseSoftDeletedQuota({ instituteId, sizeBytes: trackedBytes });
+  }
+
+  file.status = 'deleted';
+  file.quotaCounted = false;
+  file.binaryData = null;
+  file.purgeError = null;
+  file.deletedAt = file.deletedAt || new Date();
+  file.deletedBy = file.deletedBy || userId;
+  await file.save();
+
+  return file;
+};
+
+const permanentDeleteFile = async ({ access, institute, userId, fileId }) => {
+  const instituteId = requireInstituteScope(access);
+  const file = await File.findOne({ _id: fileId, status: { $ne: 'deleted' } }).byTenant(instituteId);
+  if (!file) throw AppError.notFound('File not found.');
+
+  await fileAccessService.assertCanModifyFile({ access, institute, file, action: 'manage' });
+  await assertNoActiveResourceReference(instituteId, file);
+
+  const purged = await executePermanentRemoval({ instituteId, userId, file });
+  return { deletedFileId: String(purged._id), status: purged.status };
+};
+
+const replaceFile = async ({ access, institute, userId, fileId, body, uploadedFile }) => {
+  const instituteId = requireInstituteScope(access);
+  const oldFile = await File.findOne({ _id: fileId, status: { $ne: 'deleted' } }).byTenant(instituteId);
+  if (!oldFile) throw AppError.notFound('Target file not found.');
+
+  await fileAccessService.assertCanModifyFile({ access, institute, file: oldFile, action: 'delete' });
+  if (oldFile.status !== 'active') {
+    throw AppError.badRequest('Only active files can be replaced.', { code: 'INVALID_FILE_STATE' });
+  }
+
+  const uploaded = await uploadFileDirect({
+    access,
+    institute,
+    userId,
+    metadata: {
+      category: oldFile.category,
+      resourceTypeRef: oldFile.resourceTypeRef,
+      resourceId: oldFile.resourceId ? String(oldFile.resourceId) : null,
+      ownerType: oldFile.ownerType,
+      ownerId: oldFile.ownerId ? String(oldFile.ownerId) : null,
+      branchId: oldFile.branchId ? String(oldFile.branchId) : null,
+      accessLevel: oldFile.accessLevel,
+      description: body.description !== undefined ? body.description : oldFile.description,
+      clientRequestId: body.clientRequestId,
+    },
+    file: uploadedFile,
+  });
+
+  const newFileId = uploaded.file._id;
+  await File.updateOne({ _id: newFileId }, { $set: { replacesFileId: oldFile._id } }).byTenant(instituteId);
+
+  const now = new Date();
+  await storageQuotaService.markQuotaSoftDeleted({ instituteId, file: oldFile });
+  oldFile.status = 'soft_deleted';
+  oldFile.deletedAt = now;
+  oldFile.deletedBy = userId;
+  oldFile.restoreExpiresAt = new Date(now.getTime() + SOFT_DELETE_RETENTION_DAYS * 86400_000);
+  oldFile.replacedByFileId = newFileId;
+  oldFile.quotaCounted = false;
+  await oldFile.save();
+
+  const hydratedNew = await File.findOne({ _id: newFileId }).byTenant(instituteId);
+  return {
+    previousFileId: String(oldFile._id),
+    file: hydratedNew ? hydratedNew.toSafeJSON() : uploaded.file,
+  };
+};
+
+const scopeOrphanFilterForActor = (access, now, { includeSoftDeletedExpired = true } = {}) => {
+  const statusConditions = [
+    { status: 'delete_failed' },
+    { status: 'pending', uploadTicketExpiresAt: { $lt: now } },
+  ];
+  if (includeSoftDeletedExpired) {
+    statusConditions.push({ status: 'soft_deleted', restoreExpiresAt: { $lt: now } });
+  }
+
+  if (access.role === ROLES.BRANCH_ADMIN) {
+    return {
+      $and: [
+        {
+          $or: [
+            { branchId: { $in: [...access.branchGrants.keys()] } },
+            { uploadedBy: access.userId },
+          ],
+        },
+        { $or: statusConditions },
+      ],
+    };
+  }
+
+  return { $or: statusConditions };
+};
+
+const detectOrphans = async ({ access }) => {
+  const instituteId = requireInstituteScope(access);
+  if (!roleHasPermission(access.role, PERMISSIONS.FILE_MANAGE) || access.role === ROLES.SUPER_ADMIN) {
+    throw AppError.forbidden('Only institute or branch managers can audit orphaned files.');
+  }
+  if (access.role === ROLES.BRANCH_ADMIN && (!access.branchGrants || access.branchGrants.size === 0)) {
+    throw AppError.forbidden('You must be assigned to at least one branch to inspect orphaned files.', {
+      code: 'BRANCH_ACCESS_REQUIRED',
+    });
+  }
+
+  const now = new Date();
+  const docs = await File.find(scopeOrphanFilterForActor(access, now))
+    .byTenant(instituteId)
+    .sort({ updatedAt: -1 })
+    .limit(200);
+
+  return {
+    orphans: docs.map((d) => ({
+      ...d.toSafeJSON(),
+      orphanReason:
+        d.status === 'delete_failed'
+          ? 'remote_delete_failed'
+          : d.status === 'pending'
+            ? 'expired_upload_ticket'
+            : 'expired_soft_delete',
+    })),
+    counts: {
+      total: docs.length,
+      deleteFailed: docs.filter((d) => d.status === 'delete_failed').length,
+      expiredTickets: docs.filter((d) => d.status === 'pending').length,
+      expiredSoftDeletes: docs.filter((d) => d.status === 'soft_deleted').length,
+    },
+  };
+};
+
+const cleanupOrphans = async ({ access, userId, options }) => {
+  const instituteId = requireInstituteScope(access);
+  if (!roleHasPermission(access.role, PERMISSIONS.FILE_MANAGE) || access.role === ROLES.SUPER_ADMIN) {
+    throw AppError.forbidden('Only institute or branch managers can clean up orphaned files.');
+  }
+  if (access.role === ROLES.BRANCH_ADMIN && (!access.branchGrants || access.branchGrants.size === 0)) {
+    throw AppError.forbidden('You must be assigned to at least one branch to clean up orphaned files.', {
+      code: 'BRANCH_ACCESS_REQUIRED',
+    });
+  }
+
+  const now = new Date();
+  const baseFilter = scopeOrphanFilterForActor(access, now, {
+    includeSoftDeletedExpired: Boolean(options.includeSoftDeletedExpired),
+  });
+
+  const candidates = await File.find(baseFilter)
+    .byTenant(instituteId)
+    .sort({ updatedAt: 1 })
+    .limit(options.maxDelete || 50);
+
+  if (options.dryRun) {
+    return {
+      dryRun: true,
+      inspected: candidates.length,
+      cleaned: 0,
+      failed: 0,
+      candidateIds: candidates.map((c) => String(c._id)),
+    };
+  }
+
+  let cleaned = 0;
+  let failed = 0;
+  const failures = [];
+
+  for (const doc of candidates) {
+    try {
+      if (doc.status === 'pending') {
+        if (doc.quotaCounted && doc.quotaReservedBytes > 0) {
+          await storageQuotaService.rollbackReservation({
+            instituteId,
+            category: doc.category,
+            sizeBytes: doc.quotaReservedBytes,
+          });
+        }
+        doc.quotaCounted = false;
+        doc.status = 'deleted';
+        await doc.save();
+      } else {
+        await executePermanentRemoval({ instituteId, userId, file: doc });
+      }
+      cleaned += 1;
+    } catch (err) {
+      failed += 1;
+      failures.push({ fileId: String(doc._id), message: err.message });
+    }
+  }
+
+  return {
+    dryRun: false,
+    inspected: candidates.length,
+    cleaned,
+    failed,
+    failures,
+  };
+};
+
 module.exports = {
   CATEGORY_POLICIES,
   MIME_CATALOG,
@@ -709,4 +1043,10 @@ module.exports = {
   formatCapabilities,
   serializeWithDetails,
   loadUploaderSummaryMap,
+  softDeleteFile,
+  restoreFile,
+  permanentDeleteFile,
+  replaceFile,
+  detectOrphans,
+  cleanupOrphans,
 };

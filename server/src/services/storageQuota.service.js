@@ -164,6 +164,50 @@ const releaseSoftDeletedQuota = async ({ instituteId, sizeBytes }) => {
   ).byTenant(instituteId);
 };
 
+/**
+ * Restores a soft-deleted file's bytes back into `usedBytes` only if the institute's
+ * storage quota permits re-activating it.
+ */
+const restoreSoftDeletedQuota = async ({ instituteId, file, institute = null }) => {
+  const bytes = Number(file.quotaReservedBytes || file.sizeBytes || 0);
+  if (bytes <= 0) return null;
+
+  const quotaDoc = await ensureQuotaRecord(instituteId, institute);
+  const effectiveLimit = institute ? getEffectiveQuotaBytes(institute) : quotaDoc.quotaBytes;
+  if (effectiveLimit !== quotaDoc.quotaBytes) {
+    await StorageQuota.updateOne({ _id: quotaDoc._id }, { $set: { quotaBytes: effectiveLimit } }).byTenant(instituteId);
+  }
+
+  const categoryField = `categoryBytes.${file.category}`;
+  const updated = await StorageQuota.findOneAndUpdate(
+    {
+      _id: quotaDoc._id,
+      softDeletedBytes: { $gte: bytes },
+      softDeletedFileCount: { $gte: 1 },
+      $expr: {
+        $lte: [{ $add: ['$usedBytes', bytes] }, '$quotaBytes'],
+      },
+    },
+    {
+      $inc: {
+        softDeletedBytes: -bytes,
+        softDeletedFileCount: -1,
+        usedBytes: bytes,
+        activeFileCount: 1,
+        [categoryField]: bytes,
+      },
+    },
+    { new: true }
+  ).byTenant(instituteId);
+
+  if (!updated) {
+    throw new AppError(403, 'Cannot restore file because the institute storage quota would be exceeded.', {
+      code: 'STORAGE_QUOTA_EXCEEDED',
+    });
+  }
+  return updated;
+};
+
 module.exports = {
   getEnvDefaultQuotaBytes,
   getEffectiveQuotaBytes,
@@ -172,4 +216,5 @@ module.exports = {
   rollbackReservation,
   markQuotaSoftDeleted,
   releaseSoftDeletedQuota,
+  restoreSoftDeletedQuota,
 };
