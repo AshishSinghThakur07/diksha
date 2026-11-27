@@ -27,6 +27,7 @@ const timetableRoutes = require('./routes/timetable.routes');
 const attendanceRoutes = require('./routes/attendance.routes');
 const attendanceAnalyticsRoutes = require('./routes/attendanceAnalytics.routes');
 const announcementRoutes = require('./routes/announcement.routes');
+const communityRoutes = require('./routes/community.routes');
 const noStore = require('./middleware/noStore');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 const AppError = require('./utils/AppError');
@@ -68,6 +69,7 @@ app.use('/api/timetables', noStore);
 app.use('/api/attendance', noStore);
 app.use('/api/attendance-analytics', noStore);
 app.use('/api/announcements', noStore);
+app.use('/api/communities', noStore);
 
 // ─── BODY PARSING ──────────────────────────────────────────────────────────────
 app.use(express.json({ limit: '10kb' }));
@@ -110,6 +112,7 @@ app.use('/api/timetables', timetableRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/attendance-analytics', attendanceAnalyticsRoutes);
 app.use('/api/announcements', announcementRoutes);
+app.use('/api/communities', communityRoutes);
 
 // ─── ERROR HANDLING ────────────────────────────────────────────────────────────
 app.use(notFound);
