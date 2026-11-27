@@ -45,6 +45,8 @@ import CommunityPage from './pages/community/CommunityPage';
 import FilesPage from './pages/files/FilesPage';
 import StudyMaterialsPage from './pages/studyMaterials/StudyMaterialsPage';
 import LearningDashboardPage from './pages/learning/LearningDashboardPage';
+import SubjectLibraryPage from './pages/learning/SubjectLibraryPage';
+import MaterialDetailPage from './pages/learning/MaterialDetailPage';
 import TutorListPage from './pages/tutors/TutorListPage';
 import TutorCreatePage from './pages/tutors/TutorCreatePage';
 import TutorDetailsPage from './pages/tutors/TutorDetailsPage';
@@ -204,6 +206,9 @@ const AppRoutes = () => (
 
       {/* Student PWA Learning Hub (Module 23) */}
       <Route path="/dashboard/learn" element={<ProtectedRoute><LearningDashboardPage /></ProtectedRoute>} />
+      <Route path="/dashboard/learn/subjects" element={<ProtectedRoute><SubjectLibraryPage /></ProtectedRoute>} />
+      <Route path="/dashboard/learn/subjects/:subjectId" element={<ProtectedRoute><SubjectLibraryPage /></ProtectedRoute>} />
+      <Route path="/dashboard/learn/materials/:materialId" element={<ProtectedRoute><MaterialDetailPage /></ProtectedRoute>} />
 
       {/* Tutor management (Module 11): needs a session; the server authorizes every request */}
       <Route path="/dashboard/teachers" element={<ProtectedRoute><TutorListPage /></ProtectedRoute>} />
