@@ -8,7 +8,19 @@ const {
   uploadMetadataSchema,
   uploadSignatureSchema,
   completeUploadSchema,
+  fileIdParamSchema,
+  listFilesQuerySchema,
+  accessUrlQuerySchema,
 } = require('../validators/file.validator');
+
+const encodeContentDisposition = (dispositionType, filename = 'file') => {
+  const safeAscii = String(filename || 'file').replace(/["\r\n\\]/g, '_');
+  const encoded = encodeURIComponent(filename || 'file').replace(
+    /['()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`
+  );
+  return `${dispositionType}; filename="${safeAscii}"; filename*=UTF-8''${encoded}`;
+};
 
 const getMetadata = async (req, res, next) => {
   try {
@@ -79,9 +91,119 @@ const completeUpload = async (req, res, next) => {
   }
 };
 
+const listFiles = async (req, res, next) => {
+  try {
+    const query = parse(listFilesQuerySchema, req.query);
+    const data = await fileStorageService.listFiles({
+      access: req.access,
+      institute: req.institute,
+      query,
+    });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getFileById = async (req, res, next) => {
+  try {
+    const { id } = parse(fileIdParamSchema, req.params);
+    const file = await fileStorageService.getFileDetails({
+      access: req.access,
+      institute: req.institute,
+      fileId: id,
+    });
+    res.status(200).json({ success: true, data: { file } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getFileAccess = async (req, res, next) => {
+  try {
+    const { id } = parse(fileIdParamSchema, req.params);
+    const { expiresInSeconds } = parse(accessUrlQuerySchema, req.query);
+    const accessPayload = await fileStorageService.issueFileAccessUrl({
+      access: req.access,
+      institute: req.institute,
+      fileId: id,
+      expiresInSeconds,
+    });
+    res.status(200).json({ success: true, data: accessPayload });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const sendDeliveryResponse = (req, res, payload) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'no-store',
+    'Cross-Origin-Resource-Policy': 'same-origin',
+    'Content-Security-Policy': "default-src 'none'; sandbox",
+  });
+
+  if (payload.delivery === 'signed_url') {
+    if (String(req.query?.redirect) === '1' || String(req.query?.redirect) === 'true') {
+      return res.redirect(302, payload.url);
+    }
+    return res.status(200).json({
+      success: true,
+      data: payload,
+    });
+  }
+
+  const dispositionType = payload.mode === 'preview' ? 'inline' : 'attachment';
+  res.set({
+    'Content-Type': payload.mimeType,
+    'Content-Length': String(payload.sizeBytes),
+    'Content-Disposition': encodeContentDisposition(dispositionType, payload.originalName),
+  });
+  return res.status(200).send(payload.buffer);
+};
+
+const previewFile = async (req, res, next) => {
+  try {
+    const { id } = parse(fileIdParamSchema, req.params);
+    const { expiresInSeconds } = parse(accessUrlQuerySchema, req.query);
+    const payload = await fileStorageService.getFileForDelivery({
+      access: req.access,
+      institute: req.institute,
+      fileId: id,
+      mode: 'preview',
+      expiresInSeconds,
+    });
+    return sendDeliveryResponse(req, res, payload);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const downloadFile = async (req, res, next) => {
+  try {
+    const { id } = parse(fileIdParamSchema, req.params);
+    const { expiresInSeconds } = parse(accessUrlQuerySchema, req.query);
+    const payload = await fileStorageService.getFileForDelivery({
+      access: req.access,
+      institute: req.institute,
+      fileId: id,
+      mode: 'download',
+      expiresInSeconds,
+    });
+    return sendDeliveryResponse(req, res, payload);
+  } catch (error) {
+    return next(error);
+  }
+};
+
 module.exports = {
   getMetadata,
   uploadFile,
   requestUploadSignature,
   completeUpload,
+  listFiles,
+  getFileById,
+  getFileAccess,
+  previewFile,
+  downloadFile,
 };

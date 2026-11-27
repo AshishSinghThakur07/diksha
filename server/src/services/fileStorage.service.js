@@ -3,6 +3,9 @@
 
 const Branch = require('../models/Branch');
 const File = require('../models/File');
+const User = require('../models/User');
+const { PERMISSIONS, roleHasPermission } = require('../authorization/permissions');
+const { ROLES, toCanonicalRole } = require('../authorization/roles');
 const AppError = require('../utils/AppError');
 const cloudinaryService = require('./cloudinaryStorage.service');
 const storageQuotaService = require('./storageQuota.service');
@@ -401,6 +404,296 @@ const completeSignedUpload = async ({ access, userId, payload }) => {
   return { file: pending.toSafeJSON(), alreadyCompleted: false };
 };
 
+const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const formatCapabilities = ({ access, ctx, file }) => {
+  const isUploader = String(file.uploadedBy) === String(access.userId);
+  const canManage = roleHasPermission(access.role, PERMISSIONS.FILE_MANAGE);
+  const canDeletePerm = roleHasPermission(access.role, PERMISSIONS.FILE_DELETE);
+
+  const canModifyScope =
+    access.role === ROLES.INSTITUTE_ADMIN ||
+    (access.role === ROLES.BRANCH_ADMIN &&
+      (isUploader || (file.branchId && ctx.branchGrants.has(String(file.branchId))))) ||
+    (['TUTOR', 'STUDENT'].includes(access.role) && isUploader);
+
+  const previewSupported = Boolean(MIME_CATALOG[file.mimeType]?.previewable);
+  const isActive = file.status === 'active';
+  const isSoftDeleted = file.status === 'soft_deleted';
+
+  return {
+    previewSupported,
+    canPreview: isActive && previewSupported,
+    canDownload: isActive,
+    canDelete: isActive && canDeletePerm && canModifyScope,
+    canReplace: isActive && canDeletePerm && canModifyScope,
+    canRestore: isSoftDeleted && canManage && canModifyScope,
+    canPermanentDelete: (isActive || isSoftDeleted || file.status === 'delete_failed') && canManage && canModifyScope,
+  };
+};
+
+const serializeWithDetails = (fileDoc, uploaderMap, capabilities) => {
+  const safe = typeof fileDoc.toSafeJSON === 'function' ? fileDoc.toSafeJSON() : { ...fileDoc };
+  if (safe.accessLevel !== 'public_branding') {
+    delete safe.secureUrl;
+  }
+  delete safe.binaryData;
+  const uploader = uploaderMap.get(String(safe.uploadedBy)) || null;
+  return {
+    ...safe,
+    uploader,
+    capabilities,
+  };
+};
+
+const loadUploaderSummaryMap = async (instituteId, userIds) => {
+  const uniqueIds = [...new Set(userIds.filter(Boolean).map(String))];
+  if (uniqueIds.length === 0) return new Map();
+  const users = await User.find({ _id: { $in: uniqueIds }, instituteId })
+    .select('fullName role')
+    .lean();
+  return new Map(
+    users.map((u) => [
+      String(u._id),
+      {
+        id: String(u._id),
+        fullName: u.fullName || 'DIKSHA User',
+        role: toCanonicalRole(u.role) || u.role,
+      },
+    ])
+  );
+};
+
+const listFiles = async ({ access, institute, query }) => {
+  const instituteId = requireInstituteScope(access);
+  if (access.role === ROLES.SUPER_ADMIN || !roleHasPermission(access.role, PERMISSIONS.FILE_READ)) {
+    throw AppError.forbidden('Your role does not have permission to list institute files.');
+  }
+
+  if (query.status && ['soft_deleted', 'delete_failed', 'deleted'].includes(query.status)) {
+    if (!roleHasPermission(access.role, PERMISSIONS.FILE_MANAGE)) {
+      throw AppError.forbidden('Only institute or branch managers may inspect deleted or quarantined files.');
+    }
+  }
+
+  const ctx = await fileAccessService.resolveFileActorContext(access, institute);
+  if (access.role === ROLES.BRANCH_ADMIN && ctx.branchGrants.size === 0) {
+    throw AppError.forbidden('You must be assigned to at least one branch to list institute files.', {
+      code: 'BRANCH_ACCESS_REQUIRED',
+    });
+  }
+
+  const baseScope = fileAccessService.buildScopedListFilter({ access, ctx });
+  const filter = {
+    ...baseScope,
+    status: query.status || 'active',
+  };
+
+  if (query.category) filter.category = query.category;
+  if (query.resourceTypeRef) filter.resourceTypeRef = query.resourceTypeRef;
+  if (query.resourceId) filter.resourceId = query.resourceId;
+  if (query.branchId) {
+    if (access.role === ROLES.BRANCH_ADMIN && !ctx.branchGrants.has(String(query.branchId))) {
+      throw AppError.forbidden('Requested branch is outside your assigned scope.');
+    }
+    filter.branchId = query.branchId;
+  }
+  if (query.mimeType) filter.mimeType = query.mimeType.toLowerCase();
+  if (query.search) {
+    const pattern = new RegExp(escapeRegex(query.search), 'i');
+    filter.$and = [
+      ...(filter.$and || []),
+      { $or: [{ originalName: pattern }, { description: pattern }] },
+    ];
+  }
+
+  const sortDir = query.sortOrder === 'asc' ? 1 : -1;
+  const sortField = ['createdAt', 'sizeBytes', 'originalName'].includes(query.sortBy)
+    ? query.sortBy
+    : 'createdAt';
+
+  const page = Number(query.page) || 1;
+  const limit = Math.min(100, Number(query.limit) || 20);
+
+  if (access.role === ROLES.INSTITUTE_ADMIN) {
+    const [docs, total] = await Promise.all([
+      File.find(filter)
+        .byTenant(instituteId)
+        .sort({ [sortField]: sortDir, _id: sortDir })
+        .skip((page - 1) * limit)
+        .limit(limit),
+      File.countDocuments(filter).byTenant(instituteId),
+    ]);
+    const uploaderMap = await loadUploaderSummaryMap(
+      instituteId,
+      docs.map((d) => d.uploadedBy)
+    );
+    return {
+      files: docs.map((d) =>
+        serializeWithDetails(d, uploaderMap, formatCapabilities({ access, ctx, file: d }))
+      ),
+      pagination: {
+        page,
+        limit,
+        total,
+        pages: Math.max(1, Math.ceil(total / limit)),
+      },
+    };
+  }
+
+  const candidates = await File.find(filter)
+    .byTenant(instituteId)
+    .sort({ [sortField]: sortDir, _id: sortDir })
+    .limit(500);
+
+  const readable = [];
+  for (const doc of candidates) {
+    // Wait sequentially/linearly across candidate subset using shared actor context
+    if (await fileAccessService.evaluateFileRead({ access, file: doc, ctx })) {
+      readable.push(doc);
+    }
+  }
+
+  const total = readable.length;
+  const pagedDocs = readable.slice((page - 1) * limit, page * limit);
+  const uploaderMap = await loadUploaderSummaryMap(
+    instituteId,
+    pagedDocs.map((d) => d.uploadedBy)
+  );
+
+  return {
+    files: pagedDocs.map((d) =>
+      serializeWithDetails(d, uploaderMap, formatCapabilities({ access, ctx, file: d }))
+    ),
+    pagination: {
+      page,
+      limit,
+      total,
+      pages: Math.max(1, Math.ceil(total / limit)),
+    },
+  };
+};
+
+const loadAuthorizedFile = async ({ access, institute, fileId, allowNonActive = false }) => {
+  const instituteId = requireInstituteScope(access);
+  const file = await File.findOne({ _id: fileId, status: { $ne: 'deleted' } }).byTenant(instituteId);
+  if (!file) {
+    throw AppError.notFound('File not found.');
+  }
+  const ctx = await fileAccessService.assertCanAccessFile({ access, institute, file });
+  if (!allowNonActive && file.status !== 'active') {
+    throw AppError.badRequest(`File is currently "${file.status}" and unavailable for delivery.`, {
+      code: 'FILE_NOT_ACTIVE',
+    });
+  }
+  return { file, ctx, instituteId };
+};
+
+const getFileDetails = async ({ access, institute, fileId }) => {
+  const { file, ctx, instituteId } = await loadAuthorizedFile({
+    access,
+    institute,
+    fileId,
+    allowNonActive: true,
+  });
+  if (file.status !== 'active' && !roleHasPermission(access.role, PERMISSIONS.FILE_MANAGE)) {
+    throw AppError.notFound('File not found.');
+  }
+  const uploaderMap = await loadUploaderSummaryMap(instituteId, [file.uploadedBy]);
+  return serializeWithDetails(file, uploaderMap, formatCapabilities({ access, ctx, file }));
+};
+
+const issueFileAccessUrl = async ({ access, institute, fileId, expiresInSeconds = 180 }) => {
+  const { file } = await loadAuthorizedFile({ access, institute, fileId, allowNonActive: false });
+  if (file.storageProvider === 'cloudinary') {
+    const signed = cloudinaryService.generateSignedDeliveryUrl({
+      publicId: file.publicId,
+      resourceType: file.resourceType,
+      format: file.format,
+      deliveryType: file.deliveryType === 'upload' ? 'upload' : 'authenticated',
+      expiresInSeconds,
+    });
+    return {
+      fileId: String(file._id),
+      provider: 'cloudinary',
+      deliveryType: file.deliveryType,
+      mimeType: file.mimeType,
+      originalName: file.originalName,
+      url: signed.url,
+      expiresAt: signed.expiresAt,
+      previewSupported: Boolean(MIME_CATALOG[file.mimeType]?.previewable),
+    };
+  }
+
+  return {
+    fileId: String(file._id),
+    provider: 'mongodb',
+    deliveryType: 'private_db',
+    mimeType: file.mimeType,
+    originalName: file.originalName,
+    previewUrl: `/api/files/${file._id}/preview`,
+    downloadUrl: `/api/files/${file._id}/download`,
+    expiresAt: null,
+    previewSupported: Boolean(MIME_CATALOG[file.mimeType]?.previewable),
+  };
+};
+
+const getFileForDelivery = async ({ access, institute, fileId, mode = 'download', expiresInSeconds = 180 }) => {
+  const { file, instituteId } = await loadAuthorizedFile({ access, institute, fileId, allowNonActive: false });
+
+  if (mode === 'preview' && !MIME_CATALOG[file.mimeType]?.previewable) {
+    throw AppError.badRequest(
+      `Inline preview is not supported for "${file.originalName}" (${file.mimeType}). Download the file to view it.`,
+      { code: 'PREVIEW_UNSUPPORTED' }
+    );
+  }
+
+  if (file.storageProvider === 'cloudinary') {
+    const signed = cloudinaryService.generateSignedDeliveryUrl({
+      publicId: file.publicId,
+      resourceType: file.resourceType,
+      format: file.format,
+      deliveryType: file.deliveryType === 'upload' ? 'upload' : 'authenticated',
+      expiresInSeconds,
+      attachmentFilename: mode === 'download' ? file.originalName : null,
+    });
+    return {
+      delivery: 'signed_url',
+      mode,
+      fileId: String(file._id),
+      originalName: file.originalName,
+      mimeType: file.mimeType,
+      sizeBytes: file.sizeBytes,
+      url: signed.url,
+      expiresAt: signed.expiresAt,
+    };
+  }
+
+  const withBinary = await File.findOne({ _id: file._id })
+    .byTenant(instituteId)
+    .select('+binaryData originalName mimeType sizeBytes checksumSha256')
+    .lean();
+  const raw = withBinary?.binaryData;
+  const buffer = raw
+    ? Buffer.isBuffer(raw)
+      ? raw
+      : Buffer.from(raw.buffer || raw)
+    : null;
+  if (!buffer || buffer.length === 0) {
+    throw AppError.notFound('File binary payload could not be located in storage.');
+  }
+
+  return {
+    delivery: 'stream',
+    mode,
+    fileId: String(file._id),
+    originalName: file.originalName,
+    mimeType: file.mimeType,
+    sizeBytes: buffer.length,
+    buffer,
+  };
+};
+
 module.exports = {
   CATEGORY_POLICIES,
   MIME_CATALOG,
@@ -409,4 +702,11 @@ module.exports = {
   uploadFileDirect,
   createSignedUploadTicket,
   completeSignedUpload,
+  listFiles,
+  getFileDetails,
+  issueFileAccessUrl,
+  getFileForDelivery,
+  formatCapabilities,
+  serializeWithDetails,
+  loadUploaderSummaryMap,
 };

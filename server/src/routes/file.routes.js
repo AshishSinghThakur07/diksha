@@ -19,4 +19,11 @@ router.post('/upload', requirePermission(PERMISSIONS.FILE_UPLOAD), fileUploadMid
 router.post('/upload-signature', requirePermission(PERMISSIONS.FILE_UPLOAD), ctrl.requestUploadSignature);
 router.post('/complete-upload', requirePermission(PERMISSIONS.FILE_UPLOAD), ctrl.completeUpload);
 
+// File listing, detail inspection & authenticated delivery endpoints
+router.get('/', requirePermission(PERMISSIONS.FILE_READ), ctrl.listFiles);
+router.get('/:id', requirePermission(PERMISSIONS.FILE_READ), ctrl.getFileById);
+router.get('/:id/access', requirePermission(PERMISSIONS.FILE_READ), ctrl.getFileAccess);
+router.get('/:id/preview', requirePermission(PERMISSIONS.FILE_READ), ctrl.previewFile);
+router.get('/:id/download', requirePermission(PERMISSIONS.FILE_READ), ctrl.downloadFile);
+
 module.exports = router;
