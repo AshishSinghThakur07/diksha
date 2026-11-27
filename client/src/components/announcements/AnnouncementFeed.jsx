@@ -41,7 +41,7 @@ export const AnnouncementFeed = ({
   }
 
   const page = Number(pagination?.page || 1);
-  const totalPages = Number(pagination?.totalPages || 1);
+  const totalPages = Number(pagination?.pages ?? pagination?.totalPages ?? 1);
 
   return (
     <div className="space-y-4">
