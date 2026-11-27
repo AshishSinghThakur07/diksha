@@ -14,6 +14,8 @@ router.use(noStore, protect, resolveAccess);
 
 // Metadata & role-scoped collection views (MUST precede /:id)
 router.get('/meta', requirePermission(PERMISSIONS.ASSIGNMENT_READ), ctrl.getMetadata);
+router.get('/student/my', requirePermission(PERMISSIONS.ASSIGNMENT_READ), ctrl.getStudentAssignments);
+router.get('/parent/my-students', requirePermission(PERMISSIONS.ASSIGNMENT_READ), ctrl.getParentStudentAssignments);
 
 // CRUD & lifecycle transitions
 router.post('/', requirePermission(PERMISSIONS.ASSIGNMENT_CREATE), ctrl.createAssignment);

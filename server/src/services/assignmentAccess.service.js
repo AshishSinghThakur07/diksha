@@ -345,6 +345,7 @@ const canActorReadAssignment = ({ access, ctx, assignment }) => {
   if (ctx.role === ROLES.STUDENT) {
     if (!ctx.student) return false;
     if (![ASSIGNMENT_STATUS.PUBLISHED, ASSIGNMENT_STATUS.CLOSED].includes(assignment.status)) return false;
+    if (assignment.availableFrom && new Date(assignment.availableFrom).getTime() > Date.now()) return false;
     if (assignment.branchId && String(assignment.branchId) !== String(ctx.student.branchId)) return false;
     const inBatch = (assignment.batchIds || []).some((id) => ctx.enrolledBatchIds.has(String(id)));
     const targetedDirectly = (assignment.studentIds || []).some((id) => String(id) === String(ctx.student._id));
@@ -354,6 +355,7 @@ const canActorReadAssignment = ({ access, ctx, assignment }) => {
   if (ctx.role === ROLES.PARENT) {
     if (!ctx.parent || ctx.childIds.size === 0) return false;
     if (![ASSIGNMENT_STATUS.PUBLISHED, ASSIGNMENT_STATUS.CLOSED].includes(assignment.status)) return false;
+    if (assignment.availableFrom && new Date(assignment.availableFrom).getTime() > Date.now()) return false;
     const inBatch = (assignment.batchIds || []).some((id) => ctx.childBatchIds.has(String(id)));
     const targetedChild = (assignment.studentIds || []).some((id) => ctx.childIds.has(String(id)));
     return inBatch || targetedChild;
@@ -389,9 +391,11 @@ const buildAssignmentReadScopeFilter = ({ ctx }) => {
   }
   if (ctx.role === ROLES.STUDENT) {
     if (!ctx.student) return { _id: null };
+    const now = new Date();
     return {
       status: { $in: [ASSIGNMENT_STATUS.PUBLISHED, ASSIGNMENT_STATUS.CLOSED] },
       $and: [
+        { $or: [{ availableFrom: null }, { availableFrom: { $lte: now } }] },
         { $or: [{ branchId: null }, { branchId: ctx.student.branchId }] },
         {
           $or: [
@@ -404,11 +408,17 @@ const buildAssignmentReadScopeFilter = ({ ctx }) => {
   }
   if (ctx.role === ROLES.PARENT) {
     if (!ctx.parent || ctx.childIds.size === 0) return { _id: null };
+    const now = new Date();
     return {
       status: { $in: [ASSIGNMENT_STATUS.PUBLISHED, ASSIGNMENT_STATUS.CLOSED] },
-      $or: [
-        { batchIds: { $in: [...ctx.childBatchIds] } },
-        { studentIds: { $in: [...ctx.childIds] } },
+      $and: [
+        { $or: [{ availableFrom: null }, { availableFrom: { $lte: now } }] },
+        {
+          $or: [
+            { batchIds: { $in: [...ctx.childBatchIds] } },
+            { studentIds: { $in: [...ctx.childIds] } },
+          ],
+        },
       ],
     };
   }

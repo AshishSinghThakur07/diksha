@@ -111,6 +111,16 @@ const listAssignmentsQuerySchema = z.object({
   sortOrder:      z.enum(['asc', 'desc']).optional().default('asc'),
 });
 
+const STUDENT_DERIVED_STATUSES = ['pending', 'overdue', 'submitted', 'under_review', 'evaluated', 'resubmission_requested'];
+
+const studentAssignmentsQuerySchema = listAssignmentsQuerySchema.extend({
+  studentStatus: z.enum(STUDENT_DERIVED_STATUSES).optional(),
+});
+
+const parentAssignmentsQuerySchema = studentAssignmentsQuerySchema.extend({
+  studentId: objectIdSchema.optional(),
+});
+
 const createSubmissionSchema = z.strictObject({
   submissionType:  z.enum(SUBMISSION_TYPES),
   textResponse:    z.string().trim().max(50000).optional().default(''),
@@ -145,6 +155,8 @@ module.exports = {
   updateAssignmentSchema,
   publishAssignmentSchema,
   listAssignmentsQuerySchema,
+  studentAssignmentsQuerySchema,
+  parentAssignmentsQuerySchema,
   createSubmissionSchema,
   evaluateSubmissionSchema,
   requestResubmissionSchema,

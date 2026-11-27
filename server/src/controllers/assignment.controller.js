@@ -9,6 +9,8 @@ const {
   updateAssignmentSchema,
   publishAssignmentSchema,
   listAssignmentsQuerySchema,
+  studentAssignmentsQuerySchema,
+  parentAssignmentsQuerySchema,
 } = require('../validators/assignment.validator');
 
 const getMetadata = async (req, res, next) => {
@@ -43,6 +45,32 @@ const listAssignments = async (req, res, next) => {
   try {
     const query = parse(listAssignmentsQuerySchema, req.query);
     const data = await assignmentService.listAssignments({
+      access: req.access,
+      query,
+    });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getStudentAssignments = async (req, res, next) => {
+  try {
+    const query = parse(studentAssignmentsQuerySchema, req.query);
+    const data = await assignmentService.getStudentAssignments({
+      access: req.access,
+      query,
+    });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getParentStudentAssignments = async (req, res, next) => {
+  try {
+    const query = parse(parentAssignmentsQuerySchema, req.query);
+    const data = await assignmentService.getParentStudentAssignments({
       access: req.access,
       query,
     });
@@ -158,6 +186,8 @@ module.exports = {
   getMetadata,
   createAssignment,
   listAssignments,
+  getStudentAssignments,
+  getParentStudentAssignments,
   getAssignmentById,
   updateAssignment,
   publishAssignment,

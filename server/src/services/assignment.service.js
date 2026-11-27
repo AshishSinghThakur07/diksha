@@ -8,6 +8,7 @@ const Batch = require('../models/Batch');
 const Branch = require('../models/Branch');
 const Course = require('../models/Course');
 const File = require('../models/File');
+const Student = require('../models/Student');
 const StudyMaterial = require('../models/StudyMaterial');
 const Subject = require('../models/Subject');
 const User = require('../models/User');
@@ -356,6 +357,98 @@ const getAssignmentById = async ({ access, assignmentId }) => {
 
   const includeStats = [ROLES.INSTITUTE_ADMIN, ROLES.BRANCH_ADMIN, ROLES.TUTOR].includes(ctx.role);
   const [hydrated] = await hydrateAssignments(instituteId, [doc], access, ctx, { includeStats });
+
+  if (ctx.role === ROLES.STUDENT && ctx.student) {
+    const subs = await AssignmentSubmission.find({
+      assignmentId: doc._id,
+      studentId: ctx.student._id,
+    })
+      .byTenant(instituteId)
+      .sort({ attemptNumber: -1 })
+      .lean();
+    const latest = subs[0] || null;
+    const subFiles = latest?.fileIds?.length
+      ? await File.find({ _id: { $in: latest.fileIds }, status: 'active' })
+          .byTenant(instituteId)
+          .select('originalName mimeType sizeBytes extension')
+          .lean()
+      : [];
+    const fileMap = new Map(
+      subFiles.map((f) => [
+        String(f._id),
+        { id: String(f._id), originalName: f.originalName, mimeType: f.mimeType, sizeBytes: f.sizeBytes, extension: f.extension },
+      ])
+    );
+    return {
+      ...hydrated,
+      studentStatus: deriveStudentAssignmentStatus(doc, latest),
+      attemptCount: subs.length,
+      mySubmission: latest ? formatSubmissionSummary(latest, fileMap) : null,
+    };
+  }
+
+  if (ctx.role === ROLES.PARENT && ctx.childIds.size > 0) {
+    const subs = await AssignmentSubmission.find({
+      assignmentId: doc._id,
+      studentId: { $in: [...ctx.childIds] },
+    })
+      .byTenant(instituteId)
+      .sort({ attemptNumber: -1 })
+      .lean();
+    const latestByChild = new Map();
+    const fids = [];
+    for (const s of subs) {
+      const sid = String(s.studentId);
+      if (!latestByChild.has(sid)) {
+        latestByChild.set(sid, s);
+        for (const fid of s.fileIds || []) fids.push(fid);
+      }
+    }
+    const [childrenDocs, subFiles] = await Promise.all([
+      Student.find({ _id: { $in: [...ctx.childIds] }, archivedAt: null })
+        .byTenant(instituteId)
+        .select('_id firstName lastName admissionNumber branchId')
+        .lean(),
+      fids.length
+        ? File.find({ _id: { $in: [...new Set(fids.map(String))] }, status: 'active' })
+            .byTenant(instituteId)
+            .select('originalName mimeType sizeBytes extension')
+            .lean()
+        : [],
+    ]);
+    const fileMap = new Map(
+      subFiles.map((f) => [
+        String(f._id),
+        { id: String(f._id), originalName: f.originalName, mimeType: f.mimeType, sizeBytes: f.sizeBytes, extension: f.extension },
+      ])
+    );
+    const childSubmissions = childrenDocs
+      .filter((c) => {
+        if (doc.branchId && String(doc.branchId) !== String(c.branchId)) return false;
+        const direct = (doc.studentIds || []).some((sid) => String(sid) === String(c._id));
+        const inBatch = (doc.batchIds || []).some((bid) => ctx.childBatchIds.has(String(bid)));
+        return direct || inBatch;
+      })
+      .map((child) => {
+        const latest = latestByChild.get(String(child._id)) || null;
+        return {
+          student: {
+            _id: String(child._id),
+            fullName: [child.firstName, child.lastName].filter(Boolean).join(' '),
+            admissionNumber: child.admissionNumber,
+          },
+          studentStatus: deriveStudentAssignmentStatus(doc, latest),
+          submission: formatSubmissionSummary(latest, fileMap),
+        };
+      });
+    return {
+      ...hydrated,
+      childSubmissions,
+      studentStatus: childSubmissions[0]?.studentStatus || 'pending',
+      mySubmission: childSubmissions.length === 1 ? childSubmissions[0].submission : null,
+    };
+  }
+
   return hydrated;
 };
 
@@ -491,11 +584,363 @@ const deleteAssignment = async ({ access, assignmentId }) => {
   return { deletedAssignmentId: String(existing._id), status: existing.status };
 };
 
+const deriveStudentAssignmentStatus = (assignment, latestSubmission, nowMs = Date.now()) => {
+  if (latestSubmission) {
+    if (latestSubmission.status === 'resubmission_requested') return 'resubmission_requested';
+    if (latestSubmission.status === 'evaluated') return 'evaluated';
+    if (latestSubmission.status === 'under_review') return 'under_review';
+    return 'submitted';
+  }
+  if (assignment.dueAt && new Date(assignment.dueAt).getTime() < nowMs) {
+    return 'overdue';
+  }
+  return 'pending';
+};
+
+const formatSubmissionSummary = (sub, fileMap) => {
+  if (!sub) return null;
+  return {
+    _id: String(sub._id),
+    assignmentId: String(sub.assignmentId),
+    studentId: String(sub.studentId),
+    attemptNumber: sub.attemptNumber,
+    submissionType: sub.submissionType,
+    textResponse: sub.textResponse || '',
+    submittedAt: sub.submittedAt,
+    isLate: Boolean(sub.isLate),
+    status: sub.status,
+    marksAwarded: sub.marksAwarded ?? null,
+    teacherFeedback: sub.teacherFeedback || '',
+    evaluatedAt: sub.evaluatedAt || null,
+    resubmissionRequested: Boolean(sub.resubmissionRequested),
+    resubmissionReason: sub.resubmissionReason || '',
+    files: (sub.fileIds || []).map((fid) => fileMap.get(String(fid))).filter(Boolean),
+  };
+};
+
+const emptyLearningSummary = () => ({
+  total: 0,
+  pending: 0,
+  overdue: 0,
+  submitted: 0,
+  underReview: 0,
+  evaluated: 0,
+  resubmissionRequested: 0,
+});
+
+const getStudentAssignments = async ({ access, query = {} }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  if (access.role !== ROLES.STUDENT || !roleHasPermission(access.role, PERMISSIONS.ASSIGNMENT_READ)) {
+    throw AppError.forbidden('Only students can access their personal assignment feed.');
+  }
+
+  await ensureFreshAssignments(instituteId);
+  const ctx = await accessSvc.resolveAssignmentActorContext(access);
+  const page = Number(query.page) || 1;
+  const limit = Math.min(50, Number(query.limit) || 20);
+
+  if (!ctx.student) {
+    return {
+      assignments: [],
+      summary: emptyLearningSummary(),
+      pagination: { page, limit, total: 0, pages: 1 },
+    };
+  }
+
+  const filter = { ...accessSvc.buildAssignmentReadScopeFilter({ ctx }) };
+  if (query.subjectId) filter.subjectId = query.subjectId;
+  if (query.courseId) filter.courseId = query.courseId;
+  if (query.batchId) filter.batchIds = query.batchId;
+  if (query.assignmentType) filter.assignmentType = query.assignmentType;
+  if (query.status) {
+    if (![ASSIGNMENT_STATUS.PUBLISHED, ASSIGNMENT_STATUS.CLOSED].includes(query.status)) {
+      throw AppError.forbidden('Students can only filter published or closed assignments.');
+    }
+    filter.status = query.status;
+  }
+  if (query.search) {
+    const pat = new RegExp(escapeRegex(query.search), 'i');
+    filter.$and = [...(filter.$and || []), { $or: [{ title: pat }, { description: pat }, { chapterTitle: pat }, { topic: pat }] }];
+  }
+
+  const sortDir = query.sortOrder === 'desc' ? -1 : 1;
+  const sortField = ['dueAt', 'publishedAt', 'createdAt', 'title'].includes(query.sortBy) ? query.sortBy : 'dueAt';
+
+  const allDocs = await Assignment.find(filter)
+    .byTenant(instituteId)
+    .sort({ [sortField]: sortDir, createdAt: -1 })
+    .limit(500);
+
+  const asgIds = allDocs.map((d) => d._id);
+  const subs = asgIds.length
+    ? await AssignmentSubmission.find({ assignmentId: { $in: asgIds }, studentId: ctx.student._id })
+        .byTenant(instituteId)
+        .sort({ attemptNumber: -1 })
+        .lean()
+    : [];
+
+  const latestByAsg = new Map();
+  const attemptCounts = new Map();
+  const subFileIds = [];
+  for (const s of subs) {
+    const aid = String(s.assignmentId);
+    attemptCounts.set(aid, (attemptCounts.get(aid) || 0) + 1);
+    if (!latestByAsg.has(aid)) {
+      latestByAsg.set(aid, s);
+      for (const fid of s.fileIds || []) subFileIds.push(fid);
+    }
+  }
+
+  const subFiles = subFileIds.length
+    ? await File.find({ _id: { $in: [...new Set(subFileIds.map(String))] }, status: 'active' })
+        .byTenant(instituteId)
+        .select('originalName mimeType sizeBytes extension')
+        .lean()
+    : [];
+  const subFileMap = new Map(
+    subFiles.map((f) => [
+      String(f._id),
+      { id: String(f._id), originalName: f.originalName, mimeType: f.mimeType, sizeBytes: f.sizeBytes, extension: f.extension },
+    ])
+  );
+
+  const nowMs = Date.now();
+  const summary = emptyLearningSummary();
+  const matchedEntries = [];
+
+  for (const doc of allDocs) {
+    const aid = String(doc._id);
+    const latest = latestByAsg.get(aid) || null;
+    const derived = deriveStudentAssignmentStatus(doc, latest, nowMs);
+    summary.total += 1;
+    if (derived === 'pending') summary.pending += 1;
+    else if (derived === 'overdue') summary.overdue += 1;
+    else if (derived === 'submitted') summary.submitted += 1;
+    else if (derived === 'under_review') summary.underReview += 1;
+    else if (derived === 'evaluated') summary.evaluated += 1;
+    else if (derived === 'resubmission_requested') summary.resubmissionRequested += 1;
+
+    if (!query.studentStatus || query.studentStatus === derived) {
+      matchedEntries.push({ doc, latest, derived, attemptCount: attemptCounts.get(aid) || 0 });
+    }
+  }
+
+  const total = matchedEntries.length;
+  const pageEntries = matchedEntries.slice((page - 1) * limit, page * limit);
+  const hydrated = await hydrateAssignments(
+    instituteId,
+    pageEntries.map((e) => e.doc),
+    access,
+    ctx,
+    { includeStats: false }
+  );
+
+  const assignments = hydrated.map((item, idx) => ({
+    ...item,
+    studentStatus: pageEntries[idx].derived,
+    attemptCount: pageEntries[idx].attemptCount,
+    mySubmission: formatSubmissionSummary(pageEntries[idx].latest, subFileMap),
+  }));
+
+  return {
+    assignments,
+    summary,
+    pagination: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) },
+  };
+};
+
+const getParentStudentAssignments = async ({ access, query = {} }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  if (access.role !== ROLES.PARENT || !roleHasPermission(access.role, PERMISSIONS.ASSIGNMENT_READ)) {
+    throw AppError.forbidden('Only guardians can access linked student assignments.');
+  }
+
+  await ensureFreshAssignments(instituteId);
+  const ctx = await accessSvc.resolveAssignmentActorContext(access);
+  const page = Number(query.page) || 1;
+  const limit = Math.min(50, Number(query.limit) || 20);
+
+  if (query.studentId && !ctx.childIds.has(String(query.studentId))) {
+    throw AppError.forbidden('You do not have guardian access to this student.');
+  }
+
+  if (!ctx.parent || ctx.childIds.size === 0) {
+    return {
+      children: [],
+      assignments: [],
+      summary: emptyLearningSummary(),
+      pagination: { page, limit, total: 0, pages: 1 },
+    };
+  }
+
+  const targetChildIds = query.studentId ? [String(query.studentId)] : [...ctx.childIds];
+  const [childrenDocs, childBatches] = await Promise.all([
+    Student.find({ _id: { $in: [...ctx.childIds] }, archivedAt: null })
+      .byTenant(instituteId)
+      .select('_id firstName lastName admissionNumber branchId')
+      .lean(),
+    Batch.find({ 'students.studentId': { $in: targetChildIds }, archivedAt: null })
+      .byTenant(instituteId)
+      .select('_id branchId students.studentId')
+      .lean(),
+  ]);
+
+  const batchesByChild = new Map();
+  const targetBatchIds = new Set();
+  for (const cId of targetChildIds) batchesByChild.set(cId, new Set());
+  for (const b of childBatches) {
+    for (const s of b.students || []) {
+      const sid = String(s.studentId);
+      if (batchesByChild.has(sid)) {
+        batchesByChild.get(sid).add(String(b._id));
+        targetBatchIds.add(String(b._id));
+      }
+    }
+  }
+
+  const now = new Date();
+  const filter = {
+    status: { $in: [ASSIGNMENT_STATUS.PUBLISHED, ASSIGNMENT_STATUS.CLOSED] },
+    $and: [
+      { $or: [{ availableFrom: null }, { availableFrom: { $lte: now } }] },
+      {
+        $or: [
+          { batchIds: { $in: [...targetBatchIds] } },
+          { studentIds: { $in: targetChildIds } },
+        ],
+      },
+    ],
+  };
+  if (query.subjectId) filter.subjectId = query.subjectId;
+  if (query.courseId) filter.courseId = query.courseId;
+  if (query.assignmentType) filter.assignmentType = query.assignmentType;
+  if (query.search) {
+    const pat = new RegExp(escapeRegex(query.search), 'i');
+    filter.$and.push({ $or: [{ title: pat }, { description: pat }, { chapterTitle: pat }, { topic: pat }] });
+  }
+
+  const sortDir = query.sortOrder === 'desc' ? -1 : 1;
+  const sortField = ['dueAt', 'publishedAt', 'createdAt', 'title'].includes(query.sortBy) ? query.sortBy : 'dueAt';
+
+  const allDocs = await Assignment.find(filter)
+    .byTenant(instituteId)
+    .sort({ [sortField]: sortDir, createdAt: -1 })
+    .limit(500);
+
+  const asgIds = allDocs.map((d) => d._id);
+  const subs = asgIds.length
+    ? await AssignmentSubmission.find({ assignmentId: { $in: asgIds }, studentId: { $in: targetChildIds } })
+        .byTenant(instituteId)
+        .sort({ attemptNumber: -1 })
+        .lean()
+    : [];
+
+  const latestByKey = new Map();
+  const subFileIds = [];
+  for (const s of subs) {
+    const key = `${s.assignmentId}:${s.studentId}`;
+    if (!latestByKey.has(key)) {
+      latestByKey.set(key, s);
+      for (const fid of s.fileIds || []) subFileIds.push(fid);
+    }
+  }
+
+  const subFiles = subFileIds.length
+    ? await File.find({ _id: { $in: [...new Set(subFileIds.map(String))] }, status: 'active' })
+        .byTenant(instituteId)
+        .select('originalName mimeType sizeBytes extension')
+        .lean()
+    : [];
+  const subFileMap = new Map(
+    subFiles.map((f) => [
+      String(f._id),
+      { id: String(f._id), originalName: f.originalName, mimeType: f.mimeType, sizeBytes: f.sizeBytes, extension: f.extension },
+    ])
+  );
+
+  const targetChildren = childrenDocs.filter((c) => targetChildIds.includes(String(c._id)));
+  const nowMs = Date.now();
+  const summary = emptyLearningSummary();
+  const matchedEntries = [];
+
+  for (const doc of allDocs) {
+    const childSubmissions = [];
+    for (const child of targetChildren) {
+      const cid = String(child._id);
+      if (doc.branchId && String(doc.branchId) !== String(child.branchId)) continue;
+      const childBatchSet = batchesByChild.get(cid) || new Set();
+      const inBatch = (doc.batchIds || []).some((bid) => childBatchSet.has(String(bid)));
+      const direct = (doc.studentIds || []).some((sid) => String(sid) === cid);
+      if (!inBatch && !direct) continue;
+
+      const latest = latestByKey.get(`${doc._id}:${cid}`) || null;
+      const derived = deriveStudentAssignmentStatus(doc, latest, nowMs);
+      summary.total += 1;
+      if (derived === 'pending') summary.pending += 1;
+      else if (derived === 'overdue') summary.overdue += 1;
+      else if (derived === 'submitted') summary.submitted += 1;
+      else if (derived === 'under_review') summary.underReview += 1;
+      else if (derived === 'evaluated') summary.evaluated += 1;
+      else if (derived === 'resubmission_requested') summary.resubmissionRequested += 1;
+
+      childSubmissions.push({
+        student: {
+          _id: String(child._id),
+          fullName: [child.firstName, child.lastName].filter(Boolean).join(' '),
+          admissionNumber: child.admissionNumber,
+        },
+        studentStatus: derived,
+        submission: formatSubmissionSummary(latest, subFileMap),
+      });
+    }
+
+    if (childSubmissions.length === 0) continue;
+    if (query.studentStatus && !childSubmissions.some((cs) => cs.studentStatus === query.studentStatus)) continue;
+    matchedEntries.push({ doc, childSubmissions });
+  }
+
+  const total = matchedEntries.length;
+  const pageEntries = matchedEntries.slice((page - 1) * limit, page * limit);
+  const hydrated = await hydrateAssignments(
+    instituteId,
+    pageEntries.map((e) => e.doc),
+    access,
+    ctx,
+    { includeStats: false }
+  );
+
+  const assignments = hydrated.map((item, idx) => {
+    const cs = pageEntries[idx].childSubmissions;
+    return {
+      ...item,
+      childSubmissions: cs,
+      studentStatus: cs[0]?.studentStatus || 'pending',
+      mySubmission: cs.length === 1 ? cs[0].submission : null,
+    };
+  });
+
+  return {
+    children: childrenDocs.map((c) => ({
+      _id: String(c._id),
+      fullName: [c.firstName, c.lastName].filter(Boolean).join(' '),
+      admissionNumber: c.admissionNumber,
+      branchId: String(c.branchId),
+    })),
+    assignments,
+    summary,
+    pagination: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) },
+  };
+};
+
 module.exports = {
   hydrateAssignments,
+  deriveStudentAssignmentStatus,
+  formatSubmissionSummary,
   getMetadata,
   createAssignment,
   listAssignments,
+  getStudentAssignments,
+  getParentStudentAssignments,
   getAssignmentById,
   updateAssignment,
   publishAssignment,
