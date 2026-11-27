@@ -1,0 +1,28 @@
+// server/src/routes/assignment.routes.js
+// Authenticated, tenant-isolated REST routes for Assignment Management (/api/assignments, Module 24).
+
+const express = require('express');
+const { protect } = require('../middleware/auth.middleware');
+const { resolveAccess, requirePermission } = require('../middleware/access.middleware');
+const { PERMISSIONS } = require('../authorization/permissions');
+const noStore = require('../middleware/noStore');
+const ctrl = require('../controllers/assignment.controller');
+
+const router = express.Router();
+
+router.use(noStore, protect, resolveAccess);
+
+// Metadata & role-scoped collection views (MUST precede /:id)
+router.get('/meta', requirePermission(PERMISSIONS.ASSIGNMENT_READ), ctrl.getMetadata);
+
+// CRUD & lifecycle transitions
+router.post('/', requirePermission(PERMISSIONS.ASSIGNMENT_CREATE), ctrl.createAssignment);
+router.get('/', requirePermission(PERMISSIONS.ASSIGNMENT_READ), ctrl.listAssignments);
+router.get('/:id', requirePermission(PERMISSIONS.ASSIGNMENT_READ), ctrl.getAssignmentById);
+router.patch('/:id', requirePermission(PERMISSIONS.ASSIGNMENT_UPDATE), ctrl.updateAssignment);
+router.delete('/:id', requirePermission(PERMISSIONS.ASSIGNMENT_DELETE), ctrl.deleteAssignment);
+router.post('/:id/publish', requirePermission(PERMISSIONS.ASSIGNMENT_PUBLISH), ctrl.publishAssignment);
+router.post('/:id/close', requirePermission(PERMISSIONS.ASSIGNMENT_CLOSE), ctrl.closeAssignment);
+router.post('/:id/archive', requirePermission(PERMISSIONS.ASSIGNMENT_ARCHIVE), ctrl.archiveAssignment);
+
+module.exports = router;
