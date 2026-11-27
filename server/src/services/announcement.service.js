@@ -63,6 +63,16 @@ const formatUserRef = (u) =>
     : null;
 
 const assertBranchWriteAllowed = async (access, permission, branchId = null) => {
+  if (
+    !access.isInstituteWide &&
+    access.role === ROLES.BRANCH_ADMIN &&
+    access.branchGrants.size === 0 &&
+    permission !== PERMISSIONS.ANNOUNCEMENT_READ
+  ) {
+    throw AppError.forbidden('You must be assigned to an active branch to manage announcements.', {
+      code: 'BRANCH_ACCESS_REQUIRED',
+    });
+  }
   const branch = branchId
     ? await Branch.findOne({ _id: branchId }).byTenant(access.instituteId).select('instituteId status').lean()
     : null;

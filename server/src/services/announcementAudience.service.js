@@ -49,11 +49,29 @@ const validateTargetAudience = async (access, payload) => {
   } = payload;
 
   const isTutor = access.role === ROLES.TUTOR;
+  let effectiveBranchId = branchId || null;
 
-  if (branchId) {
+  if (access.role === ROLES.BRANCH_ADMIN) {
+    if (!access.branchGrants.size) {
+      throw AppError.forbidden('You must be assigned to an active branch to target announcements.', {
+        code: 'BRANCH_ACCESS_REQUIRED',
+      });
+    }
+    if (!effectiveBranchId && audienceType === AUDIENCE_TYPE.INSTITUTE) {
+      if (access.branchGrants.size === 1) {
+        [effectiveBranchId] = [...access.branchGrants.keys()];
+      } else {
+        throw AppError.badRequest('Select a target branch for this announcement.', {
+          code: 'BRANCH_SCOPE_REQUIRED',
+        });
+      }
+    }
+  }
+
+  if (effectiveBranchId) {
     const br = await Branch.findOne({
       $and: [
-        { _id: branchId },
+        { _id: effectiveBranchId },
         ...(access.isInstituteWide ? [] : [{ _id: { $in: [...access.branchGrants.keys()] } }]),
       ],
     })
@@ -216,7 +234,7 @@ const validateTargetAudience = async (access, payload) => {
   }
 
   return {
-    branchId: branchId || null,
+    branchId: effectiveBranchId,
     targetRoles: audienceType === AUDIENCE_TYPE.ROLES ? [...new Set(targetRoles)] : [],
     targetBatchIds: validatedBatchIds,
     targetUserIds: validatedUserIds,
