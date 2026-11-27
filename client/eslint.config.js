@@ -60,6 +60,10 @@ const browserGlobals = {
   Event: 'readonly',
   HTMLElement: 'readonly',
   structuredClone: 'readonly',
+  indexedDB: 'readonly',
+  caches: 'readonly',
+  Notification: 'readonly',
+  PushManager: 'readonly',
 };
 
 export default [
