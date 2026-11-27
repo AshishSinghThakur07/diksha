@@ -40,6 +40,7 @@ import TimetablePage from './pages/timetables/TimetablePage';
 import AttendancePage from './pages/attendance/AttendancePage';
 import AttendanceAnalyticsPage from './pages/attendance/AttendanceAnalyticsPage';
 import AnnouncementsPage from './pages/announcements/AnnouncementsPage';
+import CommunityPage from './pages/community/CommunityPage';
 import TutorListPage from './pages/tutors/TutorListPage';
 import TutorCreatePage from './pages/tutors/TutorCreatePage';
 import TutorDetailsPage from './pages/tutors/TutorDetailsPage';
@@ -187,6 +188,8 @@ const AppRoutes = () => (
       <Route path="/dashboard/attendance" element={<ProtectedRoute><AttendancePage /></ProtectedRoute>} />
       <Route path="/dashboard/analytics" element={<ProtectedRoute><AttendanceAnalyticsPage /></ProtectedRoute>} />
       <Route path="/dashboard/announcements" element={<ProtectedRoute><AnnouncementsPage /></ProtectedRoute>} />
+      <Route path="/dashboard/communities" element={<ProtectedRoute><CommunityPage /></ProtectedRoute>} />
+      <Route path="/dashboard/communities/:communityId" element={<ProtectedRoute><CommunityPage /></ProtectedRoute>} />
 
       {/* Tutor management (Module 11): needs a session; the server authorizes every request */}
       <Route path="/dashboard/teachers" element={<ProtectedRoute><TutorListPage /></ProtectedRoute>} />
