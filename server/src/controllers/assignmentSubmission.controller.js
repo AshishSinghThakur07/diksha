@@ -7,6 +7,9 @@ const {
   assignmentIdParamSchema,
   submissionIdParamSchema,
   createSubmissionSchema,
+  evaluateSubmissionSchema,
+  requestResubmissionSchema,
+  listSubmissionsQuerySchema,
 } = require('../validators/assignment.validator');
 
 const submitAssignment = async (req, res, next) => {
@@ -73,9 +76,99 @@ const getMySubmissionHistory = async (req, res, next) => {
   }
 };
 
+const listAssignmentSubmissions = async (req, res, next) => {
+  try {
+    const { id } = parse(assignmentIdParamSchema, req.params);
+    const query = parse(listSubmissionsQuerySchema, req.query);
+    const data = await submissionService.listAssignmentSubmissions({
+      access: req.access,
+      assignmentId: id,
+      query,
+    });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getSubmissionById = async (req, res, next) => {
+  try {
+    const { id } = parse(submissionIdParamSchema, req.params);
+    const data = await submissionService.getSubmissionById({
+      access: req.access,
+      submissionId: id,
+    });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const evaluateSubmission = async (req, res, next) => {
+  try {
+    const { id } = parse(submissionIdParamSchema, req.params);
+    const payload = parse(evaluateSubmissionSchema, req.body);
+    const submission = await submissionService.evaluateSubmission({
+      access: req.access,
+      submissionId: id,
+      payload,
+    });
+    res.status(200).json({
+      success: true,
+      message: 'Submission evaluated.',
+      data: { submission },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updateEvaluation = async (req, res, next) => {
+  try {
+    const { id } = parse(submissionIdParamSchema, req.params);
+    const payload = parse(evaluateSubmissionSchema, req.body);
+    const submission = await submissionService.updateEvaluation({
+      access: req.access,
+      submissionId: id,
+      payload,
+    });
+    res.status(200).json({
+      success: true,
+      message: 'Evaluation updated.',
+      data: { submission },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const requestResubmission = async (req, res, next) => {
+  try {
+    const { id } = parse(submissionIdParamSchema, req.params);
+    const payload = parse(requestResubmissionSchema, req.body);
+    const submission = await submissionService.requestResubmission({
+      access: req.access,
+      submissionId: id,
+      payload,
+    });
+    res.status(200).json({
+      success: true,
+      message: 'Resubmission requested.',
+      data: { submission },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   submitAssignment,
   resubmitAssignment,
   getMySubmission,
   getMySubmissionHistory,
+  listAssignmentSubmissions,
+  getSubmissionById,
+  evaluateSubmission,
+  updateEvaluation,
+  requestResubmission,
 };

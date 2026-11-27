@@ -2,6 +2,8 @@
 // Centralized tenant-scoped File Management & Storage service orchestrating validation, quotas & Cloudinary/DB persistence (Module 21).
 
 const Announcement = require('../models/Announcement');
+const Assignment = require('../models/Assignment');
+const AssignmentSubmission = require('../models/AssignmentSubmission');
 const Branch = require('../models/Branch');
 const CommunityPost = require('../models/CommunityPost');
 const File = require('../models/File');
@@ -733,6 +735,19 @@ const assertNoActiveResourceReference = async (instituteId, file) => {
   }).byTenant(instituteId);
   if (activeMaterial) {
     throw new AppError(409, 'File is currently attached to an active study material. Archive or detach it first.', {
+      code: 'FILE_IN_USE',
+    });
+  }
+
+  const [activeAssignmentRef, activeSubmissionRef] = await Promise.all([
+    Assignment.exists({
+      referenceFileIds: file._id,
+      status: { $in: ['draft', 'scheduled', 'published', 'closed'] },
+    }).byTenant(instituteId),
+    AssignmentSubmission.exists({ fileIds: file._id }).byTenant(instituteId),
+  ]);
+  if (activeAssignmentRef || activeSubmissionRef) {
+    throw new AppError(409, 'File is currently attached to an active assignment or student submission.', {
       code: 'FILE_IN_USE',
     });
   }

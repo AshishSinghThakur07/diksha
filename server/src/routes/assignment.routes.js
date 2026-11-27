@@ -28,9 +28,10 @@ router.post('/:id/publish', requirePermission(PERMISSIONS.ASSIGNMENT_PUBLISH), c
 router.post('/:id/close', requirePermission(PERMISSIONS.ASSIGNMENT_CLOSE), ctrl.closeAssignment);
 router.post('/:id/archive', requirePermission(PERMISSIONS.ASSIGNMENT_ARCHIVE), ctrl.archiveAssignment);
 
-// Student submissions & attempt history
+// Student submissions, attempt history & teacher submission roster
 router.post('/:id/submissions', requirePermission(PERMISSIONS.ASSIGNMENT_SUBMIT), subCtrl.submitAssignment);
 router.get('/:id/submission', requirePermission(PERMISSIONS.ASSIGNMENT_READ), subCtrl.getMySubmission);
 router.get('/:id/submissions/history', requirePermission(PERMISSIONS.ASSIGNMENT_READ), subCtrl.getMySubmissionHistory);
+router.get('/:id/submissions', requirePermission(PERMISSIONS.ASSIGNMENT_EVALUATE), subCtrl.listAssignmentSubmissions);
 
 module.exports = router;

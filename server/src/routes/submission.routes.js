@@ -12,6 +12,10 @@ const router = express.Router();
 
 router.use(noStore, protect, resolveAccess);
 
+router.get('/:id', requirePermission(PERMISSIONS.ASSIGNMENT_READ), subCtrl.getSubmissionById);
 router.patch('/:id', requirePermission(PERMISSIONS.ASSIGNMENT_SUBMIT), subCtrl.resubmitAssignment);
+router.post('/:id/evaluate', requirePermission(PERMISSIONS.ASSIGNMENT_EVALUATE), subCtrl.evaluateSubmission);
+router.patch('/:id/evaluation', requirePermission(PERMISSIONS.ASSIGNMENT_EVALUATE), subCtrl.updateEvaluation);
+router.post('/:id/request-resubmission', requirePermission(PERMISSIONS.ASSIGNMENT_EVALUATE), subCtrl.requestResubmission);
 
 module.exports = router;

@@ -2,6 +2,8 @@
 // Centralized tenant, branch, role, resource-relationship, and ownership security guard for Module 21 Files.
 
 const Announcement = require('../models/Announcement');
+const Assignment = require('../models/Assignment');
+const AssignmentSubmission = require('../models/AssignmentSubmission');
 const Batch = require('../models/Batch');
 const CommunityPost = require('../models/CommunityPost');
 const Institute = require('../models/Institute');
@@ -306,6 +308,78 @@ const isStudyMaterialFileVisibleToActor = async (instituteId, file, ctx) => {
   return false;
 };
 
+const isAssignmentFileVisibleToActor = async (instituteId, file, ctx) => {
+  const asg = await Assignment.findOne({ _id: file.resourceId, status: { $ne: 'deleted' } })
+    .byTenant(instituteId)
+    .select('status branchId batchIds studentIds availableFrom createdBy')
+    .lean();
+  if (!asg) return false;
+  if (ctx.role === ROLES.INSTITUTE_ADMIN) return true;
+  if (ctx.role === ROLES.BRANCH_ADMIN) {
+    if (String(asg.createdBy) === ctx.userIdStr) return true;
+    return !asg.branchId || ctx.branchGrants.has(String(asg.branchId));
+  }
+  if (ctx.role === ROLES.TUTOR) {
+    if (String(asg.createdBy) === ctx.userIdStr) return true;
+    if (!['published', 'closed'].includes(asg.status)) return false;
+    return (asg.batchIds || []).some((id) => ctx.assignedBatchIds.has(String(id)));
+  }
+  if (ctx.role === ROLES.STUDENT) {
+    if (!ctx.studentId || !['published', 'closed'].includes(asg.status)) return false;
+    if (asg.availableFrom && new Date(asg.availableFrom).getTime() > Date.now()) return false;
+    if (asg.branchId && ctx.studentBranchId && String(asg.branchId) !== ctx.studentBranchId) return false;
+    const inBatch = (asg.batchIds || []).some((id) => ctx.enrolledBatchIds.has(String(id)));
+    const direct = (asg.studentIds || []).some((id) => String(id) === ctx.studentId);
+    return inBatch || direct;
+  }
+  if (ctx.role === ROLES.PARENT) {
+    if (!ctx.parent || !ctx.childIds?.size) return false;
+    if (!['published', 'closed'].includes(asg.status)) return false;
+    if (asg.availableFrom && new Date(asg.availableFrom).getTime() > Date.now()) return false;
+    if (asg.branchId && !ctx.childBranchIds?.has(String(asg.branchId))) return false;
+    const inBatch = (asg.batchIds || []).some((id) => ctx.childBatchIds.has(String(id)));
+    const direct = (asg.studentIds || []).some((id) => ctx.childIds.has(String(id)));
+    return inBatch || direct;
+  }
+  return false;
+};
+
+const isAssignmentSubmissionFileVisibleToActor = async (instituteId, file, ctx) => {
+  const sub = await AssignmentSubmission.findOne({ _id: file.resourceId })
+    .byTenant(instituteId)
+    .select('assignmentId studentId batchId submittedByUserId')
+    .lean();
+  if (!sub) return false;
+
+  const asg = await Assignment.findOne({ _id: sub.assignmentId, status: { $ne: 'deleted' } })
+    .byTenant(instituteId)
+    .select('branchId batchIds createdBy')
+    .lean();
+  if (!asg) return false;
+
+  if (ctx.role === ROLES.INSTITUTE_ADMIN) return true;
+  if (ctx.role === ROLES.BRANCH_ADMIN) {
+    if (String(asg.createdBy) === ctx.userIdStr) return true;
+    if (asg.branchId && ctx.branchGrants.has(String(asg.branchId))) return true;
+    if (sub.batchId) {
+      const b = await Batch.findOne({ _id: sub.batchId }).byTenant(instituteId).select('branchId').lean();
+      if (b && ctx.branchGrants.has(String(b.branchId))) return true;
+    }
+    return false;
+  }
+  if (ctx.role === ROLES.TUTOR) {
+    if (String(asg.createdBy) === ctx.userIdStr) return true;
+    return (asg.batchIds || []).some((id) => ctx.assignedBatchIds.has(String(id)));
+  }
+  if (ctx.role === ROLES.STUDENT) {
+    return Boolean(ctx.studentId && String(sub.studentId) === ctx.studentId);
+  }
+  if (ctx.role === ROLES.PARENT) {
+    return Boolean(ctx.parent && ctx.childIds?.has(String(sub.studentId)));
+  }
+  return false;
+};
+
 const evaluateFileRead = async ({ access, file, ctx }) => {
   const isUploader = String(file.uploadedBy) === ctx.userIdStr;
 
@@ -318,6 +392,12 @@ const evaluateFileRead = async ({ access, file, ctx }) => {
   if (ctx.role === ROLES.BRANCH_ADMIN) {
     assertBranchAdminGranted(access);
     if (isUploader) return true;
+    if (file.category === 'assignment' && file.resourceTypeRef === 'Assignment' && file.resourceId) {
+      return isAssignmentFileVisibleToActor(ctx.instituteId, file, ctx);
+    }
+    if (file.category === 'assignment' && file.resourceTypeRef === 'AssignmentSubmission' && file.resourceId) {
+      return isAssignmentSubmissionFileVisibleToActor(ctx.instituteId, file, ctx);
+    }
     if (file.branchId) return ctx.branchGrants.has(String(file.branchId));
     return ['institute', 'public_branding'].includes(file.accessLevel) || file.category === 'announcement';
   }
@@ -341,6 +421,15 @@ const evaluateFileRead = async ({ access, file, ctx }) => {
     if (file.category === 'study_material' && file.resourceTypeRef === 'StudyMaterial' && file.resourceId) {
       return isStudyMaterialFileVisibleToActor(ctx.instituteId, file, ctx);
     }
+    if (file.category === 'assignment') {
+      if (file.resourceTypeRef === 'Assignment' && file.resourceId) {
+        return isAssignmentFileVisibleToActor(ctx.instituteId, file, ctx);
+      }
+      if (file.resourceTypeRef === 'AssignmentSubmission' && file.resourceId) {
+        return isAssignmentSubmissionFileVisibleToActor(ctx.instituteId, file, ctx);
+      }
+      return false;
+    }
     const linkedBatchId = await resolveLinkedBatchId(ctx.instituteId, file);
     if (linkedBatchId) return ctx.assignedBatchIds.has(linkedBatchId);
     if (file.branchId) return ctx.tutorBranchIds.has(String(file.branchId));
@@ -362,6 +451,12 @@ const evaluateFileRead = async ({ access, file, ctx }) => {
       return Boolean(batchId && ctx.enrolledBatchIds.has(batchId));
     }
     if (file.category === 'assignment') {
+      if (file.resourceTypeRef === 'Assignment' && file.resourceId) {
+        return isAssignmentFileVisibleToActor(ctx.instituteId, file, ctx);
+      }
+      if (file.resourceTypeRef === 'AssignmentSubmission' && file.resourceId) {
+        return isAssignmentSubmissionFileVisibleToActor(ctx.instituteId, file, ctx);
+      }
       if (file.ownerType === 'student' && String(file.ownerId) !== ctx.userIdStr) {
         return false;
       }
@@ -388,6 +483,15 @@ const evaluateFileRead = async ({ access, file, ctx }) => {
     }
     if (file.category === 'study_material' && file.resourceTypeRef === 'StudyMaterial' && file.resourceId) {
       return isStudyMaterialFileVisibleToActor(ctx.instituteId, file, ctx);
+    }
+    if (file.category === 'assignment') {
+      if (file.resourceTypeRef === 'Assignment' && file.resourceId) {
+        return isAssignmentFileVisibleToActor(ctx.instituteId, file, ctx);
+      }
+      if (file.resourceTypeRef === 'AssignmentSubmission' && file.resourceId) {
+        return isAssignmentSubmissionFileVisibleToActor(ctx.instituteId, file, ctx);
+      }
+      return false;
     }
     if (file.category === 'community') {
       if (!ctx.allowParentCommunity) return false;

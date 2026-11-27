@@ -14,7 +14,11 @@ const { ROLES } = require('../authorization/roles');
 const AppError = require('../utils/AppError');
 const accessSvc = require('./assignmentAccess.service');
 const { ensureFreshAssignments } = require('../jobs/assignmentScheduler');
-const { onAssignmentSubmitted } = require('./assignmentHooks.service');
+const {
+  onAssignmentSubmitted,
+  onAssignmentEvaluated,
+  onAssignmentResubmissionRequested,
+} = require('./assignmentHooks.service');
 
 const hydrateSubmissions = async (instituteId, docs) => {
   if (!docs || docs.length === 0) return [];
@@ -553,10 +557,293 @@ const getMySubmissionHistory = async ({ access, assignmentId }) => {
   };
 };
 
+const listAssignmentSubmissions = async ({ access, assignmentId, query = {} }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  if (!roleHasPermission(access.role, PERMISSIONS.ASSIGNMENT_EVALUATE)) {
+    throw AppError.forbidden('You do not have permission to review assignment submissions.');
+  }
+
+  const assignment = await Assignment.findOne({
+    _id: assignmentId,
+    status: { $ne: ASSIGNMENT_STATUS.DELETED },
+  }).byTenant(instituteId);
+  if (!assignment) throw AppError.notFound('Assignment not found.');
+
+  const ctx = await accessSvc.resolveAssignmentActorContext(access);
+  await accessSvc.assertCanMutateAssignment({
+    access,
+    ctx,
+    assignment,
+    permission: PERMISSIONS.ASSIGNMENT_EVALUATE,
+  });
+
+  const filter = { assignmentId: assignment._id };
+  if (query.status) filter.status = query.status;
+  if (query.batchId) filter.batchId = query.batchId;
+  if (query.isLate === 'true') filter.isLate = true;
+  if (query.isLate === 'false') filter.isLate = false;
+
+  const page = Number(query.page) || 1;
+  const limit = Math.min(100, Number(query.limit) || 25);
+
+  const [docs, total, allStatuses] = await Promise.all([
+    AssignmentSubmission.find(filter)
+      .byTenant(instituteId)
+      .sort({ submittedAt: -1, attemptNumber: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit),
+    AssignmentSubmission.countDocuments(filter).byTenant(instituteId),
+    AssignmentSubmission.find({ assignmentId: assignment._id })
+      .byTenant(instituteId)
+      .select('status isLate')
+      .lean(),
+  ]);
+
+  const submissions = await hydrateSubmissions(instituteId, docs);
+  return {
+    assignment: {
+      _id: String(assignment._id),
+      title: assignment.title,
+      maximumMarks: assignment.maximumMarks,
+      passingMarks: assignment.passingMarks,
+      dueAt: assignment.dueAt,
+      status: assignment.status,
+    },
+    stats: {
+      totalSubmissions: allStatuses.length,
+      submitted: allStatuses.filter((s) => s.status === SUBMISSION_STATUS.SUBMITTED).length,
+      underReview: allStatuses.filter((s) => s.status === SUBMISSION_STATUS.UNDER_REVIEW).length,
+      evaluated: allStatuses.filter((s) => s.status === SUBMISSION_STATUS.EVALUATED).length,
+      resubmissionRequested: allStatuses.filter((s) => s.status === SUBMISSION_STATUS.RESUBMISSION_REQUESTED).length,
+      lateCount: allStatuses.filter((s) => s.isLate).length,
+    },
+    submissions,
+    pagination: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) },
+  };
+};
+
+const getSubmissionById = async ({ access, submissionId }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  if (!roleHasPermission(access.role, PERMISSIONS.ASSIGNMENT_READ)) {
+    throw AppError.forbidden('You do not have permission to view this submission.');
+  }
+
+  const submission = await AssignmentSubmission.findOne({ _id: submissionId }).byTenant(instituteId);
+  if (!submission) throw AppError.notFound('Submission not found.');
+
+  const assignment = await Assignment.findOne({
+    _id: submission.assignmentId,
+    status: { $ne: ASSIGNMENT_STATUS.DELETED },
+  }).byTenant(instituteId);
+  if (!assignment) throw AppError.notFound('Parent assignment not found.');
+
+  const ctx = await accessSvc.resolveAssignmentActorContext(access);
+  if (ctx.role === ROLES.STUDENT) {
+    if (!ctx.student || String(submission.studentId) !== String(ctx.student._id)) {
+      throw AppError.forbidden('You can only inspect your own submissions.');
+    }
+  } else if (ctx.role === ROLES.PARENT) {
+    if (!ctx.parent || !ctx.childIds.has(String(submission.studentId))) {
+      throw AppError.forbidden('You do not have guardian access to this submission.');
+    }
+  } else {
+    await accessSvc.assertCanMutateAssignment({
+      access,
+      ctx,
+      assignment,
+      permission: PERMISSIONS.ASSIGNMENT_EVALUATE,
+    });
+  }
+
+  const [hydrated] = await hydrateSubmissions(instituteId, [submission]);
+  return {
+    submission: hydrated,
+    assignment: {
+      _id: String(assignment._id),
+      title: assignment.title,
+      maximumMarks: assignment.maximumMarks,
+      passingMarks: assignment.passingMarks,
+      dueAt: assignment.dueAt,
+      status: assignment.status,
+    },
+  };
+};
+
+const evaluateSubmission = async ({ access, submissionId, payload }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  if (!roleHasPermission(access.role, PERMISSIONS.ASSIGNMENT_EVALUATE)) {
+    throw AppError.forbidden('You do not have permission to evaluate submissions.');
+  }
+
+  const submission = await AssignmentSubmission.findOne({ _id: submissionId }).byTenant(instituteId);
+  if (!submission) throw AppError.notFound('Submission not found.');
+
+  const assignment = await Assignment.findOne({
+    _id: submission.assignmentId,
+    status: { $ne: ASSIGNMENT_STATUS.DELETED },
+  }).byTenant(instituteId);
+  if (!assignment) throw AppError.notFound('Parent assignment not found.');
+  if (assignment.status === ASSIGNMENT_STATUS.ARCHIVED) {
+    throw AppError.badRequest('Archived assignment submissions cannot be evaluated.', { code: 'INVALID_STATUS_TRANSITION' });
+  }
+
+  const ctx = await accessSvc.resolveAssignmentActorContext(access);
+  await accessSvc.assertCanMutateAssignment({
+    access,
+    ctx,
+    assignment,
+    permission: PERMISSIONS.ASSIGNMENT_EVALUATE,
+  });
+
+  if (payload.marksAwarded > assignment.maximumMarks) {
+    throw AppError.badRequest(`Marks awarded cannot exceed maximum marks (${assignment.maximumMarks}).`, {
+      code: 'INVALID_MARKS',
+    });
+  }
+
+  const now = new Date();
+  submission.status = SUBMISSION_STATUS.EVALUATED;
+  submission.marksAwarded = payload.marksAwarded;
+  submission.teacherFeedback = payload.teacherFeedback || '';
+  submission.evaluatedBy = access.userId;
+  submission.evaluatedAt = now;
+  submission.resubmissionRequested = false;
+  submission.resubmissionReason = '';
+  submission.evaluationHistory.push({
+    evaluatedBy: access.userId,
+    evaluatedAt: now,
+    marksAwarded: payload.marksAwarded,
+    feedback: payload.teacherFeedback || '',
+    status: SUBMISSION_STATUS.EVALUATED,
+    action: 'evaluated',
+  });
+  await submission.save();
+
+  await onAssignmentEvaluated({ assignment, submission });
+
+  const [hydrated] = await hydrateSubmissions(instituteId, [submission]);
+  return hydrated;
+};
+
+const updateEvaluation = async ({ access, submissionId, payload }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  if (!roleHasPermission(access.role, PERMISSIONS.ASSIGNMENT_EVALUATE)) {
+    throw AppError.forbidden('You do not have permission to update evaluations.');
+  }
+
+  const submission = await AssignmentSubmission.findOne({ _id: submissionId }).byTenant(instituteId);
+  if (!submission) throw AppError.notFound('Submission not found.');
+  if (submission.status !== SUBMISSION_STATUS.EVALUATED && submission.status !== SUBMISSION_STATUS.RESUBMISSION_REQUESTED) {
+    throw AppError.badRequest('Submission has not been evaluated yet.', { code: 'NOT_EVALUATED_YET' });
+  }
+
+  const assignment = await Assignment.findOne({
+    _id: submission.assignmentId,
+    status: { $ne: ASSIGNMENT_STATUS.DELETED },
+  }).byTenant(instituteId);
+  if (!assignment) throw AppError.notFound('Parent assignment not found.');
+  if (assignment.status === ASSIGNMENT_STATUS.ARCHIVED) {
+    throw AppError.badRequest('Archived assignment evaluations cannot be modified.', { code: 'INVALID_STATUS_TRANSITION' });
+  }
+
+  const ctx = await accessSvc.resolveAssignmentActorContext(access);
+  await accessSvc.assertCanMutateAssignment({
+    access,
+    ctx,
+    assignment,
+    permission: PERMISSIONS.ASSIGNMENT_EVALUATE,
+  });
+
+  if (payload.marksAwarded > assignment.maximumMarks) {
+    throw AppError.badRequest(`Marks awarded cannot exceed maximum marks (${assignment.maximumMarks}).`, {
+      code: 'INVALID_MARKS',
+    });
+  }
+
+  const now = new Date();
+  submission.status = SUBMISSION_STATUS.EVALUATED;
+  submission.marksAwarded = payload.marksAwarded;
+  submission.teacherFeedback = payload.teacherFeedback || '';
+  submission.evaluatedBy = access.userId;
+  submission.evaluatedAt = now;
+  submission.resubmissionRequested = false;
+  submission.resubmissionReason = '';
+  submission.evaluationHistory.push({
+    evaluatedBy: access.userId,
+    evaluatedAt: now,
+    marksAwarded: payload.marksAwarded,
+    feedback: payload.teacherFeedback || '',
+    status: SUBMISSION_STATUS.EVALUATED,
+    action: 'updated_evaluation',
+  });
+  await submission.save();
+
+  await onAssignmentEvaluated({ assignment, submission });
+
+  const [hydrated] = await hydrateSubmissions(instituteId, [submission]);
+  return hydrated;
+};
+
+const requestResubmission = async ({ access, submissionId, payload }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  if (!roleHasPermission(access.role, PERMISSIONS.ASSIGNMENT_EVALUATE)) {
+    throw AppError.forbidden('You do not have permission to request resubmissions.');
+  }
+
+  const submission = await AssignmentSubmission.findOne({ _id: submissionId }).byTenant(instituteId);
+  if (!submission) throw AppError.notFound('Submission not found.');
+
+  const assignment = await Assignment.findOne({
+    _id: submission.assignmentId,
+    status: { $ne: ASSIGNMENT_STATUS.DELETED },
+  }).byTenant(instituteId);
+  if (!assignment) throw AppError.notFound('Parent assignment not found.');
+  if (assignment.status !== ASSIGNMENT_STATUS.PUBLISHED) {
+    throw AppError.badRequest('Resubmission can only be requested while the assignment is published.', {
+      code: 'ASSIGNMENT_NOT_OPEN',
+    });
+  }
+
+  const ctx = await accessSvc.resolveAssignmentActorContext(access);
+  await accessSvc.assertCanMutateAssignment({
+    access,
+    ctx,
+    assignment,
+    permission: PERMISSIONS.ASSIGNMENT_EVALUATE,
+  });
+
+  const now = new Date();
+  submission.status = SUBMISSION_STATUS.RESUBMISSION_REQUESTED;
+  submission.resubmissionRequested = true;
+  submission.resubmissionReason = payload.reason;
+  submission.teacherFeedback = payload.teacherFeedback || payload.reason;
+  submission.evaluatedBy = access.userId;
+  submission.evaluatedAt = now;
+  submission.evaluationHistory.push({
+    evaluatedBy: access.userId,
+    evaluatedAt: now,
+    marksAwarded: submission.marksAwarded,
+    feedback: payload.teacherFeedback || payload.reason,
+    status: SUBMISSION_STATUS.RESUBMISSION_REQUESTED,
+    action: 'resubmission_requested',
+  });
+  await submission.save();
+
+  await onAssignmentResubmissionRequested({ assignment, submission });
+
+  const [hydrated] = await hydrateSubmissions(instituteId, [submission]);
+  return hydrated;
+};
+
 module.exports = {
   hydrateSubmissions,
   submitAssignment,
   resubmitAssignment,
   getMySubmission,
   getMySubmissionHistory,
+  listAssignmentSubmissions,
+  getSubmissionById,
+  evaluateSubmission,
+  updateEvaluation,
+  requestResubmission,
 };
