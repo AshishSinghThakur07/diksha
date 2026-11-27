@@ -30,7 +30,6 @@ const UPCOMING_MODULE_CARDS = [
   { key: 'assessments', label: 'Test & Exam Reports', note: 'Published test scores and progress remarks arrive with Assessments.' },
   { key: 'assignments', label: 'Homework & Assignments', note: 'Assigned tasks and submission status arrive with Assignments.' },
   { key: 'fees', label: 'Fee Invoices & Payments', note: 'Installments, receipts, and fee history arrive with Fee Management.' },
-  { key: 'announcements', label: 'Institute Announcements', note: 'Important parent notices and circulars arrive with Announcements.' },
 ];
 
 export const ParentPortalDashboard = () => {
@@ -189,9 +188,14 @@ export const ParentPortalDashboard = () => {
             {profile.parent.email ? ` · ${profile.parent.email}` : ''}
           </p>
         </div>
-        <Button variant="secondary" onClick={openProfileModal}>
-          Edit Contact &amp; Language
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to="/dashboard/announcements">
+            <Button variant="primary">Institute Announcements</Button>
+          </Link>
+          <Button variant="secondary" onClick={openProfileModal}>
+            Edit Contact &amp; Language
+          </Button>
+        </div>
       </header>
 
       {/* Current Academic Session Strip */}

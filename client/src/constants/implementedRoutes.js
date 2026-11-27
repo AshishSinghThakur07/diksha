@@ -22,6 +22,7 @@ export const IMPLEMENTED_NAV_PATHS = Object.freeze([
   '/dashboard/timetables',
   '/dashboard/attendance',
   '/dashboard/analytics',
+  '/dashboard/announcements',
   '/dashboard/subscription',
   '/platform/plans',
   '/platform/subscriptions',

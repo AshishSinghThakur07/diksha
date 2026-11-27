@@ -29,7 +29,7 @@ const FUTURE_MODULES_STATUS = Object.freeze({
   assessments: Object.freeze({ available: false, status: 'coming_soon' }),
   assignments: Object.freeze({ available: false, status: 'coming_soon' }),
   fees: Object.freeze({ available: false, status: 'coming_soon' }),
-  announcements: Object.freeze({ available: false, status: 'coming_soon' }),
+  announcements: Object.freeze({ available: true, status: 'active' }),
 });
 
 const fullNameOf = (person) =>
