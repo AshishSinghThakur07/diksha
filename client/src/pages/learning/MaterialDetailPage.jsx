@@ -1,7 +1,7 @@
 // client/src/pages/learning/MaterialDetailPage.jsx
 // /dashboard/learn/materials/:materialId — Material Detail, Viewer, Bookmarks, Offline & Related Materials (Module 23).
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Calendar, Download, ExternalLink, UserCheck } from 'lucide-react';
@@ -12,6 +12,9 @@ import { Alert, useToast } from '../../components/feedback';
 import { BookmarkButton } from '../../components/learning/BookmarkButton';
 import { LearningBreadcrumbs } from '../../components/learning/ChapterNavigator';
 import { MaterialViewer } from '../../components/learning/MaterialViewer';
+import { OfflineSaveButton } from '../../components/learning/OfflineSaveButton';
+import { useOfflineMaterials } from '../../hooks/useOfflineMaterials';
+import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import {
   describeError,
   downloadStudyMaterialResource,
@@ -32,24 +35,71 @@ export const MaterialDetailPage = () => {
   const queryClient = useQueryClient();
   const { addToast } = useToast();
   const loggedRef = useRef('');
+  const isOnline = useNetworkStatus();
+  const { offlineItems, openOfflinePreview } = useOfflineMaterials();
+  const [offlineFallback, setOfflineFallback] = useState(null);
+
+  const savedOfflineRecord = offlineItems.find(
+    (item) => item.materialId === materialId && item.status === 'saved'
+  );
 
   const materialQuery = useQuery({
     queryKey: ['learning-material', materialId],
     queryFn: () => getStudyMaterialById(materialId),
-    enabled: Boolean(materialId),
+    enabled: Boolean(materialId) && isOnline,
   });
 
-  const material = materialQuery.data;
+  const material = materialQuery.data || (
+    !isOnline && savedOfflineRecord
+      ? {
+          _id: savedOfflineRecord.materialId,
+          title: savedOfflineRecord.title,
+          category: savedOfflineRecord.category,
+          chapterTitle: savedOfflineRecord.chapterTitle,
+          chapterNumber: savedOfflineRecord.chapterNumber,
+          materialType: 'file',
+          file: {
+            originalName: savedOfflineRecord.originalName,
+            mimeType: savedOfflineRecord.mimeType,
+            sizeBytes: savedOfflineRecord.sizeBytes,
+          },
+          subject: savedOfflineRecord.subjectName ? { name: savedOfflineRecord.subjectName } : null,
+        }
+      : null
+  );
 
   useEffect(() => {
-    if (!material?._id || loggedRef.current === material._id) return;
+    let revokeFn = null;
+    let active = true;
+    if (!isOnline && savedOfflineRecord) {
+      openOfflinePreview(materialId).then((res) => {
+        if (!active) {
+          res?.revoke?.();
+          return;
+        }
+        if (res) {
+          revokeFn = res.revoke;
+          setOfflineFallback(res.url);
+        }
+      });
+    } else {
+      setOfflineFallback(null);
+    }
+    return () => {
+      active = false;
+      revokeFn?.();
+    };
+  }, [isOnline, savedOfflineRecord, materialId, openOfflinePreview]);
+
+  useEffect(() => {
+    if (!isOnline || !material?._id || loggedRef.current === material._id) return;
     loggedRef.current = material._id;
     recordMaterialAccess(material._id)
       .then(() => {
         queryClient.invalidateQueries({ queryKey: ['learning-dashboard'] });
       })
       .catch(() => {});
-  }, [material?._id, queryClient]);
+  }, [isOnline, material?._id, queryClient]);
 
   const relatedQuery = useQuery({
     queryKey: ['learning-related', material?.subjectId],
@@ -146,19 +196,22 @@ export const MaterialDetailPage = () => {
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <BookmarkButton materialId={material._id} isBookmarked={Boolean(material.isBookmarked)} size="md" />
-                <Button type="button" variant="primary" onClick={handleDownload}>
-                  {material.materialType === 'file' ? (
-                    <>
-                      <Download className="h-4 w-4 mr-1.5" />
-                      Download
-                    </>
-                  ) : (
-                    <>
-                      <ExternalLink className="h-4 w-4 mr-1.5" />
-                      Open Resource
-                    </>
-                  )}
-                </Button>
+                <OfflineSaveButton material={material} />
+                {isOnline && (
+                  <Button type="button" variant="primary" onClick={handleDownload}>
+                    {material.materialType === 'file' ? (
+                      <>
+                        <Download className="h-4 w-4 mr-1.5" />
+                        Download
+                      </>
+                    ) : (
+                      <>
+                        <ExternalLink className="h-4 w-4 mr-1.5" />
+                        Open Resource
+                      </>
+                    )}
+                  </Button>
+                )}
               </div>
             </div>
 
@@ -188,7 +241,12 @@ export const MaterialDetailPage = () => {
         </Card>
 
         {/* Reusable Material Viewer */}
-        <MaterialViewer material={material} onDownload={handleDownload} />
+        <MaterialViewer
+          material={material}
+          offlineBlobUrl={offlineFallback}
+          isOfflineMode={!isOnline}
+          onDownload={handleDownload}
+        />
 
         {/* Related Materials */}
         <section className="space-y-3">

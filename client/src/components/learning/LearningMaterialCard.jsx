@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { BookOpen, CheckCircle2, Download, ExternalLink, FileText, Globe, Video } from 'lucide-react';
 import { Button, Card } from '../ui';
 import { BookmarkButton } from './BookmarkButton';
+import { OfflineSaveButton } from './OfflineSaveButton';
 import { formatFileSize } from '../../utils/filePresentation';
 import { formatChapterLabel, materialTypeLabel } from '../../utils/studyMaterialPresentation';
 import { useLearningStore } from '../../store/learningStore';
@@ -99,7 +100,7 @@ export const LearningMaterialCard = ({ material, onDownload, offlineActionSlot =
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <BookmarkButton materialId={material._id} isBookmarked={Boolean(material.isBookmarked)} />
-          {offlineActionSlot}
+          {offlineActionSlot || <OfflineSaveButton material={material} />}
         </div>
       </div>
     </Card>

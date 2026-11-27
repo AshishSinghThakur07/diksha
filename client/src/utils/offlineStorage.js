@@ -1,4 +1,3 @@
-/* global indexedDB, caches */
 // client/src/utils/offlineStorage.js
 // Account-isolated IndexedDB metadata + versioned Cache Storage manager for offline study materials (Module 23).
 // Never stores authentication tokens or raw /api/ responses; restricted blobs are stored strictly under

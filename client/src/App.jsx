@@ -47,6 +47,7 @@ import StudyMaterialsPage from './pages/studyMaterials/StudyMaterialsPage';
 import LearningDashboardPage from './pages/learning/LearningDashboardPage';
 import SubjectLibraryPage from './pages/learning/SubjectLibraryPage';
 import MaterialDetailPage from './pages/learning/MaterialDetailPage';
+import OfflineLibraryPage from './pages/learning/OfflineLibraryPage';
 import TutorListPage from './pages/tutors/TutorListPage';
 import TutorCreatePage from './pages/tutors/TutorCreatePage';
 import TutorDetailsPage from './pages/tutors/TutorDetailsPage';
@@ -209,6 +210,7 @@ const AppRoutes = () => (
       <Route path="/dashboard/learn/subjects" element={<ProtectedRoute><SubjectLibraryPage /></ProtectedRoute>} />
       <Route path="/dashboard/learn/subjects/:subjectId" element={<ProtectedRoute><SubjectLibraryPage /></ProtectedRoute>} />
       <Route path="/dashboard/learn/materials/:materialId" element={<ProtectedRoute><MaterialDetailPage /></ProtectedRoute>} />
+      <Route path="/dashboard/learn/offline" element={<ProtectedRoute><OfflineLibraryPage /></ProtectedRoute>} />
 
       {/* Tutor management (Module 11): needs a session; the server authorizes every request */}
       <Route path="/dashboard/teachers" element={<ProtectedRoute><TutorListPage /></ProtectedRoute>} />
