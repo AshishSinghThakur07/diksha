@@ -64,6 +64,7 @@ PLANNED ➔ IN_PROGRESS ➔ DEVELOPMENT_COMPLETE ➔ VERIFICATION_IN_PROGRESS �
 | **Module 19** | Announcements Management System | `MERGED` | `main` | N/A (canonical root) | `2110bc1` *(Sprints 01–10 + Audit verified)* | Modules 00–18 | `POST_MERGE_VERIFIED` (`module-19-architecture-audit.md`) | Integrated into `main` (`1923/1923` tests pass) |
 | **Module 20** | Batch Community & Discussion System | `MERGED` | `main` | N/A (canonical root) | `99d001e` *(Sprints 01–10 + Audit verified)* | Modules 00–19 | `POST_MERGE_VERIFIED` (`module-20-architecture-audit.md`) | Integrated into `main` (`1937/1937` tests pass) |
 | **Module 21** | File Management & Storage System | `MERGED` | `main` | N/A (canonical root) | `c771264` *(Sprints 01–11 + Audit verified)* | Modules 00–20 | `POST_MERGE_VERIFIED` (`module-21-architecture-audit.md`) | Integrated into `main` (`1964/1964` tests pass) |
+| **Module 22** | Study Material Management System | `MERGED` | `main` | N/A (canonical root) | `3d743e2` *(Sprints 01–10 + Audit verified)* | Modules 00–21 | `POST_MERGE_VERIFIED` (`module-22-architecture-audit.md`) | Integrated into `main` (`1981/1981` tests pass) |
 
 ---
 
