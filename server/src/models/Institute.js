@@ -48,6 +48,8 @@ const settingsSchema = new mongoose.Schema(
     allowSelfEnroll:  { type: Boolean, default: false },
     maxBranches:      { type: Number, default: 1, min: 1 },
     maxStudents:      { type: Number, default: 500 },
+    storageQuotaBytes:  { type: Number, default: null, min: 0 },
+    fileMaxUploadBytes: { type: Number, default: null, min: 1024 },
     feesEnabled:      { type: Boolean, default: true },
     attendanceEnabled:{ type: Boolean, default: true },
     attendanceLowThreshold: { type: Number, default: 75, min: 1, max: 100 },
