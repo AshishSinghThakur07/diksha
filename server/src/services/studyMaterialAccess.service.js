@@ -169,7 +169,12 @@ const validateAcademicAndActorWrite = async ({ access, ctx, payload, existing = 
     const branch = await Branch.findOne({ _id: branchId }).byTenant(instituteId).select('_id status').lean();
     if (!branch) throw AppError.badRequest('Selected branch does not exist in your institute.', { code: 'INVALID_ACADEMIC_REFERENCE' });
     if (branch.status === 'archived') {
-      throw AppError.badRequest('Cannot attach study material to an archived branch.', { code: 'BRANCH_ARCHIVED' });
+      throw AppError.forbidden('Cannot modify study materials for an archived branch.', { code: 'BRANCH_ARCHIVED' });
+    }
+    if (branch.status === 'suspended' && !access.isInstituteWide) {
+      throw AppError.forbidden('This branch is suspended; only institute administrators may modify its materials.', {
+        code: 'BRANCH_SUSPENDED',
+      });
     }
     if (access.role === ROLES.BRANCH_ADMIN && !ctx.branchGrants.has(String(branchId))) {
       throw AppError.forbidden('You cannot manage study materials for a branch you are not assigned to.');
@@ -321,6 +326,20 @@ const assertCanMutateMaterial = async ({ access, ctx, material, permission }) =>
   }
   if (access.role === ROLES.SUPER_ADMIN) {
     throw AppError.forbidden('Platform administrators cannot modify tenant study materials.');
+  }
+
+  if (material.branchId) {
+    const branch = await Branch.findOne({ _id: material.branchId }).byTenant(ctx.instituteId).select('status').lean();
+    if (branch?.status === 'archived') {
+      throw AppError.forbidden('Cannot modify study materials belonging to an archived branch.', {
+        code: 'BRANCH_ARCHIVED',
+      });
+    }
+    if (branch?.status === 'suspended' && !access.isInstituteWide) {
+      throw AppError.forbidden('This branch is suspended; only institute administrators may modify its materials.', {
+        code: 'BRANCH_SUSPENDED',
+      });
+    }
   }
 
   if (access.role === ROLES.INSTITUTE_ADMIN) return true;
