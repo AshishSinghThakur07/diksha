@@ -11,6 +11,7 @@ import { EmptyState, Skeleton } from '../../components/data-display';
 import { Alert, useToast } from '../../components/feedback';
 import { BookmarkButton } from '../../components/learning/BookmarkButton';
 import { LearningBreadcrumbs } from '../../components/learning/ChapterNavigator';
+import { MaterialViewer } from '../../components/learning/MaterialViewer';
 import {
   describeError,
   downloadStudyMaterialResource,
@@ -185,6 +186,9 @@ export const MaterialDetailPage = () => {
             </div>
           </Card.Body>
         </Card>
+
+        {/* Reusable Material Viewer */}
+        <MaterialViewer material={material} onDownload={handleDownload} />
 
         {/* Related Materials */}
         <section className="space-y-3">
