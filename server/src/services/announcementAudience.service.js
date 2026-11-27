@@ -434,7 +434,7 @@ const resolveExpectedAudienceUsers = async (instituteId, announcement) => {
       instituteId,
       status: 'active',
     })
-      .select('firstName lastName name email role')
+      .select('fullName email role')
       .lean();
   }
 
@@ -450,7 +450,7 @@ const resolveExpectedAudienceUsers = async (instituteId, announcement) => {
       for (const t of b.tutors || []) tutorIds.add(t.tutorId);
     }
     const [studentUsers, tutorDocs, links] = await Promise.all([
-      stuIds.size ? User.find({ linkedStudentId: { $in: [...stuIds] }, instituteId, status: 'active' }).select('firstName lastName name email role').lean() : [],
+      stuIds.size ? User.find({ linkedStudentId: { $in: [...stuIds] }, instituteId, status: 'active' }).select('fullName email role').lean() : [],
       tutorIds.size ? Tutor.find({ _id: { $in: [...tutorIds] }, linkedUserId: { $ne: null } }).byTenant(instituteId).select('linkedUserId').lean() : [],
       stuIds.size ? StudentGuardian.find({ studentId: { $in: [...stuIds] }, status: 'active' }).byTenant(instituteId).select('parentId').lean() : [],
     ]);
@@ -463,7 +463,7 @@ const resolveExpectedAudienceUsers = async (instituteId, announcement) => {
       for (const p of parents) extraUserIds.add(p.linkedUserId);
     }
     const extraUsers = extraUserIds.size
-      ? await User.find({ _id: { $in: [...extraUserIds] }, instituteId, status: 'active' }).select('firstName lastName name email role').lean()
+      ? await User.find({ _id: { $in: [...extraUserIds] }, instituteId, status: 'active' }).select('fullName email role').lean()
       : [];
     const merged = new Map();
     for (const u of [...studentUsers, ...extraUsers]) merged.set(String(u._id), u);
@@ -482,7 +482,7 @@ const resolveExpectedAudienceUsers = async (instituteId, announcement) => {
   if (audienceType === AUDIENCE_TYPE.ROLES && targetRoles.length) {
     userQuery.role = { $in: targetRoles.map((r) => roleMap[r]).filter(Boolean) };
   }
-  const users = await User.find(userQuery).select('firstName lastName name email role linkedStudentId').lean();
+  const users = await User.find(userQuery).select('fullName email role linkedStudentId').lean();
   if (!branchId) return users;
 
   // When scoped to branchId, refine student users by branch

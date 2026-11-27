@@ -118,7 +118,13 @@ const getAttachmentForDownload = async ({ instituteId, announcementId, attachmen
     .select('+binaryData originalName mimeType sizeBytes checksumSha256 storageProvider')
     .lean();
   if (!doc) throw AppError.notFound('Attachment not found.');
-  return doc;
+  const raw = doc.binaryData;
+  const buffer = raw
+    ? Buffer.isBuffer(raw)
+      ? raw
+      : Buffer.from(raw.buffer || raw)
+    : Buffer.alloc(0);
+  return { ...doc, binaryData: buffer };
 };
 
 const deleteAttachmentRecord = async ({ instituteId, announcementId, attachmentId }) => {
