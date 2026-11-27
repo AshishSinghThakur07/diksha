@@ -29,6 +29,7 @@ const attendanceAnalyticsRoutes = require('./routes/attendanceAnalytics.routes')
 const announcementRoutes = require('./routes/announcement.routes');
 const communityRoutes = require('./routes/community.routes');
 const fileRoutes = require('./routes/file.routes');
+const studyMaterialRoutes = require('./routes/studyMaterial.routes');
 const noStore = require('./middleware/noStore');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 const AppError = require('./utils/AppError');
@@ -72,6 +73,7 @@ app.use('/api/attendance-analytics', noStore);
 app.use('/api/announcements', noStore);
 app.use('/api/communities', noStore);
 app.use('/api/files', noStore);
+app.use('/api/study-materials', noStore);
 
 // ─── BODY PARSING ──────────────────────────────────────────────────────────────
 app.use(express.json({ limit: '10kb' }));
@@ -116,6 +118,7 @@ app.use('/api/attendance-analytics', attendanceAnalyticsRoutes);
 app.use('/api/announcements', announcementRoutes);
 app.use('/api/communities', communityRoutes);
 app.use('/api/files', fileRoutes);
+app.use('/api/study-materials', studyMaterialRoutes);
 
 // ─── ERROR HANDLING ────────────────────────────────────────────────────────────
 app.use(notFound);

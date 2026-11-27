@@ -59,7 +59,9 @@ describe('GET /api/branches/context', () => {
       'file.delete', 'file.manage', 'file.read', 'file.upload', 'file.view_usage',
       'parent.create', 'parent.manage_relationships', 'parent.read', 'parent.update', 'parent.view_sensitive_fields',
       'session.read',
-      'student.create', 'student.manage_status', 'student.read', 'student.update', 'student.view_sensitive_fields', 'subject.read',
+      'student.create', 'student.manage_status', 'student.read', 'student.update', 'student.view_sensitive_fields',
+      'study_material.archive', 'study_material.create', 'study_material.delete', 'study_material.publish', 'study_material.read', 'study_material.update',
+      'subject.read',
       'timetable.create', 'timetable.delete', 'timetable.read', 'timetable.update',
       'tutor.create', 'tutor.manage_branches', 'tutor.manage_status', 'tutor.read', 'tutor.update', 'tutor.view_sensitive_fields',
     ]);
@@ -70,7 +72,9 @@ describe('GET /api/branches/context', () => {
       'attendance.create', 'attendance.read', 'attendance.read_own', 'attendance.update', 'attendance.view_analytics',
       'branch.read',
       'community.comment', 'community.manage', 'community.moderate', 'community.pin', 'community.post', 'community.react', 'community.read', 'community.report',
-      'entitlement.read', 'file.delete', 'file.read', 'file.upload', 'timetable.read_own',
+      'entitlement.read', 'file.delete', 'file.read', 'file.upload',
+      'study_material.archive', 'study_material.create', 'study_material.delete', 'study_material.publish', 'study_material.read', 'study_material.update',
+      'timetable.read_own',
     ]);
 
     const none = await context(w.adminNoBranch);

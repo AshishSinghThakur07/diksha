@@ -187,7 +187,37 @@ const FILE = Object.freeze({
   FILE_VIEW_USAGE: 'file.view_usage',
 });
 
-const PERMISSIONS = Object.freeze({ ...BRANCH, ...SAAS, ...DASHBOARD, ...STUDENT, ...COURSE, ...SUBJECT, ...SESSION, ...PARENT, ...TUTOR, ...BATCH, ...USER, ...PARENT_PORTAL, ...TIMETABLE, ...ATTENDANCE, ...ANNOUNCEMENT, ...COMMUNITY, ...FILE });
+// Study Material Management System (Module 22).
+const STUDY_MATERIAL = Object.freeze({
+  STUDY_MATERIAL_CREATE:            'study_material.create',
+  STUDY_MATERIAL_READ:              'study_material.read',
+  STUDY_MATERIAL_UPDATE:            'study_material.update',
+  STUDY_MATERIAL_PUBLISH:           'study_material.publish',
+  STUDY_MATERIAL_ARCHIVE:           'study_material.archive',
+  STUDY_MATERIAL_DELETE:            'study_material.delete',
+  STUDY_MATERIAL_MANAGE_CATEGORIES: 'study_material.manage_categories',
+});
+
+const PERMISSIONS = Object.freeze({
+  ...BRANCH,
+  ...SAAS,
+  ...DASHBOARD,
+  ...STUDENT,
+  ...COURSE,
+  ...SUBJECT,
+  ...SESSION,
+  ...PARENT,
+  ...TUTOR,
+  ...BATCH,
+  ...USER,
+  ...PARENT_PORTAL,
+  ...TIMETABLE,
+  ...ATTENDANCE,
+  ...ANNOUNCEMENT,
+  ...COMMUNITY,
+  ...FILE,
+  ...STUDY_MATERIAL,
+});
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
 const DASHBOARD_PERMISSIONS = Object.freeze(Object.values(DASHBOARD));
@@ -205,6 +235,7 @@ const ATTENDANCE_PERMISSIONS = Object.freeze(Object.values(ATTENDANCE));
 const ANNOUNCEMENT_PERMISSIONS = Object.freeze(Object.values(ANNOUNCEMENT));
 const COMMUNITY_PERMISSIONS = Object.freeze(Object.values(COMMUNITY));
 const FILE_PERMISSIONS = Object.freeze(Object.values(FILE));
+const STUDY_MATERIAL_PERMISSIONS = Object.freeze(Object.values(STUDY_MATERIAL));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const COMMUNITY_STAFF_PERMISSIONS = Object.freeze(
@@ -256,6 +287,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...ANNOUNCEMENT_PERMISSIONS,
     ...COMMUNITY_STAFF_PERMISSIONS,
     ...FILE_PERMISSIONS,
+    ...STUDY_MATERIAL_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -306,8 +338,14 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...ANNOUNCEMENT_PERMISSIONS,
     ...COMMUNITY_STAFF_PERMISSIONS,
     ...FILE_PERMISSIONS,
+    STUDY_MATERIAL.STUDY_MATERIAL_CREATE,
+    STUDY_MATERIAL.STUDY_MATERIAL_READ,
+    STUDY_MATERIAL.STUDY_MATERIAL_UPDATE,
+    STUDY_MATERIAL.STUDY_MATERIAL_PUBLISH,
+    STUDY_MATERIAL.STUDY_MATERIAL_ARCHIVE,
+    STUDY_MATERIAL.STUDY_MATERIAL_DELETE,
   ]),
-  // Tutor marks/inspects attendance and manages scoped announcements strictly for assigned batches (enforced in service layer).
+  // Tutor marks/inspects attendance, manages scoped announcements, and curates assigned batch study materials.
   [ROLES.TUTOR]:   new Set([
     BRANCH.BRANCH_READ,
     SAAS.ENTITLEMENT_READ,
@@ -327,6 +365,12 @@ const ROLE_PERMISSIONS = Object.freeze({
     FILE.FILE_UPLOAD,
     FILE.FILE_READ,
     FILE.FILE_DELETE,
+    STUDY_MATERIAL.STUDY_MATERIAL_CREATE,
+    STUDY_MATERIAL.STUDY_MATERIAL_READ,
+    STUDY_MATERIAL.STUDY_MATERIAL_UPDATE,
+    STUDY_MATERIAL.STUDY_MATERIAL_PUBLISH,
+    STUDY_MATERIAL.STUDY_MATERIAL_ARCHIVE,
+    STUDY_MATERIAL.STUDY_MATERIAL_DELETE,
   ]),
   [ROLES.STUDENT]: new Set([
     BRANCH.BRANCH_READ,
@@ -342,6 +386,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     FILE.FILE_UPLOAD,
     FILE.FILE_READ,
     FILE.FILE_DELETE,
+    STUDY_MATERIAL.STUDY_MATERIAL_READ,
   ]),
   [ROLES.PARENT]:  new Set([
     BRANCH.BRANCH_READ,
@@ -352,6 +397,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ANNOUNCEMENT.ANNOUNCEMENT_READ,
     COMMUNITY.COMMUNITY_READ_CHILD_FEED,
     FILE.FILE_READ,
+    STUDY_MATERIAL.STUDY_MATERIAL_READ,
   ]),
 });
 
@@ -399,6 +445,8 @@ module.exports = {
   COMMUNITY_STAFF_PERMISSIONS,
   FILE,
   FILE_PERMISSIONS,
+  STUDY_MATERIAL,
+  STUDY_MATERIAL_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,
