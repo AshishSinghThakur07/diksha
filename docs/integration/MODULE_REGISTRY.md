@@ -60,7 +60,8 @@ PLANNED ➔ IN_PROGRESS ➔ DEVELOPMENT_COMPLETE ➔ VERIFICATION_IN_PROGRESS �
 | **Module 15** | Parent Management & Parent Portal *(Layer 1)* | `MERGED` *(Layer 1)* | `main` | N/A (canonical root) | `985f43b` | Modules 09, 10, 11, 12, 14 | `POST_MERGE_VERIFIED` (`VERIFICATION.md` authored) | Layer 1 integrated cleanly; Layer 2 tracks future modules |
 | **Module 16** | Timetable Management | `MERGED` | `main` | N/A (canonical root) | `1d74e22` | Modules 09, 11, 12, 13, 14, 15 | `POST_MERGE_VERIFIED` (`module-16-architecture-audit.md`) | Integrated into `main` |
 | **Module 17** | Attendance Management System | `MERGED` | `main` | N/A (canonical root) | `148b312` | Modules 00–16 | `POST_MERGE_VERIFIED` (`module-17-architecture-audit.md`) | Integrated into `main` |
-| **Module 18** | Attendance Analytics & Insights | `VERIFIED` | `main` | N/A (canonical root) | *(Working tree on `main`; base `148b312`)* | Modules 00–17 | `VERIFIED` (`module-18-architecture-audit.md`) | Ready for commit/integration (`1904/1904` tests pass) |
+| **Module 18** | Attendance Analytics & Insights | `MERGED` | `main` | N/A (canonical root) | `caa8970` (Sprints 01–10 verified) | Modules 00–17 | `POST_MERGE_VERIFIED` (`module-18-architecture-audit.md`) | Integrated into `main` (`1904/1904` tests pass) |
+| **Module 19** | Announcements Management System | `MERGED` | `main` | N/A (canonical root) | `962df50` *(Sprints 01–10 + Audit verified)* | Modules 00–18 | `POST_MERGE_VERIFIED` (`module-19-architecture-audit.md`) | Integrated into `main` (`1923/1923` tests pass) |
 
 ---
 
