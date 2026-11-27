@@ -7,6 +7,7 @@ const MB = 1024 * 1024;
 export const FILE_CATEGORY_OPTIONS = Object.freeze([
   { value: 'study_material', label: 'Study Material', maxBytes: 10 * MB },
   { value: 'assignment', label: 'Assignments & Submissions', maxBytes: 10 * MB },
+  { value: 'question_bank', label: 'Question Bank Attachments', maxBytes: 10 * MB },
   { value: 'announcement', label: 'Announcement Attachments', maxBytes: 5 * MB },
   { value: 'community', label: 'Community Attachments', maxBytes: 5 * MB },
   { value: 'profile_avatar', label: 'Profile Avatar', maxBytes: 2 * MB },
@@ -46,6 +47,7 @@ export const isPreviewable = (mimeType = '') =>
 const CATEGORY_LABELS = {
   study_material: 'Study Material',
   assignment: 'Assignment',
+  question_bank: 'Question Bank',
   announcement: 'Announcement',
   community: 'Community',
   profile_avatar: 'Profile Avatar',
@@ -64,6 +66,7 @@ export const getCategoryColor = (category) => {
   const map = {
     study_material: 'bg-blue-100 text-blue-700',
     assignment: 'bg-purple-100 text-purple-700',
+    question_bank: 'bg-indigo-100 text-indigo-700',
     announcement: 'bg-amber-100 text-amber-700',
     community: 'bg-green-100 text-green-700',
     profile_avatar: 'bg-pink-100 text-pink-700',

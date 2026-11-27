@@ -7,6 +7,7 @@ const tenantScope = require('../utils/schema/tenantScope');
 const FILE_CATEGORIES = Object.freeze([
   'study_material',
   'assignment',
+  'question_bank',
   'announcement',
   'community',
   'profile_avatar',
@@ -41,6 +42,7 @@ const RESOURCE_TYPE_REFS = Object.freeze([
   'StudyMaterial',
   'Assignment',
   'AssignmentSubmission',
+  'Question',
   'None',
 ]);
 

@@ -199,6 +199,21 @@ const CATEGORY_POLICIES = Object.freeze({
     ],
     defaultAccessLevel: 'restricted',
   },
+  question_bank: {
+    label: 'Question Bank Attachments',
+    maxBytes: 10 * MB,
+    allowedMimeTypes: [
+      'application/pdf',
+      'image/png',
+      'image/jpeg',
+      'image/webp',
+      'text/plain',
+      'text/csv',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    ],
+    defaultAccessLevel: 'restricted',
+  },
   announcement: {
     label: 'Announcement Attachments',
     maxBytes: 5 * MB,

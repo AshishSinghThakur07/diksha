@@ -11,6 +11,7 @@ const Parent = require('../models/Parent');
 const Student = require('../models/Student');
 const StudentGuardian = require('../models/StudentGuardian');
 const StudyMaterial = require('../models/StudyMaterial');
+const Question = require('../models/Question');
 const Tutor = require('../models/Tutor');
 const TutorBranchAssignment = require('../models/TutorBranchAssignment');
 const User = require('../models/User');
@@ -21,6 +22,7 @@ const AppError = require('../utils/AppError');
 const TUTOR_UPLOAD_CATEGORIES = new Set([
   'study_material',
   'assignment',
+  'question_bank',
   'announcement',
   'community',
   'profile_avatar',
@@ -380,6 +382,31 @@ const isAssignmentSubmissionFileVisibleToActor = async (instituteId, file, ctx) 
   return false;
 };
 
+const isQuestionFileVisibleToActor = async (instituteId, file, ctx) => {
+  if (![ROLES.INSTITUTE_ADMIN, ROLES.BRANCH_ADMIN, ROLES.TUTOR].includes(ctx.role)) {
+    return false;
+  }
+  if (!file.resourceId || file.resourceTypeRef !== 'Question') {
+    return file.accessLevel !== 'private';
+  }
+  const q = await Question.findOne({ _id: file.resourceId, status: { $ne: 'archived' } })
+    .byTenant(instituteId)
+    .select('status branchId createdBy')
+    .lean();
+  if (!q) return false;
+  if (ctx.role === ROLES.INSTITUTE_ADMIN) return true;
+  if (ctx.role === ROLES.BRANCH_ADMIN) {
+    if (String(q.createdBy) === ctx.userIdStr) return true;
+    return !q.branchId || ctx.branchGrants.has(String(q.branchId));
+  }
+  if (ctx.role === ROLES.TUTOR) {
+    if (String(q.createdBy) === ctx.userIdStr) return true;
+    if (q.status !== 'published') return false;
+    return !q.branchId || ctx.tutorBranchIds.has(String(q.branchId));
+  }
+  return false;
+};
+
 const evaluateFileRead = async ({ access, file, ctx }) => {
   const isUploader = String(file.uploadedBy) === ctx.userIdStr;
 
@@ -397,6 +424,9 @@ const evaluateFileRead = async ({ access, file, ctx }) => {
     }
     if (file.category === 'assignment' && file.resourceTypeRef === 'AssignmentSubmission' && file.resourceId) {
       return isAssignmentSubmissionFileVisibleToActor(ctx.instituteId, file, ctx);
+    }
+    if (file.category === 'question_bank') {
+      return isQuestionFileVisibleToActor(ctx.instituteId, file, ctx);
     }
     if (file.branchId) return ctx.branchGrants.has(String(file.branchId));
     return ['institute', 'public_branding'].includes(file.accessLevel) || file.category === 'announcement';
@@ -430,6 +460,9 @@ const evaluateFileRead = async ({ access, file, ctx }) => {
       }
       return false;
     }
+    if (file.category === 'question_bank') {
+      return isQuestionFileVisibleToActor(ctx.instituteId, file, ctx);
+    }
     const linkedBatchId = await resolveLinkedBatchId(ctx.instituteId, file);
     if (linkedBatchId) return ctx.assignedBatchIds.has(linkedBatchId);
     if (file.branchId) return ctx.tutorBranchIds.has(String(file.branchId));
@@ -437,7 +470,7 @@ const evaluateFileRead = async ({ access, file, ctx }) => {
   }
 
   if (ctx.role === ROLES.STUDENT) {
-    if (file.accessLevel === 'private' || file.category === 'general_document') {
+    if (file.accessLevel === 'private' || file.category === 'general_document' || file.category === 'question_bank') {
       return false;
     }
     if (file.category === 'profile_avatar') {
@@ -477,7 +510,7 @@ const evaluateFileRead = async ({ access, file, ctx }) => {
   }
 
   if (ctx.role === ROLES.PARENT) {
-    if (file.accessLevel === 'private') return false;
+    if (file.accessLevel === 'private' || file.category === 'question_bank') return false;
     if (file.category === 'announcement') {
       return isAnnouncementVisibleToActor(ctx.instituteId, file, ctx);
     }

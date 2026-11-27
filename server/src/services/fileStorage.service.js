@@ -9,6 +9,7 @@ const CommunityPost = require('../models/CommunityPost');
 const File = require('../models/File');
 const Institute = require('../models/Institute');
 const StudyMaterial = require('../models/StudyMaterial');
+const Question = require('../models/Question');
 const User = require('../models/User');
 const { PERMISSIONS, roleHasPermission } = require('../authorization/permissions');
 const { ROLES, toCanonicalRole } = require('../authorization/roles');
@@ -739,15 +740,19 @@ const assertNoActiveResourceReference = async (instituteId, file) => {
     });
   }
 
-  const [activeAssignmentRef, activeSubmissionRef] = await Promise.all([
+  const [activeAssignmentRef, activeSubmissionRef, activeQuestionRef] = await Promise.all([
     Assignment.exists({
       referenceFileIds: file._id,
       status: { $in: ['draft', 'scheduled', 'published', 'closed'] },
     }).byTenant(instituteId),
     AssignmentSubmission.exists({ fileIds: file._id }).byTenant(instituteId),
+    Question.exists({
+      $or: [{ attachmentFileIds: file._id }, { 'options.attachmentFileId': file._id }],
+      status: { $in: ['draft', 'published'] },
+    }).byTenant(instituteId),
   ]);
-  if (activeAssignmentRef || activeSubmissionRef) {
-    throw new AppError(409, 'File is currently attached to an active assignment or student submission.', {
+  if (activeAssignmentRef || activeSubmissionRef || activeQuestionRef) {
+    throw new AppError(409, 'File is currently attached to an active assignment, submission, or question.', {
       code: 'FILE_IN_USE',
     });
   }
