@@ -125,9 +125,14 @@ export const BatchDetailsPage = () => {
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
             {!batch.archived && (
-              <Link to="/dashboard/communities">
-                <Button variant="secondary" className="w-full sm:w-auto">Batch Community</Button>
-              </Link>
+              <>
+                <Link to="/dashboard/material">
+                  <Button variant="secondary" className="w-full sm:w-auto">Study Materials</Button>
+                </Link>
+                <Link to="/dashboard/communities">
+                  <Button variant="secondary" className="w-full sm:w-auto">Batch Community</Button>
+                </Link>
+              </>
             )}
             {batch.permissions.archive && !batch.archived && (
               <Button variant="secondary" className="w-full sm:w-auto" onClick={() => setConfirmArchive(true)}>Archive</Button>

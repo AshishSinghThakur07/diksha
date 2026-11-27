@@ -42,6 +42,7 @@ import AttendanceAnalyticsPage from './pages/attendance/AttendanceAnalyticsPage'
 import AnnouncementsPage from './pages/announcements/AnnouncementsPage';
 import CommunityPage from './pages/community/CommunityPage';
 import FilesPage from './pages/files/FilesPage';
+import StudyMaterialsPage from './pages/studyMaterials/StudyMaterialsPage';
 import TutorListPage from './pages/tutors/TutorListPage';
 import TutorCreatePage from './pages/tutors/TutorCreatePage';
 import TutorDetailsPage from './pages/tutors/TutorDetailsPage';
@@ -195,6 +196,9 @@ const AppRoutes = () => (
 
       {/* File Management (Module 21) */}
       <Route path="/dashboard/files" element={<ProtectedRoute><FilesPage /></ProtectedRoute>} />
+
+      {/* Study Material Management (Module 22) */}
+      <Route path="/dashboard/material" element={<ProtectedRoute><StudyMaterialsPage /></ProtectedRoute>} />
 
       {/* Tutor management (Module 11): needs a session; the server authorizes every request */}
       <Route path="/dashboard/teachers" element={<ProtectedRoute><TutorListPage /></ProtectedRoute>} />

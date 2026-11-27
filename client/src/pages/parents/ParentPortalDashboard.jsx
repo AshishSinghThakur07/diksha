@@ -189,6 +189,9 @@ export const ParentPortalDashboard = () => {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Link to="/dashboard/material">
+            <Button variant="secondary">Study Materials</Button>
+          </Link>
           <Link to="/dashboard/announcements">
             <Button variant="primary">Institute Announcements</Button>
           </Link>
