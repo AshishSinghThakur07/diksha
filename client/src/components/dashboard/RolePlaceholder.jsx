@@ -50,6 +50,27 @@ export const RolePlaceholder = () => {
       </Card>
 
       {activeBranch && <BranchDashboardFoundation branch={activeBranch} />}
+
+      {user?.role === 'student' && (
+        <Card>
+          <Card.Body className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">DIKSHA Learning Hub</h2>
+              <p className="text-xs text-slate-600">
+                Open your study materials, browse by subject and chapter, or manage saved offline resources.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link to="/dashboard/learn" className="rounded-lg bg-primary-600 px-3 py-2 text-xs font-semibold text-white hover:bg-primary-700">
+                Open Learning Hub
+              </Link>
+              <Link to="/dashboard/learn/offline" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                Offline Library
+              </Link>
+            </div>
+          </Card.Body>
+        </Card>
+      )}
     </div>
   );
 };

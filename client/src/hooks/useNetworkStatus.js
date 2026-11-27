@@ -21,13 +21,10 @@ export const useNetworkStatus = () => {
       ? navigator.onLine
       : true
   );
-  const [isReconnecting, setIsReconnecting] = useState(false);
 
   const verifyOnline = useCallback(async () => {
-    setIsReconnecting(true);
     const reachable = await checkActualConnectivity();
     setIsOnline(reachable);
-    setIsReconnecting(false);
     return reachable;
   }, []);
 
@@ -36,7 +33,6 @@ export const useNetworkStatus = () => {
       verifyOnline();
     };
     const handleOffline = () => {
-      setIsReconnecting(false);
       setIsOnline(false);
     };
 
