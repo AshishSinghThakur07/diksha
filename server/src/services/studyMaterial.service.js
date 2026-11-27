@@ -24,6 +24,7 @@ const AppError = require('../utils/AppError');
 const fileStorageService = require('./fileStorage.service');
 const accessSvc = require('./studyMaterialAccess.service');
 const { ensureFreshStudyMaterials } = require('../jobs/studyMaterialScheduler');
+const { onStudyMaterialPublished, onStudyMaterialScheduled } = require('./studyMaterialHooks.service');
 
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -290,6 +291,11 @@ const createMaterial = async ({ access, payload }) => {
   }
 
   const [hydrated] = await hydrateMaterials(instituteId, [material], access, ctx);
+  if (material.status === MATERIAL_STATUS.PUBLISHED) {
+    await onStudyMaterialPublished(material);
+  } else if (material.status === MATERIAL_STATUS.SCHEDULED) {
+    await onStudyMaterialScheduled(material);
+  }
   return { material: hydrated, deduplicated: false };
 };
 
@@ -604,6 +610,12 @@ const publishMaterial = async ({ access, materialId, payload = {} }) => {
 
   existing.updatedBy = access.userId;
   await existing.save();
+
+  if (existing.status === MATERIAL_STATUS.PUBLISHED) {
+    await onStudyMaterialPublished(existing);
+  } else if (existing.status === MATERIAL_STATUS.SCHEDULED) {
+    await onStudyMaterialScheduled(existing);
+  }
 
   const [hydrated] = await hydrateMaterials(instituteId, [existing], access, ctx);
   return hydrated;

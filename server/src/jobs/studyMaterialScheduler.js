@@ -4,6 +4,7 @@
 
 const StudyMaterial = require('../models/StudyMaterial');
 const { MATERIAL_STATUS } = StudyMaterial;
+const { onStudyMaterialPublished } = require('../services/studyMaterialHooks.service');
 
 const lastInstituteSweepAt = new Map();
 const LAZY_SWEEP_COOLDOWN_MS = 15000;
@@ -50,6 +51,7 @@ const reconcileStudyMaterials = async ({ instituteId = null, now = new Date(), l
 
         if (claimed) {
           stats.publishedCount += 1;
+          await onStudyMaterialPublished(claimed);
         }
       } catch (err) {
         stats.errors += 1;
