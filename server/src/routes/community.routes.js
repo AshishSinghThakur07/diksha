@@ -36,4 +36,8 @@ router.delete('/:communityId/comments/:commentId', requirePermission(PERMISSIONS
 router.post('/:communityId/reactions', requirePermission(PERMISSIONS.COMMUNITY_REACT), ctrl.upsertReaction);
 router.delete('/:communityId/reactions', requirePermission(PERMISSIONS.COMMUNITY_REACT), ctrl.removeReaction);
 
+router.post('/:communityId/reports', requirePermission(PERMISSIONS.COMMUNITY_REPORT), ctrl.submitReport);
+router.get('/:communityId/moderation', requirePermission(PERMISSIONS.COMMUNITY_MODERATE), ctrl.listModerationQueue);
+router.patch('/:communityId/moderation/:reportId', requirePermission(PERMISSIONS.COMMUNITY_MODERATE), ctrl.reviewReport);
+
 module.exports = router;
