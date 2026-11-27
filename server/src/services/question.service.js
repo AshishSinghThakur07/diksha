@@ -874,6 +874,225 @@ const checkDuplicate = async ({ access, payload }) => {
   };
 };
 
+const previewQuestion = async ({ access, questionId, includeAnswerKey = false }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  if (!roleHasPermission(access.role, PERMISSIONS.QUESTION_READ)) {
+    throw AppError.forbidden('Your role does not have permission to preview questions.');
+  }
+
+  const ctx = await accessSvc.resolveQuestionBankActorContext(access);
+  const query = Question.findOne({ _id: questionId }).byTenant(instituteId);
+  if (includeAnswerKey) query.select('+answerKey +explanation');
+  const doc = await query;
+
+  if (!doc || !accessSvc.canActorReadQuestion({ access, ctx, question: doc })) {
+    throw AppError.notFound('Question not found.');
+  }
+
+  const [hydrated] = await hydrateQuestions(instituteId, [doc], access, ctx, { includeAnswerKey });
+  return {
+    question: hydrated,
+    previewMode: true,
+    includeAnswerKey: Boolean(hydrated.answerKey),
+  };
+};
+
+const listQuestionVersions = async ({ access, questionId }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  if (!roleHasPermission(access.role, PERMISSIONS.QUESTION_READ)) {
+    throw AppError.forbidden('Your role does not have permission to inspect question history.');
+  }
+
+  const ctx = await accessSvc.resolveQuestionBankActorContext(access);
+  const doc = await Question.findOne({ _id: questionId }).byTenant(instituteId).lean();
+  if (!doc || !accessSvc.canActorReadQuestion({ access, ctx, question: doc })) {
+    throw AppError.notFound('Question not found.');
+  }
+
+  const rows = await QuestionVersion.find({ questionId: doc._id })
+    .byTenant(instituteId)
+    .sort({ version: -1 })
+    .lean();
+
+  const userIds = [...new Set(rows.map((r) => r.changedBy).filter(Boolean).map(String))];
+  const users = userIds.length ? await User.find({ _id: { $in: userIds }, instituteId }).select('fullName role').lean() : [];
+  const userMap = new Map(users.map((u) => [String(u._id), u]));
+
+  const versions = rows.map((row) => {
+    const snap = row.snapshot ? { ...row.snapshot } : {};
+    delete snap.answerKey;
+    delete snap.explanation;
+    const u = row.changedBy ? userMap.get(String(row.changedBy)) || null : null;
+    return {
+      _id: row._id,
+      questionId: row.questionId,
+      version: row.version,
+      changeType: row.changeType,
+      changeNote: row.changeNote,
+      changedBy: row.changedBy,
+      actor: u ? { id: String(u._id), fullName: u.fullName || 'Instructor', role: toCanonicalRole(u.role) || u.role } : null,
+      createdAt: row.createdAt,
+      summary: {
+        questionType: snap.questionType,
+        difficulty: snap.difficulty,
+        marks: snap.marks,
+        negativeMarks: snap.negativeMarks,
+        status: snap.status,
+        questionText: snap.questionText,
+        optionCount: Array.isArray(snap.options) ? snap.options.length : 0,
+      },
+    };
+  });
+
+  return {
+    questionId: String(doc._id),
+    currentVersion: doc.version,
+    usageCount: doc.usageCount || 0,
+    status: doc.status,
+    versions,
+  };
+};
+
+const getQuestionVersion = async ({ access, questionId, version, includeAnswerKey = true }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  if (!roleHasPermission(access.role, PERMISSIONS.QUESTION_READ)) {
+    throw AppError.forbidden('Your role does not have permission to view question version history.');
+  }
+
+  const ctx = await accessSvc.resolveQuestionBankActorContext(access);
+  const question = await Question.findOne({ _id: questionId }).byTenant(instituteId).lean();
+  if (!question || !accessSvc.canActorReadQuestion({ access, ctx, question })) {
+    throw AppError.notFound('Question not found.');
+  }
+
+  const allowSecret = Boolean(includeAnswerKey) && accessSvc.canActorViewAnswerKey({ access, ctx, question });
+  const verQuery = QuestionVersion.findOne({ questionId: question._id, version }).byTenant(instituteId);
+  if (allowSecret) verQuery.select('+snapshot.answerKey +snapshot.explanation');
+  const record = await verQuery.lean();
+  if (!record) {
+    throw AppError.notFound(`Question version ${version} was not found.`);
+  }
+
+  const snapshot = record.snapshot ? { ...record.snapshot } : {};
+  if (!allowSecret) {
+    delete snapshot.answerKey;
+    delete snapshot.explanation;
+  }
+
+  const actorDoc = record.changedBy
+    ? await User.findOne({ _id: record.changedBy, instituteId }).select('fullName role').lean()
+    : null;
+
+  return {
+    _id: record._id,
+    questionId: String(record.questionId),
+    version: record.version,
+    changeType: record.changeType,
+    changeNote: record.changeNote,
+    changedBy: record.changedBy,
+    actor: actorDoc
+      ? { id: String(actorDoc._id), fullName: actorDoc.fullName || 'Instructor', role: toCanonicalRole(actorDoc.role) || actorDoc.role }
+      : null,
+    createdAt: record.createdAt,
+    snapshot,
+  };
+};
+
+const restoreQuestionVersion = async ({ access, questionId, version, changeNote = '' }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  const existing = await Question.findOne({ _id: questionId }).select('+answerKey +explanation').byTenant(instituteId);
+  if (!existing) {
+    throw AppError.notFound('Question not found.');
+  }
+
+  if (existing.status === QUESTION_STATUSES.ARCHIVED) {
+    throw AppError.badRequest('Restore the archived question before restoring a previous version.', {
+      code: 'QUESTION_ARCHIVED',
+    });
+  }
+
+  const ctx = await accessSvc.resolveQuestionBankActorContext(access);
+  await accessSvc.assertCanMutateQuestion({
+    access,
+    ctx,
+    question: existing,
+    permission: PERMISSIONS.QUESTION_UPDATE,
+  });
+
+  const targetVer = await QuestionVersion.findOne({ questionId: existing._id, version })
+    .select('+snapshot.answerKey +snapshot.explanation')
+    .byTenant(instituteId)
+    .lean();
+  if (!targetVer || !targetVer.snapshot) {
+    throw AppError.notFound(`Version ${version} does not exist for this question.`);
+  }
+
+  // Preserve current live version snapshot before advancing if missing
+  const curExists = await QuestionVersion.exists({ questionId: existing._id, version: existing.version }).byTenant(instituteId);
+  if (!curExists) {
+    await recordQuestionVersion({
+      instituteId,
+      question: existing,
+      changeType: 'updated',
+      changeNote: 'Preserved snapshot prior to version restore',
+      changedBy: access.userId,
+    });
+  }
+
+  const snap = targetVer.snapshot;
+  const { allFileIds } = await accessSvc.validateAcademicAndFileReferences({
+    access,
+    ctx,
+    payload: {
+      branchId: snap.branchId || null,
+      academicSessionId: snap.academicSessionId || null,
+      courseId: snap.courseId || null,
+      subjectId: snap.subjectId || null,
+      options: snap.options || [],
+      attachmentFileIds: snap.attachmentFileIds || [],
+    },
+  });
+
+  existing.branchId = snap.branchId || null;
+  existing.academicSessionId = snap.academicSessionId || null;
+  existing.courseId = snap.courseId || null;
+  existing.subjectId = snap.subjectId || null;
+  existing.chapterNumber = snap.chapterNumber ?? null;
+  existing.chapterTitle = snap.chapterTitle || '';
+  existing.topic = snap.topic || '';
+  existing.learningOutcome = snap.learningOutcome || '';
+  existing.questionType = snap.questionType;
+  existing.questionText = snap.questionText;
+  existing.options = snap.options || [];
+  existing.typeConfig = snap.typeConfig || {};
+  existing.answerKey = snap.answerKey || {};
+  existing.explanation = snap.explanation || '';
+  existing.difficulty = snap.difficulty;
+  existing.marks = snap.marks;
+  existing.negativeMarks = snap.negativeMarks || 0;
+  existing.partialMarkingAllowed = Boolean(snap.partialMarkingAllowed);
+  existing.tags = Array.isArray(snap.tags) ? [...snap.tags] : [];
+  existing.attachmentFileIds = snap.attachmentFileIds || [];
+  existing.status = snap.status === QUESTION_STATUSES.ARCHIVED ? QUESTION_STATUSES.DRAFT : snap.status || QUESTION_STATUSES.DRAFT;
+  existing.version = Number(existing.version || 1) + 1;
+  existing.updatedBy = access.userId;
+
+  await existing.save();
+
+  await recordQuestionVersion({
+    instituteId,
+    question: existing,
+    changeType: 'restored',
+    changeNote: changeNote || `Restored content from v${version}`,
+    changedBy: access.userId,
+  });
+
+  await bindQuestionFiles(instituteId, existing._id, allFileIds);
+
+  const [hydrated] = await hydrateQuestions(instituteId, [existing], access, ctx, { includeAnswerKey: true });
+  return hydrated;
+};
+
 module.exports = {
   normalizeOptionsInput,
   normalizeAnswerKeyInput,
@@ -886,6 +1105,10 @@ module.exports = {
   checkDuplicate,
   createQuestion,
   getQuestionById,
+  previewQuestion,
+  listQuestionVersions,
+  getQuestionVersion,
+  restoreQuestionVersion,
   listQuestions,
   updateQuestion,
   archiveQuestion,

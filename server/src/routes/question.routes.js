@@ -19,6 +19,10 @@ router.post('/check-duplicate', requirePermission(PERMISSIONS.QUESTION_READ), ct
 router.post('/', requirePermission(PERMISSIONS.QUESTION_CREATE), ctrl.createQuestion);
 router.get('/', requirePermission(PERMISSIONS.QUESTION_READ), ctrl.listQuestions);
 router.get('/:id', requirePermission(PERMISSIONS.QUESTION_READ), ctrl.getQuestionById);
+router.get('/:id/preview', requirePermission(PERMISSIONS.QUESTION_READ), ctrl.previewQuestion);
+router.get('/:id/versions', requirePermission(PERMISSIONS.QUESTION_READ), ctrl.listQuestionVersions);
+router.get('/:id/versions/:version', requirePermission(PERMISSIONS.QUESTION_READ), ctrl.getQuestionVersion);
+router.post('/:id/versions/:version/restore', requirePermission(PERMISSIONS.QUESTION_UPDATE), ctrl.restoreQuestionVersion);
 router.patch('/:id', requirePermission(PERMISSIONS.QUESTION_UPDATE), ctrl.updateQuestion);
 router.post('/:id/archive', requirePermission(PERMISSIONS.QUESTION_ARCHIVE), ctrl.archiveQuestion);
 router.post('/:id/restore', requirePermission(PERMISSIONS.QUESTION_UPDATE), ctrl.restoreQuestion);

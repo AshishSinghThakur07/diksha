@@ -5,10 +5,13 @@ const questionService = require('../services/question.service');
 const {
   parse,
   questionIdParamSchema,
+  versionParamSchema,
   createQuestionSchema,
   updateQuestionSchema,
   checkDuplicateSchema,
   listQuestionsQuerySchema,
+  previewQuestionQuerySchema,
+  restoreVersionSchema,
   summaryQuerySchema,
 } = require('../validators/questionBank.validator');
 
@@ -134,6 +137,70 @@ const restoreQuestion = async (req, res, next) => {
   }
 };
 
+const previewQuestion = async (req, res, next) => {
+  try {
+    const { id } = parse(questionIdParamSchema, req.params);
+    const query = parse(previewQuestionQuerySchema, req.query);
+    const data = await questionService.previewQuestion({
+      access: req.access,
+      questionId: id,
+      includeAnswerKey: Boolean(query.includeAnswerKey),
+    });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const listQuestionVersions = async (req, res, next) => {
+  try {
+    const { id } = parse(questionIdParamSchema, req.params);
+    const data = await questionService.listQuestionVersions({
+      access: req.access,
+      questionId: id,
+    });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getQuestionVersion = async (req, res, next) => {
+  try {
+    const { id, version } = parse(versionParamSchema, req.params);
+    const query = parse(previewQuestionQuerySchema, req.query);
+    const versionRecord = await questionService.getQuestionVersion({
+      access: req.access,
+      questionId: id,
+      version,
+      includeAnswerKey: query.includeAnswerKey !== false,
+    });
+    res.status(200).json({ success: true, data: { versionRecord } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const restoreQuestionVersion = async (req, res, next) => {
+  try {
+    const { id, version } = parse(versionParamSchema, req.params);
+    const { changeNote } = parse(restoreVersionSchema, req.body || {});
+    const question = await questionService.restoreQuestionVersion({
+      access: req.access,
+      questionId: id,
+      version,
+      changeNote,
+    });
+    res.status(200).json({
+      success: true,
+      message: `Question restored to content from version ${version} as a new version.`,
+      data: { question },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getMetadata,
   getSummary,
@@ -141,6 +208,10 @@ module.exports = {
   createQuestion,
   listQuestions,
   getQuestionById,
+  previewQuestion,
+  listQuestionVersions,
+  getQuestionVersion,
+  restoreQuestionVersion,
   updateQuestion,
   archiveQuestion,
   restoreQuestion,
