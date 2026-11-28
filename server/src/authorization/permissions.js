@@ -268,6 +268,18 @@ const EVALUATION = Object.freeze({
   EVALUATION_RE_EVALUATE: 'evaluation.re_evaluate',
 });
 
+// Quiz System (Module 32). Staff manages institute/batch quizzes; Students play assigned/self-practice
+// quizzes & read authorized results; Parents hold read-only visibility for children's quizzes.
+const QUIZ = Object.freeze({
+  QUIZ_CREATE:          'quiz.create',
+  QUIZ_READ:            'quiz.read',
+  QUIZ_UPDATE:          'quiz.update',
+  QUIZ_PUBLISH:         'quiz.publish',
+  QUIZ_ARCHIVE:         'quiz.archive',
+  QUIZ_ATTEMPT:         'quiz.attempt',
+  QUIZ_CREATE_PRACTICE: 'quiz.create_practice',
+});
+
 const PERMISSIONS = Object.freeze({
   ...BRANCH,
   ...SAAS,
@@ -294,6 +306,7 @@ const PERMISSIONS = Object.freeze({
   ...ASSESSMENT,
   ...ASSESSMENT_ATTEMPT,
   ...EVALUATION,
+  ...QUIZ,
 });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
@@ -320,6 +333,7 @@ const QUESTION_BANK_PERMISSIONS = Object.freeze(Object.values(QUESTION_BANK));
 const ASSESSMENT_PERMISSIONS = Object.freeze(Object.values(ASSESSMENT));
 const ASSESSMENT_ATTEMPT_PERMISSIONS = Object.freeze(Object.values(ASSESSMENT_ATTEMPT));
 const EVALUATION_PERMISSIONS = Object.freeze(Object.values(EVALUATION));
+const QUIZ_PERMISSIONS = Object.freeze(Object.values(QUIZ));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ASSESSMENT_ATTEMPT_STAFF_PERMISSIONS = Object.freeze([
@@ -332,6 +346,14 @@ const EVALUATION_STAFF_PERMISSIONS = Object.freeze([
   EVALUATION.EVALUATION_GRADE,
   EVALUATION.EVALUATION_FINALIZE,
   EVALUATION.EVALUATION_RE_EVALUATE,
+]);
+
+const QUIZ_STAFF_PERMISSIONS = Object.freeze([
+  QUIZ.QUIZ_CREATE,
+  QUIZ.QUIZ_READ,
+  QUIZ.QUIZ_UPDATE,
+  QUIZ.QUIZ_PUBLISH,
+  QUIZ.QUIZ_ARCHIVE,
 ]);
 
 const ASSIGNMENT_STAFF_PERMISSIONS = Object.freeze(
@@ -396,6 +418,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...ASSESSMENT_PERMISSIONS,
     ...ASSESSMENT_ATTEMPT_STAFF_PERMISSIONS,
     ...EVALUATION_STAFF_PERMISSIONS,
+    ...QUIZ_STAFF_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -459,6 +482,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...ASSESSMENT_PERMISSIONS,
     ...ASSESSMENT_ATTEMPT_STAFF_PERMISSIONS,
     ...EVALUATION_STAFF_PERMISSIONS,
+    ...QUIZ_STAFF_PERMISSIONS,
   ]),
   // Tutor marks/inspects attendance, manages scoped announcements, and curates assigned batch study materials.
   [ROLES.TUTOR]:   new Set([
@@ -493,6 +517,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...ASSESSMENT_PERMISSIONS,
     ...ASSESSMENT_ATTEMPT_STAFF_PERMISSIONS,
     ...EVALUATION_STAFF_PERMISSIONS,
+    ...QUIZ_STAFF_PERMISSIONS,
   ]),
   [ROLES.STUDENT]: new Set([
     BRANCH.BRANCH_READ,
@@ -517,6 +542,9 @@ const ROLE_PERMISSIONS = Object.freeze({
     ASSESSMENT_ATTEMPT.ASSESSMENT_ATTEMPT_SAVE,
     ASSESSMENT_ATTEMPT.ASSESSMENT_ATTEMPT_SUBMIT,
     EVALUATION.EVALUATION_READ_OWN,
+    QUIZ.QUIZ_READ,
+    QUIZ.QUIZ_ATTEMPT,
+    QUIZ.QUIZ_CREATE_PRACTICE,
     NOTIFICATION.NOTIFICATION_READ,
     NOTIFICATION.NOTIFICATION_MANAGE,
   ]),
@@ -534,6 +562,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ASSESSMENT.ASSESSMENT_READ,
     ASSESSMENT_ATTEMPT.ASSESSMENT_ATTEMPT_READ_OWN,
     EVALUATION.EVALUATION_READ_OWN,
+    QUIZ.QUIZ_READ,
     NOTIFICATION.NOTIFICATION_READ,
     NOTIFICATION.NOTIFICATION_MANAGE,
   ]),
@@ -601,6 +630,9 @@ module.exports = {
   EVALUATION,
   EVALUATION_PERMISSIONS,
   EVALUATION_STAFF_PERMISSIONS,
+  QUIZ,
+  QUIZ_PERMISSIONS,
+  QUIZ_STAFF_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,
