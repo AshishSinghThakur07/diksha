@@ -52,6 +52,7 @@ describe('GET /api/branches/context', () => {
     assert.deepEqual(admin.body.data.permissions.sort(), [
       'announcement.archive', 'announcement.create', 'announcement.delete', 'announcement.publish', 'announcement.read', 'announcement.update', 'announcement.view_receipts',
       'assessment.archive', 'assessment.close', 'assessment.create', 'assessment.publish', 'assessment.read', 'assessment.update',
+      'assessment_attempt.manage', 'assessment_attempt.read',
       'assignment.archive', 'assignment.close', 'assignment.create', 'assignment.delete', 'assignment.evaluate', 'assignment.publish', 'assignment.read', 'assignment.update',
       'attendance.create', 'attendance.delete', 'attendance.read', 'attendance.update', 'attendance.view_analytics',
       'batch.create', 'batch.manage_students', 'batch.manage_tutors', 'batch.read', 'batch.update',
@@ -75,6 +76,7 @@ describe('GET /api/branches/context', () => {
     assert.deepEqual(tutor.body.data.permissions.sort(), [
       'announcement.archive', 'announcement.create', 'announcement.publish', 'announcement.read', 'announcement.update', 'announcement.view_receipts',
       'assessment.archive', 'assessment.close', 'assessment.create', 'assessment.publish', 'assessment.read', 'assessment.update',
+      'assessment_attempt.manage', 'assessment_attempt.read',
       'assignment.archive', 'assignment.close', 'assignment.create', 'assignment.delete', 'assignment.evaluate', 'assignment.publish', 'assignment.read', 'assignment.update',
       'attendance.create', 'attendance.read', 'attendance.read_own', 'attendance.update', 'attendance.view_analytics',
       'branch.read',

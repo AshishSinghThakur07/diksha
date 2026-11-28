@@ -247,6 +247,17 @@ const ASSESSMENT = Object.freeze({
   ASSESSMENT_ARCHIVE: 'assessment.archive',
 });
 
+// Assessment Attempt Runtime (Module 30). Students own starting/saving/submitting their attempts;
+// staff read/manage attempts within branch/batch scope; Parent holds read_own; Super Admin holds none.
+const ASSESSMENT_ATTEMPT = Object.freeze({
+  ASSESSMENT_ATTEMPT_START:    'assessment_attempt.start',
+  ASSESSMENT_ATTEMPT_READ_OWN: 'assessment_attempt.read_own',
+  ASSESSMENT_ATTEMPT_SAVE:     'assessment_attempt.save',
+  ASSESSMENT_ATTEMPT_SUBMIT:   'assessment_attempt.submit',
+  ASSESSMENT_ATTEMPT_READ:     'assessment_attempt.read',
+  ASSESSMENT_ATTEMPT_MANAGE:   'assessment_attempt.manage',
+});
+
 const PERMISSIONS = Object.freeze({
   ...BRANCH,
   ...SAAS,
@@ -271,6 +282,7 @@ const PERMISSIONS = Object.freeze({
   ...QUESTION,
   ...QUESTION_BANK,
   ...ASSESSMENT,
+  ...ASSESSMENT_ATTEMPT,
 });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
@@ -295,7 +307,13 @@ const NOTIFICATION_PERMISSIONS = Object.freeze(Object.values(NOTIFICATION));
 const QUESTION_PERMISSIONS = Object.freeze(Object.values(QUESTION));
 const QUESTION_BANK_PERMISSIONS = Object.freeze(Object.values(QUESTION_BANK));
 const ASSESSMENT_PERMISSIONS = Object.freeze(Object.values(ASSESSMENT));
+const ASSESSMENT_ATTEMPT_PERMISSIONS = Object.freeze(Object.values(ASSESSMENT_ATTEMPT));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
+
+const ASSESSMENT_ATTEMPT_STAFF_PERMISSIONS = Object.freeze([
+  ASSESSMENT_ATTEMPT.ASSESSMENT_ATTEMPT_READ,
+  ASSESSMENT_ATTEMPT.ASSESSMENT_ATTEMPT_MANAGE,
+]);
 
 const ASSIGNMENT_STAFF_PERMISSIONS = Object.freeze(
   ASSIGNMENT_PERMISSIONS.filter((p) => p !== ASSIGNMENT.ASSIGNMENT_SUBMIT)
@@ -357,6 +375,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...QUESTION_PERMISSIONS,
     ...QUESTION_BANK_PERMISSIONS,
     ...ASSESSMENT_PERMISSIONS,
+    ...ASSESSMENT_ATTEMPT_STAFF_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -418,6 +437,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...QUESTION_PERMISSIONS,
     ...QUESTION_BANK_PERMISSIONS,
     ...ASSESSMENT_PERMISSIONS,
+    ...ASSESSMENT_ATTEMPT_STAFF_PERMISSIONS,
   ]),
   // Tutor marks/inspects attendance, manages scoped announcements, and curates assigned batch study materials.
   [ROLES.TUTOR]:   new Set([
@@ -450,6 +470,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...QUESTION_PERMISSIONS,
     ...QUESTION_BANK_PERMISSIONS,
     ...ASSESSMENT_PERMISSIONS,
+    ...ASSESSMENT_ATTEMPT_STAFF_PERMISSIONS,
   ]),
   [ROLES.STUDENT]: new Set([
     BRANCH.BRANCH_READ,
@@ -469,6 +490,10 @@ const ROLE_PERMISSIONS = Object.freeze({
     ASSIGNMENT.ASSIGNMENT_READ,
     ASSIGNMENT.ASSIGNMENT_SUBMIT,
     ASSESSMENT.ASSESSMENT_READ,
+    ASSESSMENT_ATTEMPT.ASSESSMENT_ATTEMPT_START,
+    ASSESSMENT_ATTEMPT.ASSESSMENT_ATTEMPT_READ_OWN,
+    ASSESSMENT_ATTEMPT.ASSESSMENT_ATTEMPT_SAVE,
+    ASSESSMENT_ATTEMPT.ASSESSMENT_ATTEMPT_SUBMIT,
     NOTIFICATION.NOTIFICATION_READ,
     NOTIFICATION.NOTIFICATION_MANAGE,
   ]),
@@ -484,6 +509,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     STUDY_MATERIAL.STUDY_MATERIAL_READ,
     ASSIGNMENT.ASSIGNMENT_READ,
     ASSESSMENT.ASSESSMENT_READ,
+    ASSESSMENT_ATTEMPT.ASSESSMENT_ATTEMPT_READ_OWN,
     NOTIFICATION.NOTIFICATION_READ,
     NOTIFICATION.NOTIFICATION_MANAGE,
   ]),
@@ -545,6 +571,9 @@ module.exports = {
   QUESTION_BANK_PERMISSIONS,
   ASSESSMENT,
   ASSESSMENT_PERMISSIONS,
+  ASSESSMENT_ATTEMPT,
+  ASSESSMENT_ATTEMPT_PERMISSIONS,
+  ASSESSMENT_ATTEMPT_STAFF_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,
