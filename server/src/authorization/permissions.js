@@ -236,6 +236,17 @@ const QUESTION_BANK = Object.freeze({
   QUESTION_BANK_MANAGE_ITEMS: 'question_bank.manage_items',
 });
 
+// Assessment Builder (Module 29). Student/Parent receive read-only access strictly to published/active/closed
+// assessments in their assigned batches (never drafts or answer keys); Super Admin holds none.
+const ASSESSMENT = Object.freeze({
+  ASSESSMENT_CREATE:  'assessment.create',
+  ASSESSMENT_READ:    'assessment.read',
+  ASSESSMENT_UPDATE:  'assessment.update',
+  ASSESSMENT_PUBLISH: 'assessment.publish',
+  ASSESSMENT_CLOSE:   'assessment.close',
+  ASSESSMENT_ARCHIVE: 'assessment.archive',
+});
+
 const PERMISSIONS = Object.freeze({
   ...BRANCH,
   ...SAAS,
@@ -259,6 +270,7 @@ const PERMISSIONS = Object.freeze({
   ...NOTIFICATION,
   ...QUESTION,
   ...QUESTION_BANK,
+  ...ASSESSMENT,
 });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
@@ -282,6 +294,7 @@ const ASSIGNMENT_PERMISSIONS = Object.freeze(Object.values(ASSIGNMENT));
 const NOTIFICATION_PERMISSIONS = Object.freeze(Object.values(NOTIFICATION));
 const QUESTION_PERMISSIONS = Object.freeze(Object.values(QUESTION));
 const QUESTION_BANK_PERMISSIONS = Object.freeze(Object.values(QUESTION_BANK));
+const ASSESSMENT_PERMISSIONS = Object.freeze(Object.values(ASSESSMENT));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ASSIGNMENT_STAFF_PERMISSIONS = Object.freeze(
@@ -343,6 +356,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...NOTIFICATION_PERMISSIONS,
     ...QUESTION_PERMISSIONS,
     ...QUESTION_BANK_PERMISSIONS,
+    ...ASSESSMENT_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -403,6 +417,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...NOTIFICATION_PERMISSIONS,
     ...QUESTION_PERMISSIONS,
     ...QUESTION_BANK_PERMISSIONS,
+    ...ASSESSMENT_PERMISSIONS,
   ]),
   // Tutor marks/inspects attendance, manages scoped announcements, and curates assigned batch study materials.
   [ROLES.TUTOR]:   new Set([
@@ -434,6 +449,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...NOTIFICATION_PERMISSIONS,
     ...QUESTION_PERMISSIONS,
     ...QUESTION_BANK_PERMISSIONS,
+    ...ASSESSMENT_PERMISSIONS,
   ]),
   [ROLES.STUDENT]: new Set([
     BRANCH.BRANCH_READ,
@@ -452,6 +468,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     STUDY_MATERIAL.STUDY_MATERIAL_READ,
     ASSIGNMENT.ASSIGNMENT_READ,
     ASSIGNMENT.ASSIGNMENT_SUBMIT,
+    ASSESSMENT.ASSESSMENT_READ,
     NOTIFICATION.NOTIFICATION_READ,
     NOTIFICATION.NOTIFICATION_MANAGE,
   ]),
@@ -466,6 +483,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     FILE.FILE_READ,
     STUDY_MATERIAL.STUDY_MATERIAL_READ,
     ASSIGNMENT.ASSIGNMENT_READ,
+    ASSESSMENT.ASSESSMENT_READ,
     NOTIFICATION.NOTIFICATION_READ,
     NOTIFICATION.NOTIFICATION_MANAGE,
   ]),
@@ -525,6 +543,8 @@ module.exports = {
   QUESTION_PERMISSIONS,
   QUESTION_BANK,
   QUESTION_BANK_PERMISSIONS,
+  ASSESSMENT,
+  ASSESSMENT_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,

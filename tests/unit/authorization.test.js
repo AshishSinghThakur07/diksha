@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { src } = require('../helpers/server');
 
 const { ROLES, toCanonicalRole } = src('authorization/roles');
-const { PERMISSIONS, ALL_PERMISSIONS, BRANCH_PERMISSIONS, TUTOR_PERMISSIONS, BATCH_PERMISSIONS, USER_PERMISSIONS, PARENT_PORTAL_PERMISSIONS, NOTIFICATION_PERMISSIONS, QUESTION_PERMISSIONS, QUESTION_BANK_PERMISSIONS, roleHasPermission, permissionsForRole } = src('authorization/permissions');
+const { PERMISSIONS, ALL_PERMISSIONS, BRANCH_PERMISSIONS, TUTOR_PERMISSIONS, BATCH_PERMISSIONS, USER_PERMISSIONS, PARENT_PORTAL_PERMISSIONS, NOTIFICATION_PERMISSIONS, QUESTION_PERMISSIONS, QUESTION_BANK_PERMISSIONS, ASSESSMENT_PERMISSIONS, roleHasPermission, permissionsForRole } = src('authorization/permissions');
 const { buildAccessContext, decide, can, permissionsOn, branchScopeFilter, REASONS } = src('authorization/accessContext');
 
 const oid = (n) => String(n).padStart(24, '0');
@@ -80,6 +80,7 @@ describe('role → permission matrix', () => {
       ...NOTIFICATION_PERMISSIONS,
       ...QUESTION_PERMISSIONS,
       ...QUESTION_BANK_PERMISSIONS,
+      ...ASSESSMENT_PERMISSIONS,
     ],
     [ROLES.BRANCH_ADMIN]: [
       P.BRANCH_READ, P.BRANCH_UPDATE, P.BRANCH_MANAGE_SETTINGS, P.BRANCH_READ_MEMBERS, P.ENTITLEMENT_READ, P.DASHBOARD_BRANCH,
@@ -105,6 +106,7 @@ describe('role → permission matrix', () => {
       ...NOTIFICATION_PERMISSIONS,
       ...QUESTION_PERMISSIONS,
       ...QUESTION_BANK_PERMISSIONS,
+      ...ASSESSMENT_PERMISSIONS,
     ],
     [ROLES.TUTOR]: [
       P.BRANCH_READ, P.ENTITLEMENT_READ, P.TIMETABLE_READ_OWN,
@@ -117,6 +119,7 @@ describe('role → permission matrix', () => {
       ...NOTIFICATION_PERMISSIONS,
       ...QUESTION_PERMISSIONS,
       ...QUESTION_BANK_PERMISSIONS,
+      ...ASSESSMENT_PERMISSIONS,
     ],
     [ROLES.STUDENT]: [
       P.BRANCH_READ, P.ENTITLEMENT_READ, P.TIMETABLE_READ_OWN, P.ATTENDANCE_READ_OWN, P.ANNOUNCEMENT_READ,
@@ -124,6 +127,7 @@ describe('role → permission matrix', () => {
       P.FILE_UPLOAD, P.FILE_READ, P.FILE_DELETE,
       P.STUDY_MATERIAL_READ,
       P.ASSIGNMENT_READ, P.ASSIGNMENT_SUBMIT,
+      P.ASSESSMENT_READ,
       P.NOTIFICATION_READ, P.NOTIFICATION_MANAGE,
     ],
     [ROLES.PARENT]: [
@@ -132,6 +136,7 @@ describe('role → permission matrix', () => {
       P.FILE_READ,
       P.STUDY_MATERIAL_READ,
       P.ASSIGNMENT_READ,
+      P.ASSESSMENT_READ,
       P.NOTIFICATION_READ, P.NOTIFICATION_MANAGE,
     ],
   };
