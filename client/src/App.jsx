@@ -47,6 +47,7 @@ import CommunityPage from './pages/community/CommunityPage';
 import FilesPage from './pages/files/FilesPage';
 import StudyMaterialsPage from './pages/studyMaterials/StudyMaterialsPage';
 import AssignmentsPage from './pages/assignments/AssignmentsPage';
+import AssessmentsPage from './pages/assessments/AssessmentsPage';
 import QuestionBankPage from './pages/questionBank/QuestionBankPage';
 import NotificationsPage from './pages/notifications/NotificationsPage';
 import LearningDashboardPage from './pages/learning/LearningDashboardPage';
@@ -212,6 +213,7 @@ const AppRoutes = () => (
       {/* Study Material Management (Module 22) */}
       <Route path="/dashboard/material" element={<ProtectedRoute><StudyMaterialsPage /></ProtectedRoute>} />
       <Route path="/dashboard/assignments" element={<ProtectedRoute><AssignmentsPage /></ProtectedRoute>} />
+      <Route path="/dashboard/assessments" element={<ProtectedRoute><AssessmentsPage /></ProtectedRoute>} />
       <Route path="/dashboard/question-bank" element={<ProtectedRoute><QuestionBankPage /></ProtectedRoute>} />
       <Route path="/dashboard/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
 
