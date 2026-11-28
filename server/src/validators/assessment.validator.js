@@ -187,6 +187,7 @@ const poolRuleInputSchema = z.strictObject({
   questionBankId: optionalObjectId,
   subjectId: optionalObjectId,
   chapterNumber: z.union([z.coerce.number().int().min(1).max(999), z.null(), z.literal('')]).optional().transform((v) => (v === '' ? null : v ?? null)),
+  topic: safeOptionalText(150, 'Topic').optional(),
   difficulty: z.enum(['all', ...DIFFICULTY_LEVELS]).optional().default('all'),
   questionType: z.enum(['all', ...QUESTION_TYPES]).optional().default('all'),
   requestedCount: z.coerce.number().int().min(1).max(200),

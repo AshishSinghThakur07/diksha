@@ -10,6 +10,7 @@ const Batch = require('../models/Batch');
 const Branch = require('../models/Branch');
 const Course = require('../models/Course');
 const CourseSubject = require('../models/CourseSubject');
+const File = require('../models/File');
 const Question = require('../models/Question');
 const { QUESTION_STATUSES } = Question;
 const QuestionBankItem = require('../models/QuestionBankItem');
@@ -30,7 +31,7 @@ const { PERMISSIONS, roleHasPermission } = require('../authorization/permissions
 const { ROLES, toCanonicalRole } = require('../authorization/roles');
 const AppError = require('../utils/AppError');
 const accessSvc = require('./assessmentAccess.service');
-const { sanitizeQuestionForDelivery, roundMarks } = require('./questions/advancedQuestionContracts');
+const { roundMarks } = require('./questions/advancedQuestionContracts');
 const { createSeededRng } = require('./mcq/mcqRandomization.service');
 
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -236,16 +237,54 @@ const recomputeAssessmentTotals = async ({ instituteId, assessmentId, assessment
   return { questionCount, totalMarks, assessment: updated };
 };
 
-const buildFrozenSnapshotFields = (q) => {
-  const delivery = sanitizeQuestionForDelivery({ question: q, seed: `snapshot-${q._id}` });
-  const rawKey = q.answerKey ? (typeof q.answerKey.toObject === 'function' ? q.answerKey.toObject() : { ...q.answerKey }) : {};
+const hydrateAttachmentMap = async (instituteId, questions = []) => {
+  const fileIds = [...new Set(questions.flatMap((q) => q.attachmentFileIds || []).filter(Boolean).map(String))];
+  if (fileIds.length === 0) return new Map();
+  const files = await File.find({ _id: { $in: fileIds }, status: 'active' })
+    .byTenant(instituteId)
+    .select('originalName mimeType sizeBytes extension')
+    .lean();
+  return new Map(
+    files.map((f) => [
+      String(f._id),
+      {
+        id: String(f._id),
+        originalName: f.originalName,
+        mimeType: f.mimeType,
+        sizeBytes: f.sizeBytes,
+        extension: f.extension,
+      },
+    ])
+  );
+};
+
+const buildFrozenSnapshotFields = (q, fileMap = new Map()) => {
+  const rawTc = q.typeConfig
+    ? typeof q.typeConfig.toObject === 'function'
+      ? q.typeConfig.toObject()
+      : JSON.parse(JSON.stringify(q.typeConfig))
+    : {};
+  const rawKey = q.answerKey
+    ? typeof q.answerKey.toObject === 'function'
+      ? q.answerKey.toObject()
+      : JSON.parse(JSON.stringify(q.answerKey))
+    : {};
+  const frozenOptions = (q.options || []).map((o, idx) => ({
+    optionId: o.optionId,
+    text: o.text,
+    attachmentFileId: o.attachmentFileId || null,
+    order: o.order ?? idx + 1,
+    displayLabel: String.fromCharCode(65 + idx),
+  }));
+  const frozenAttachments = (q.attachmentFileIds || []).map((id) => fileMap.get(String(id))).filter(Boolean);
+
   return {
     questionSnapshot: {
-      questionText: delivery.questionText,
-      options: delivery.options || [],
-      typeConfig: delivery.typeConfig || {},
+      questionText: q.questionText,
+      options: frozenOptions,
+      typeConfig: rawTc,
       attachmentFileIds: (q.attachmentFileIds || []).map((id) => id),
-      attachments: delivery.attachments || [],
+      attachments: frozenAttachments,
       difficulty: q.difficulty || 'medium',
       topic: q.topic || '',
       chapterNumber: q.chapterNumber ?? null,
@@ -519,6 +558,7 @@ const addQuestions = async ({ access, assessmentId, items }) => {
     .select('+answerKey +explanation')
     .byTenant(instituteId);
   const qMap = new Map(questions.map((q) => [String(q._id), q]));
+  const fileMap = await hydrateAttachmentMap(instituteId, questions);
 
   const existingItems = await AssessmentQuestion.find({
     assessmentId: assessment._id,
@@ -557,7 +597,7 @@ const addQuestions = async ({ access, assessmentId, items }) => {
       });
     }
 
-    const frozen = buildFrozenSnapshotFields(qDoc);
+    const frozen = buildFrozenSnapshotFields(qDoc, fileMap);
     docsToInsert.push({
       instituteId,
       assessmentId: assessment._id,
@@ -721,6 +761,7 @@ const sampleRandomPool = async ({ access, assessmentId, payload }) => {
     }
     if (rule.subjectId || assessment.subjectId) query.subjectId = rule.subjectId || assessment.subjectId;
     if (rule.chapterNumber) query.chapterNumber = rule.chapterNumber;
+    if (rule.topic && String(rule.topic).trim()) query.topic = new RegExp(escapeRegex(String(rule.topic).trim()), 'i');
     if (rule.difficulty && rule.difficulty !== 'all') query.difficulty = rule.difficulty;
     if (rule.questionType && rule.questionType !== 'all') query.questionType = rule.questionType;
 
@@ -745,6 +786,7 @@ const sampleRandomPool = async ({ access, assessmentId, payload }) => {
     }
 
     const picked = shuffled.slice(0, rule.requestedCount);
+    const pickedFileMap = await hydrateAttachmentMap(instituteId, picked);
     for (const qDoc of picked) {
       chosenSet.add(String(qDoc._id));
       const marks = Number(qDoc.marks || 1);
@@ -770,7 +812,7 @@ const sampleRandomPool = async ({ access, assessmentId, payload }) => {
         questionType: qDoc.questionType,
         evaluationMethod: qDoc.evaluationMethod || 'auto',
         selectionOrigin: SELECTION_ORIGINS.RANDOM_POOL,
-        ...buildFrozenSnapshotFields(qDoc),
+        ...buildFrozenSnapshotFields(qDoc, pickedFileMap),
         createdBy: access.userId,
         updatedBy: access.userId,
       });
