@@ -2,13 +2,21 @@
 // Express HTTP request handlers for Interactive Quiz System (/api/quizzes, Module 32).
 
 const quizService = require('../services/quiz.service');
+const quizQuestionsSvc = require('../services/quizQuestions.service');
 const {
   parse,
   quizIdParamSchema,
   createQuizSchema,
   updateQuizSchema,
   listQuizzesQuerySchema,
+  selectQuizQuestionsSchema,
+  sampleQuizPoolSchema,
+  createSelfPracticeQuizSchema,
 } = require('../validators/quiz.validator');
+const { objectIdSchema } = require('../validators/branch.validator');
+const { z } = require('zod');
+
+const quizQuestionParamSchema = z.strictObject({ quizId: objectIdSchema, questionId: objectIdSchema });
 
 const createQuiz = async (req, res, next) => {
   try {
@@ -52,6 +60,48 @@ const updateQuiz = async (req, res, next) => {
   }
 };
 
+const selectQuestions = async (req, res, next) => {
+  try {
+    const { quizId } = parse(quizIdParamSchema, req.params);
+    const payload = parse(selectQuizQuestionsSchema, req.body || {});
+    const quiz = await quizQuestionsSvc.selectQuizQuestions({ access: req.access, quizId, payload });
+    res.status(200).json({ success: true, message: 'Quiz questions updated.', data: { quiz } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const removeQuestion = async (req, res, next) => {
+  try {
+    const { quizId, questionId } = parse(quizQuestionParamSchema, req.params);
+    const quiz = await quizQuestionsSvc.removeQuizQuestion({ access: req.access, quizId, questionId });
+    res.status(200).json({ success: true, message: 'Question removed from quiz.', data: { quiz } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const samplePool = async (req, res, next) => {
+  try {
+    const { quizId } = parse(quizIdParamSchema, req.params);
+    const payload = parse(sampleQuizPoolSchema, req.body || {});
+    const data = await quizQuestionsSvc.sampleQuizPool({ access: req.access, quizId, payload });
+    res.status(200).json({ success: true, message: 'Questions sampled cleanly.', data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const createSelfPractice = async (req, res, next) => {
+  try {
+    const payload = parse(createSelfPracticeQuizSchema, req.body || {});
+    const data = await quizQuestionsSvc.createSelfPracticeQuiz({ access: req.access, payload });
+    res.status(201).json({ success: true, message: 'Self-practice quiz ready.', data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const publishQuiz = async (req, res, next) => {
   try {
     const { quizId } = parse(quizIdParamSchema, req.params);
@@ -87,6 +137,10 @@ module.exports = {
   listQuizzes,
   getQuizById,
   updateQuiz,
+  selectQuestions,
+  removeQuestion,
+  samplePool,
+  createSelfPractice,
   publishQuiz,
   closeQuiz,
   archiveQuiz,
