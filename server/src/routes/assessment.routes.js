@@ -27,5 +27,10 @@ router.delete('/:id/questions/:questionId', requirePermission(PERMISSIONS.ASSESS
 router.post('/:id/sample-pool', requirePermission(PERMISSIONS.ASSESSMENT_UPDATE), ctrl.sampleRandomPool);
 router.post('/:id/validate-config', requirePermission(PERMISSIONS.ASSESSMENT_READ), ctrl.validateConfiguration);
 router.post('/:id/revision', requirePermission(PERMISSIONS.ASSESSMENT_CREATE), ctrl.createRevision);
+router.post('/:id/publish', requirePermission(PERMISSIONS.ASSESSMENT_PUBLISH), ctrl.publishAssessment);
+router.post('/:id/unpublish', requirePermission(PERMISSIONS.ASSESSMENT_PUBLISH), ctrl.unpublishAssessment);
+router.post('/:id/close', requirePermission(PERMISSIONS.ASSESSMENT_CLOSE), ctrl.closeAssessment);
+router.post('/:id/archive', requirePermission(PERMISSIONS.ASSESSMENT_ARCHIVE), ctrl.archiveAssessment);
+router.get('/:id/preview', requirePermission(PERMISSIONS.ASSESSMENT_READ), ctrl.previewAssessment);
 
 module.exports = router;

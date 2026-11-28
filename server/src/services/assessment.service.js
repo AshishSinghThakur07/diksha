@@ -31,8 +31,10 @@ const { PERMISSIONS, roleHasPermission } = require('../authorization/permissions
 const { ROLES, toCanonicalRole } = require('../authorization/roles');
 const AppError = require('../utils/AppError');
 const accessSvc = require('./assessmentAccess.service');
-const { roundMarks } = require('./questions/advancedQuestionContracts');
+const { roundMarks, sanitizeQuestionForDelivery } = require('./questions/advancedQuestionContracts');
 const { createSeededRng } = require('./mcq/mcqRandomization.service');
+const { ensureFreshAssessments } = require('../jobs/assessmentScheduler');
+const { onAssessmentPublished, onAssessmentScheduled, onAssessmentClosed } = require('./assessmentHooks.service');
 
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -123,6 +125,7 @@ const getSummary = async ({ access, query = {} }) => {
   if (!roleHasPermission(access.role, PERMISSIONS.ASSESSMENT_READ)) {
     throw AppError.forbidden('Your role does not have permission to view assessment summary.');
   }
+  await ensureFreshAssessments(instituteId);
   const ctx = await accessSvc.resolveAssessmentActorContext(access);
   const scopeFilter = accessSvc.buildAssessmentReadScopeFilter({ ctx });
   const andConditions = [scopeFilter, { status: { $ne: ASSESSMENT_STATUSES.ARCHIVED } }];
@@ -274,7 +277,6 @@ const buildFrozenSnapshotFields = (q, fileMap = new Map()) => {
     text: o.text,
     attachmentFileId: o.attachmentFileId || null,
     order: o.order ?? idx + 1,
-    displayLabel: String.fromCharCode(65 + idx),
   }));
   const frozenAttachments = (q.attachmentFileIds || []).map((id) => fileMap.get(String(id))).filter(Boolean);
 
@@ -378,6 +380,7 @@ const listAssessments = async ({ access, query = {} }) => {
   if (!roleHasPermission(access.role, PERMISSIONS.ASSESSMENT_READ)) {
     throw AppError.forbidden('Your role does not have permission to view assessments.');
   }
+  await ensureFreshAssessments(instituteId);
 
   const ctx = await accessSvc.resolveAssessmentActorContext(access);
   const scopeFilter = accessSvc.buildAssessmentReadScopeFilter({ ctx });
@@ -442,6 +445,7 @@ const getAssessmentById = async ({ access, assessmentId, includeAnswerKey = fals
   if (!roleHasPermission(access.role, PERMISSIONS.ASSESSMENT_READ)) {
     throw AppError.forbidden('Your role does not have permission to read assessments.');
   }
+  await ensureFreshAssessments(instituteId);
 
   const ctx = await accessSvc.resolveAssessmentActorContext(access);
   const doc = await Assessment.findOne({ _id: assessmentId }).byTenant(instituteId);
@@ -1030,6 +1034,247 @@ const validateConfiguration = async ({ access, assessmentId }) => {
   return evaluateConfigurationIssues({ instituteId, assessment: fresh });
 };
 
+const publishAssessment = async ({ access, assessmentId, payload = {} }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  const ctx = await accessSvc.resolveAssessmentActorContext(access);
+  const existing = await Assessment.findOne({ _id: assessmentId }).byTenant(instituteId);
+  if (!existing) throw AppError.notFound('Assessment not found.');
+
+  accessSvc.assertActorCanMutateAssessment({
+    access,
+    ctx,
+    assessment: existing,
+    permission: PERMISSIONS.ASSESSMENT_PUBLISH,
+  });
+
+  if (existing.status === ASSESSMENT_STATUSES.ARCHIVED) {
+    throw AppError.badRequest('Archived assessments cannot be published.', { code: 'ASSESSMENT_ARCHIVED' });
+  }
+  if (![ASSESSMENT_STATUSES.DRAFT, ASSESSMENT_STATUSES.SCHEDULED].includes(existing.status)) {
+    throw AppError.conflict(`Cannot publish assessment from status "${existing.status}".`, {
+      code: 'INVALID_STATUS_TRANSITION',
+    });
+  }
+
+  if (payload.scheduledPublishAt !== undefined) existing.scheduledPublishAt = payload.scheduledPublishAt;
+  if (payload.startsAt !== undefined) existing.startsAt = payload.startsAt;
+  if (payload.endsAt !== undefined) existing.endsAt = payload.endsAt;
+
+  await recomputeAssessmentTotals({ instituteId, assessmentId: existing._id, assessmentVersion: existing.assessmentVersion });
+  const fresh = await Assessment.findOne({ _id: assessmentId }).byTenant(instituteId);
+  if (payload.scheduledPublishAt !== undefined) fresh.scheduledPublishAt = payload.scheduledPublishAt;
+  if (payload.startsAt !== undefined) fresh.startsAt = payload.startsAt;
+  if (payload.endsAt !== undefined) fresh.endsAt = payload.endsAt;
+
+  const check = await evaluateConfigurationIssues({ instituteId, assessment: fresh });
+  if (!check.valid) {
+    throw AppError.badRequest(`Assessment configuration is incomplete: ${check.issues.join(' ')}`, {
+      code: 'INVALID_ASSESSMENT_CONFIGURATION',
+      details: { issues: check.issues },
+    });
+  }
+
+  const now = new Date();
+  if (fresh.endsAt && new Date(fresh.endsAt) <= now) {
+    throw AppError.badRequest('Assessment end time must be in the future when publishing.', {
+      code: 'INVALID_SCHEDULE_WINDOW',
+    });
+  }
+
+  fresh.snapshotLocked = true;
+  fresh.updatedBy = access.userId;
+
+  if (fresh.scheduledPublishAt && new Date(fresh.scheduledPublishAt) > now) {
+    fresh.status = ASSESSMENT_STATUSES.SCHEDULED;
+    await fresh.save();
+    await onAssessmentScheduled(fresh);
+  } else {
+    const startImmediate = !fresh.startsAt || new Date(fresh.startsAt) <= now;
+    fresh.status = startImmediate ? ASSESSMENT_STATUSES.ACTIVE : ASSESSMENT_STATUSES.PUBLISHED;
+    fresh.publishedAt = fresh.publishedAt || now;
+    fresh.publishedBy = access.userId;
+    await fresh.save();
+    await onAssessmentPublished(fresh);
+  }
+
+  const [hydrated] = await hydrateAssessments(instituteId, [fresh], access, ctx);
+  return hydrated;
+};
+
+const unpublishAssessment = async ({ access, assessmentId }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  const ctx = await accessSvc.resolveAssessmentActorContext(access);
+  const existing = await Assessment.findOne({ _id: assessmentId }).byTenant(instituteId);
+  if (!existing) throw AppError.notFound('Assessment not found.');
+
+  accessSvc.assertActorCanMutateAssessment({
+    access,
+    ctx,
+    assessment: existing,
+    permission: PERMISSIONS.ASSESSMENT_PUBLISH,
+  });
+
+  if (![ASSESSMENT_STATUSES.SCHEDULED, ASSESSMENT_STATUSES.PUBLISHED, ASSESSMENT_STATUSES.ACTIVE].includes(existing.status)) {
+    throw AppError.conflict(`Cannot unpublish assessment from status "${existing.status}".`, {
+      code: 'INVALID_STATUS_TRANSITION',
+    });
+  }
+  if ((existing.attemptCount || 0) > 0) {
+    throw AppError.conflict('Cannot unpublish an assessment that already has recorded student attempts. Create a new revision instead.', {
+      code: 'ATTEMPTS_ALREADY_RECORDED',
+    });
+  }
+
+  existing.status = ASSESSMENT_STATUSES.DRAFT;
+  existing.snapshotLocked = false;
+  existing.publishedAt = null;
+  existing.publishedBy = null;
+  existing.updatedBy = access.userId;
+  await existing.save();
+
+  const [hydrated] = await hydrateAssessments(instituteId, [existing], access, ctx);
+  return hydrated;
+};
+
+const closeAssessment = async ({ access, assessmentId }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  const ctx = await accessSvc.resolveAssessmentActorContext(access);
+  const existing = await Assessment.findOne({ _id: assessmentId }).byTenant(instituteId);
+  if (!existing) throw AppError.notFound('Assessment not found.');
+
+  accessSvc.assertActorCanMutateAssessment({
+    access,
+    ctx,
+    assessment: existing,
+    permission: PERMISSIONS.ASSESSMENT_CLOSE,
+  });
+
+  if (![ASSESSMENT_STATUSES.PUBLISHED, ASSESSMENT_STATUSES.ACTIVE].includes(existing.status)) {
+    throw AppError.conflict(`Only published or active assessments can be closed (current: "${existing.status}").`, {
+      code: 'INVALID_STATUS_TRANSITION',
+    });
+  }
+
+  existing.status = ASSESSMENT_STATUSES.CLOSED;
+  existing.closedAt = new Date();
+  existing.closedBy = access.userId;
+  existing.updatedBy = access.userId;
+  await existing.save();
+
+  await onAssessmentClosed(existing);
+  const [hydrated] = await hydrateAssessments(instituteId, [existing], access, ctx);
+  return hydrated;
+};
+
+const archiveAssessment = async ({ access, assessmentId }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  const ctx = await accessSvc.resolveAssessmentActorContext(access);
+  const existing = await Assessment.findOne({ _id: assessmentId }).byTenant(instituteId);
+  if (!existing) throw AppError.notFound('Assessment not found.');
+
+  accessSvc.assertActorCanMutateAssessment({
+    access,
+    ctx,
+    assessment: existing,
+    permission: PERMISSIONS.ASSESSMENT_ARCHIVE,
+  });
+
+  if (existing.status === ASSESSMENT_STATUSES.ARCHIVED) {
+    throw AppError.conflict('Assessment is already archived.', { code: 'ALREADY_ARCHIVED' });
+  }
+
+  existing.status = ASSESSMENT_STATUSES.ARCHIVED;
+  existing.archivedAt = new Date();
+  existing.archivedBy = access.userId;
+  existing.updatedBy = access.userId;
+  await existing.save();
+
+  const [hydrated] = await hydrateAssessments(instituteId, [existing], access, ctx);
+  return hydrated;
+};
+
+const previewAssessment = async ({ access, assessmentId, includeAnswerKey = false }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  if (!roleHasPermission(access.role, PERMISSIONS.ASSESSMENT_READ)) {
+    throw AppError.forbidden('Your role does not have permission to preview assessments.');
+  }
+  await ensureFreshAssessments(instituteId);
+
+  const ctx = await accessSvc.resolveAssessmentActorContext(access);
+  const assessment = await Assessment.findOne({ _id: assessmentId }).byTenant(instituteId);
+  if (!assessment || !accessSvc.canActorReadAssessment({ access, ctx, assessment })) {
+    throw AppError.notFound('Assessment not found.');
+  }
+
+  const [hydrated] = await hydrateAssessments(instituteId, [assessment], access, ctx);
+  const allowSecret = Boolean(includeAnswerKey) && accessSvc.canActorViewAnswerKeys({ access, ctx, assessment });
+
+  const qQuery = AssessmentQuestion.find({
+    assessmentId: assessment._id,
+    assessmentVersion: assessment.assessmentVersion,
+  })
+    .byTenant(instituteId)
+    .select('+snapshotAnswerKey +snapshotExplanation')
+    .sort({ order: 1, _id: 1 });
+  const rows = await qQuery;
+
+  const seed = `preview-${assessment._id}-v${assessment.assessmentVersion}`;
+  let previewQuestions = rows.map((row) => {
+    const snap = row.questionSnapshot || {};
+    const cleanOptions = (snap.options || []).map((o, idx) => ({
+      optionId: o.optionId,
+      text: o.text,
+      attachmentFileId: o.attachmentFileId || null,
+      order: o.order ?? idx + 1,
+    }));
+    const syntheticQ = {
+      _id: row.questionId,
+      version: row.questionVersion,
+      questionType: row.questionType,
+      evaluationMethod: row.evaluationMethod,
+      questionText: snap.questionText,
+      options: cleanOptions,
+      typeConfig: snap.typeConfig || {},
+      answerKey: row.snapshotAnswerKey || {},
+      explanation: row.snapshotExplanation || '',
+      marks: row.marks,
+      negativeMarks: row.negativeMarks,
+      partialMarkingAllowed: row.partialMarkingAllowed,
+      attachmentFileIds: snap.attachmentFileIds || [],
+      attachments: snap.attachments || [],
+      difficulty: snap.difficulty || 'medium',
+      topic: snap.topic || '',
+    };
+    const delivered = sanitizeQuestionForDelivery({
+      question: syntheticQ,
+      seed: assessment.shuffleOptions ? seed : `${seed}:canonical`,
+    });
+    return {
+      ...delivered,
+      assessmentQuestionId: String(row._id),
+      order: row.order,
+      sectionTitle: row.sectionTitle,
+      ...(allowSecret ? { answerKey: row.snapshotAnswerKey || {}, explanation: row.snapshotExplanation || '' } : {}),
+    };
+  });
+
+  if (assessment.shuffleQuestions && previewQuestions.length > 1) {
+    const rng = createSeededRng(`${seed}:order`);
+    const shuffled = [...previewQuestions];
+    for (let i = shuffled.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rng() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    previewQuestions = shuffled;
+  }
+
+  return {
+    assessment: hydrated,
+    questions: previewQuestions,
+    includeAnswerKey: allowSecret,
+  };
+};
+
 module.exports = {
   getSummary,
   getMetadata,
@@ -1044,6 +1289,11 @@ module.exports = {
   sampleRandomPool,
   validateConfiguration,
   createAssessmentRevision,
+  publishAssessment,
+  unpublishAssessment,
+  closeAssessment,
+  archiveAssessment,
+  previewAssessment,
   evaluateConfigurationIssues,
   recomputeAssessmentTotals,
   hydrateAssessments,

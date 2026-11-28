@@ -15,6 +15,7 @@ const {
   updateAssessmentQuestionSchema,
   reorderAssessmentQuestionsSchema,
   sampleRandomPoolSchema,
+  publishAssessmentSchema,
   createRevisionSchema,
 } = require('../validators/assessment.validator');
 
@@ -172,6 +173,66 @@ const createRevision = async (req, res, next) => {
   }
 };
 
+const publishAssessment = async (req, res, next) => {
+  try {
+    const { id } = parse(assessmentIdParamSchema, req.params);
+    const payload = parse(publishAssessmentSchema, req.body || {});
+    const assessment = await assessmentService.publishAssessment({ access: req.access, assessmentId: id, payload });
+    res.status(200).json({
+      success: true,
+      message: assessment.status === 'scheduled' ? 'Assessment scheduled for publication.' : 'Assessment published.',
+      data: { assessment },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const unpublishAssessment = async (req, res, next) => {
+  try {
+    const { id } = parse(assessmentIdParamSchema, req.params);
+    const assessment = await assessmentService.unpublishAssessment({ access: req.access, assessmentId: id });
+    res.status(200).json({ success: true, message: 'Assessment returned to draft.', data: { assessment } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const closeAssessment = async (req, res, next) => {
+  try {
+    const { id } = parse(assessmentIdParamSchema, req.params);
+    const assessment = await assessmentService.closeAssessment({ access: req.access, assessmentId: id });
+    res.status(200).json({ success: true, message: 'Assessment closed.', data: { assessment } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const archiveAssessment = async (req, res, next) => {
+  try {
+    const { id } = parse(assessmentIdParamSchema, req.params);
+    const assessment = await assessmentService.archiveAssessment({ access: req.access, assessmentId: id });
+    res.status(200).json({ success: true, message: 'Assessment archived.', data: { assessment } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const previewAssessment = async (req, res, next) => {
+  try {
+    const { id } = parse(assessmentIdParamSchema, req.params);
+    const query = parse(detailQuerySchema, req.query);
+    const data = await assessmentService.previewAssessment({
+      access: req.access,
+      assessmentId: id,
+      includeAnswerKey: Boolean(query.includeAnswerKey),
+    });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getSummary,
   getMetadata,
@@ -186,4 +247,9 @@ module.exports = {
   sampleRandomPool,
   validateConfiguration,
   createRevision,
+  publishAssessment,
+  unpublishAssessment,
+  closeAssessment,
+  archiveAssessment,
+  previewAssessment,
 };
