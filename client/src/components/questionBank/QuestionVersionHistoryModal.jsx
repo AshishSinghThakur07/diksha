@@ -48,6 +48,8 @@ export const QuestionVersionHistoryModal = ({ isOpen, onClose, question }) => {
     mutationFn: () => restoreQuestionVersion(questionId, selectedVersion, changeNote || `Restored content from v${selectedVersion}`),
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: ['questions'] });
+      queryClient.invalidateQueries({ queryKey: ['question-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['question-preview', questionId] });
       queryClient.invalidateQueries({ queryKey: ['question-versions', questionId] });
       queryClient.invalidateQueries({ queryKey: ['question-detail', questionId] });
       toast.success(`Restored v${selectedVersion} as new v${updated.version}.`);

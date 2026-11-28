@@ -166,12 +166,26 @@ export const QuestionList = ({
                   </Button>
                 )}
                 {q.capabilities?.canArchive && (
-                  <Button type="button" variant="ghost" size="sm" onClick={() => onArchive(q._id)}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label="Archive question"
+                    title="Archive question"
+                    onClick={() => onArchive(q._id)}
+                  >
                     <Archive className="w-3.5 h-3.5 text-amber-600" />
                   </Button>
                 )}
                 {q.capabilities?.canRestore && (
-                  <Button type="button" variant="ghost" size="sm" onClick={() => onRestore(q._id)}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label="Restore question"
+                    title="Restore question"
+                    onClick={() => onRestore(q._id)}
+                  >
                     <RotateCcw className="w-3.5 h-3.5 text-emerald-600" />
                   </Button>
                 )}

@@ -55,6 +55,7 @@ export const BulkImportExportModal = ({
         queryClient.invalidateQueries({ queryKey: ['questions'] });
         queryClient.invalidateQueries({ queryKey: ['question-summary'] });
         queryClient.invalidateQueries({ queryKey: ['question-banks'] });
+        queryClient.invalidateQueries({ queryKey: ['question-bank-meta'] });
         toast.success(`Imported ${data.importedCount} question(s).`);
       } else {
         toast.success(`Dry-run complete: ${data.validCount} valid row(s) ready to import.`);
