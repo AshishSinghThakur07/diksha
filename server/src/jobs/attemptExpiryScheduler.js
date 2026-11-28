@@ -6,6 +6,7 @@ const AssessmentAttempt = require('../models/AssessmentAttempt');
 const { SUBMISSION_POLICIES } = Assessment;
 const { ATTEMPT_STATUSES } = AssessmentAttempt;
 const { SUBMISSION_GRACE_BUFFER_MS } = require('../services/assessmentAttemptHelpers');
+const { processSubmittedAttemptSafely } = require('./evaluationScheduler');
 
 const lastAttemptSweepAt = new Map();
 const LAZY_ATTEMPT_SWEEP_COOLDOWN_MS = 5000;
@@ -49,7 +50,16 @@ const reconcileExpiredAttempts = async ({ instituteId = null, now = new Date(), 
           { new: true }
         ).byTenant(cand.instituteId);
 
-        if (claimed) stats.autoSubmittedCount += 1;
+        if (claimed) {
+          stats.autoSubmittedCount += 1;
+          await processSubmittedAttemptSafely({
+            instituteId: cand.instituteId,
+            attemptId: cand._id,
+            actorUserId: null,
+            actorLabel: 'system',
+            logger,
+          });
+        }
       } catch (err) {
         stats.errors += 1;
         if (process.env.NODE_ENV !== 'test') {

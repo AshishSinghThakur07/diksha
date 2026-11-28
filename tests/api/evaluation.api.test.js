@@ -208,7 +208,11 @@ describe('Module 31 Sprint 08 — Evaluation REST Endpoints & Background Reconci
     });
     await http.post(`/api/assessment-attempts/${attemptId}/submit`, { as: w.studentA1, body: {} });
 
-    // Background worker sweep picks up submitted attempt without HTTP trigger if ungraded
+    // Submit hook auto-evaluates immediately; clear and verify background reconciliation worker recovers cleanly too
+    assert.ok(await AssessmentEvaluation.findOne({ attemptId }).byTenant(w.A._id).lean());
+    await QuestionEvaluation.deleteMany({ attemptId }).byTenant(w.A._id);
+    await AssessmentEvaluation.deleteMany({ attemptId }).byTenant(w.A._id);
+
     startEvaluationScheduler({ intervalMs: 60000 });
     const sweep = await reconcilePendingEvaluations({ instituteId: w.A._id });
     assert.equal(sweep.evaluatedCount, 1);

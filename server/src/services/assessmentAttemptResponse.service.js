@@ -10,6 +10,7 @@ const AppError = require('../utils/AppError');
 const accessSvc = require('./assessmentAttemptAccess.service');
 const { MCQ_RESPONSE_STATUSES } = require('./mcq/mcqContracts');
 const { TYPE_ADAPTERS } = require('./questions/advancedQuestionContracts');
+const { processSubmittedAttemptSafely } = require('../jobs/evaluationScheduler');
 const {
   SUBMISSION_GRACE_BUFFER_MS,
   buildOptionMaskMaps,
@@ -584,6 +585,13 @@ const submitAttempt = async ({ access, attemptId, payload = {} }) => {
       code: 'ATTEMPT_ALREADY_SUBMITTED',
     });
   }
+
+  await processSubmittedAttemptSafely({
+    instituteId,
+    attemptId: claimed._id,
+    actorUserId: access.userId,
+    actorLabel: 'system',
+  });
 
   return buildSubmissionReceipt({ attemptDoc: claimed, counts, now, deduplicated: false });
 };
