@@ -37,11 +37,18 @@ export const RESPONSE_STATUS_META = Object.freeze({
   },
 });
 
-export function deriveQuestionResponseStatus({ visited = false, selectedOptionIds = [], flaggedForReview = false } = {}) {
-  const hasAnswer = Array.isArray(selectedOptionIds) && selectedOptionIds.length > 0;
+export function deriveQuestionResponseStatus({
+  visited = false,
+  selectedOptionIds = [],
+  flaggedForReview = false,
+  isAnswered = false,
+  responseStatus = '',
+} = {}) {
+  const hasAnswer = Boolean(isAnswered) || (Array.isArray(selectedOptionIds) && selectedOptionIds.length > 0);
   if (hasAnswer && flaggedForReview) return MCQ_RESPONSE_STATUSES.ANSWERED_AND_MARKED;
   if (hasAnswer) return MCQ_RESPONSE_STATUSES.ANSWERED;
   if (flaggedForReview) return MCQ_RESPONSE_STATUSES.MARKED_FOR_REVIEW;
+  if (responseStatus && responseStatus !== MCQ_RESPONSE_STATUSES.NOT_VISITED) return responseStatus;
   if (visited) return MCQ_RESPONSE_STATUSES.UNANSWERED;
   return MCQ_RESPONSE_STATUSES.NOT_VISITED;
 }

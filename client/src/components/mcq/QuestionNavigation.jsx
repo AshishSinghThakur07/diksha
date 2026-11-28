@@ -17,6 +17,9 @@ export const QuestionNavigation = ({
   onSelectIndex,
   onPrev,
   onNext,
+  canSelectIndex = null,
+  disablePrev = false,
+  disableNext = false,
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const tileRefs = useRef([]);
@@ -74,6 +77,7 @@ export const QuestionNavigation = ({
           {items.map((item) => {
             const isActive = item.index === activeIndex;
             const meta = RESPONSE_STATUS_META[item.status] || RESPONSE_STATUS_META[MCQ_RESPONSE_STATUSES.NOT_VISITED];
+            const tileDisabled = typeof canSelectIndex === 'function' ? !canSelectIndex(item.index) : false;
             return (
               <button
                 key={item.questionId}
@@ -81,13 +85,16 @@ export const QuestionNavigation = ({
                   tileRefs.current[item.index] = el;
                 }}
                 type="button"
+                disabled={tileDisabled}
                 aria-current={isActive ? 'step' : undefined}
                 aria-label={`Question ${item.number}, ${meta.label}`}
-                onClick={() => onSelectIndex && onSelectIndex(item.index)}
+                onClick={() => !tileDisabled && onSelectIndex && onSelectIndex(item.index)}
                 onKeyDown={(e) => handleTileKeyDown(e, item.index)}
                 className={`h-10 rounded-lg border text-xs font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${
                   meta.tileClass
-                } ${isActive ? 'ring-2 ring-slate-900 ring-offset-1' : ''}`}
+                } ${isActive ? 'ring-2 ring-slate-900 ring-offset-1' : ''} ${
+                  tileDisabled ? 'opacity-40 cursor-not-allowed' : ''
+                }`}
               >
                 {item.number}
               </button>
@@ -126,7 +133,7 @@ export const QuestionNavigation = ({
           type="button"
           variant="secondary"
           size="sm"
-          disabled={activeIndex <= 0}
+          disabled={activeIndex <= 0 || disablePrev}
           onClick={onPrev}
         >
           <ChevronLeft className="w-4 h-4 mr-1" />
@@ -136,7 +143,7 @@ export const QuestionNavigation = ({
           type="button"
           variant="primary"
           size="sm"
-          disabled={activeIndex >= questions.length - 1}
+          disabled={activeIndex >= questions.length - 1 || disableNext}
           onClick={onNext}
         >
           Next

@@ -2,8 +2,9 @@
 // /dashboard/assessments — Role-Scoped Assessment Builder Dashboard & Catalog (Module 29).
 
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Calendar, CheckCircle2, ClipboardCheck, Eye, FileText, Layers, Plus, RotateCcw } from 'lucide-react';
+import { Calendar, CheckCircle2, ClipboardCheck, Eye, FileText, Layers, Play, Plus, RotateCcw } from 'lucide-react';
 import { DashboardLayout } from '../../layouts';
 import { Button, Card, PageTitle } from '../../components/ui';
 import { Badge, StatCard } from '../../components/data-display';
@@ -29,8 +30,10 @@ const INITIAL_FILTERS = {
 };
 
 export const AssessmentsPage = () => {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const isStaff = STAFF_ROLES.has(user?.role);
+  const isStudent = user?.role === 'student';
 
   const [searchText, setSearchText] = useState('');
   const debouncedSearch = useDebouncedValue(searchText, 300);
@@ -224,9 +227,20 @@ export const AssessmentsPage = () => {
                   <Button type="button" variant="secondary" size="sm" onClick={() => setDetailId(asm._id)}>
                     <FileText className="w-3.5 h-3.5 mr-1" /> Details
                   </Button>
-                  <Button type="button" variant="secondary" size="sm" onClick={() => setPreviewId(asm._id)}>
-                    <Eye className="w-3.5 h-3.5 mr-1" /> Preview
-                  </Button>
+                  {isStudent && ['published', 'active'].includes(asm.status) && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => navigate(`/dashboard/assessments/${encodeURIComponent(asm._id)}/attempt`)}
+                    >
+                      <Play className="w-3.5 h-3.5 mr-1" /> Take / Resume Exam
+                    </Button>
+                  )}
+                  {isStaff && (
+                    <Button type="button" variant="secondary" size="sm" onClick={() => setPreviewId(asm._id)}>
+                      <Eye className="w-3.5 h-3.5 mr-1" /> Preview
+                    </Button>
+                  )}
                   {asm.capabilities?.canEdit && (
                     <Button type="button" size="sm" onClick={() => setBuilderState({ open: true, assessment: asm })}>
                       Configure
