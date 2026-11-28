@@ -5,19 +5,23 @@ const Assessment = require('../models/Assessment');
 const AssessmentAttempt = require('../models/AssessmentAttempt');
 const AssessmentResponse = require('../models/AssessmentResponse');
 const File = require('../models/File');
+const { PERMISSIONS, roleHasPermission } = require('../authorization/permissions');
 const AppError = require('../utils/AppError');
+const accessSvc = require('./assessmentAttemptAccess.service');
 const { MCQ_RESPONSE_STATUSES } = require('./mcq/mcqContracts');
 const { TYPE_ADAPTERS } = require('./questions/advancedQuestionContracts');
 const {
+  SUBMISSION_GRACE_BUFFER_MS,
   buildOptionMaskMaps,
   buildSyntheticQuestionRow,
   deriveGeneralResponseStatus,
   formatSavedResponseDto,
   formatTimerState,
   loadMutableStudentAttempt,
+  reconcileSingleAttemptExpiry,
 } = require('./assessmentAttemptHelpers');
 
-const { NAVIGATION_POLICIES, REVIEW_POLICIES } = Assessment;
+const { NAVIGATION_POLICIES, REVIEW_POLICIES, SUBMISSION_POLICIES } = Assessment;
 const { ATTEMPT_STATUSES } = AssessmentAttempt;
 const ATTACHMENT_SUPPORT_TYPES = new Set(['short_answer', 'long_answer', 'subjective', 'descriptive']);
 
@@ -448,9 +452,146 @@ const markQuestionForReview = async ({ access, attemptId, questionId, markedForR
   };
 };
 
+const buildSubmissionReceipt = ({ attemptDoc, counts, now, deduplicated = false }) => {
+  const answered = counts ? counts.answeredCount : Number(attemptDoc.answeredCount || 0);
+  const marked = counts ? counts.markedForReviewCount : Number(attemptDoc.markedForReviewCount || 0);
+  const visited = counts ? counts.visitedCount : Number(attemptDoc.visitedCount || 0);
+  const total = Number(attemptDoc.totalQuestions || 0);
+  return {
+    submitted: true,
+    deduplicated,
+    attempt: {
+      _id: attemptDoc._id,
+      assessmentId: attemptDoc.assessmentId,
+      assessmentVersion: attemptDoc.assessmentVersion,
+      attemptNumber: attemptDoc.attemptNumber,
+      status: attemptDoc.status,
+      startedAt: attemptDoc.startedAt,
+      expiresAt: attemptDoc.expiresAt,
+      submittedAt: attemptDoc.submittedAt,
+      autoSubmittedAt: attemptDoc.autoSubmittedAt,
+      totalQuestions: total,
+      answeredCount: answered,
+      markedForReviewCount: marked,
+      visitedCount: visited,
+      assessmentSnapshot: {
+        title: attemptDoc.assessmentSnapshot?.title,
+        assessmentType: attemptDoc.assessmentSnapshot?.assessmentType,
+        totalMarks: attemptDoc.assessmentSnapshot?.totalMarks,
+        passingMarks: attemptDoc.assessmentSnapshot?.passingMarks,
+        resultReleasePolicy: attemptDoc.assessmentSnapshot?.resultReleasePolicy,
+      },
+    },
+    summary: {
+      totalQuestions: total,
+      answeredCount: answered,
+      markedForReviewCount: marked,
+      visitedCount: visited,
+      unansweredCount: Math.max(0, total - answered),
+    },
+    timer: formatTimerState(attemptDoc, now),
+  };
+};
+
+const submitAttempt = async ({ access, attemptId, payload = {} }) => {
+  if (!roleHasPermission(access.role, PERMISSIONS.ASSESSMENT_ATTEMPT_SUBMIT)) {
+    throw AppError.forbidden('You do not have permission to submit assessments.');
+  }
+
+  const studentCtx = await accessSvc.resolveStudentContext(access, { requireStudentRole: true });
+  const { instituteId } = studentCtx;
+  const attempt = await AssessmentAttempt.findOne({ _id: attemptId }).byTenant(instituteId);
+  accessSvc.assertStudentOwnsActiveAttempt({ access, studentCtx, attempt });
+
+  const now = new Date();
+  if (
+    attempt.status === ATTEMPT_STATUSES.INVALIDATED ||
+    attempt.status === ATTEMPT_STATUSES.ABANDONED
+  ) {
+    throw AppError.conflict('This attempt was invalidated or abandoned and cannot be submitted.', {
+      code: 'ATTEMPT_NOT_SUBMITTABLE',
+    });
+  }
+
+  if (
+    attempt.status === ATTEMPT_STATUSES.SUBMITTED ||
+    attempt.status === ATTEMPT_STATUSES.AUTO_SUBMITTED
+  ) {
+    if (
+      payload.clientSubmitRequestId &&
+      attempt.clientSubmitRequestId &&
+      payload.clientSubmitRequestId === attempt.clientSubmitRequestId
+    ) {
+      return buildSubmissionReceipt({ attemptDoc: attempt, counts: null, now, deduplicated: true });
+    }
+    throw AppError.conflict('This attempt has already been submitted.', {
+      code: 'ATTEMPT_ALREADY_SUBMITTED',
+    });
+  }
+
+  const expiresMs = new Date(attempt.expiresAt).getTime();
+  const policy = attempt.assessmentSnapshot?.submissionPolicy || SUBMISSION_POLICIES.STRICT_AUTO_SUBMIT;
+  const withinGrace =
+    policy === SUBMISSION_POLICIES.GRACE_BUFFER && now.getTime() <= expiresMs + SUBMISSION_GRACE_BUFFER_MS;
+
+  if (now.getTime() > expiresMs && !withinGrace) {
+    await reconcileSingleAttemptExpiry({ attempt, now, allowGraceBuffer: false });
+    throw AppError.conflict('Attempt timer has expired; attempt was auto-submitted cleanly.', {
+      code: 'ATTEMPT_EXPIRED',
+    });
+  }
+
+  const counts = await syncAttemptProgressCounters({ instituteId, attempt, now });
+  const submittedAt = now.getTime() > expiresMs ? attempt.expiresAt : now;
+
+  let claimed;
+  try {
+    claimed = await AssessmentAttempt.findOneAndUpdate(
+      { _id: attempt._id, status: ATTEMPT_STATUSES.IN_PROGRESS },
+      {
+        $set: {
+          status: ATTEMPT_STATUSES.SUBMITTED,
+          submittedAt,
+          lastActivityAt: now,
+          answeredCount: counts.answeredCount,
+          markedForReviewCount: counts.markedForReviewCount,
+          visitedCount: counts.visitedCount,
+          updatedBy: access.userId,
+          ...(payload.clientSubmitRequestId ? { clientSubmitRequestId: payload.clientSubmitRequestId } : {}),
+        },
+      },
+      { new: true }
+    ).byTenant(instituteId);
+  } catch (err) {
+    if (err && err.code !== 11000) throw err;
+  }
+
+  if (!claimed) {
+    const winner = await AssessmentAttempt.findById(attempt._id).byTenant(instituteId);
+    if (
+      winner &&
+      payload.clientSubmitRequestId &&
+      winner.clientSubmitRequestId === payload.clientSubmitRequestId
+    ) {
+      return buildSubmissionReceipt({ attemptDoc: winner, counts: null, now, deduplicated: true });
+    }
+    if (winner && winner.status === ATTEMPT_STATUSES.AUTO_SUBMITTED) {
+      throw AppError.conflict('Attempt timer expired during submission; attempt was auto-submitted.', {
+        code: 'ATTEMPT_EXPIRED',
+      });
+    }
+    throw AppError.conflict('This attempt has already been submitted.', {
+      code: 'ATTEMPT_ALREADY_SUBMITTED',
+    });
+  }
+
+  return buildSubmissionReceipt({ attemptDoc: claimed, counts, now, deduplicated: false });
+};
+
 module.exports = {
   syncAttemptProgressCounters,
   saveQuestionResponse,
   batchSaveResponses,
   markQuestionForReview,
+  submitAttempt,
 };

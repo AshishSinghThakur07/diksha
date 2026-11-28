@@ -13,6 +13,7 @@ const {
   saveResponseSchema,
   batchSaveResponsesSchema,
   markReviewSchema,
+  submitAttemptSchema,
   invalidateAttemptSchema,
 } = require('../validators/assessmentAttempt.validator');
 
@@ -152,6 +153,25 @@ const markQuestionForReview = async (req, res, next) => {
   }
 };
 
+const submitAttempt = async (req, res, next) => {
+  try {
+    const { attemptId } = parse(attemptIdParamSchema, req.params);
+    const payload = parse(submitAttemptSchema, req.body || {});
+    const data = await attemptService.submitAttempt({
+      access: req.access,
+      attemptId,
+      payload,
+    });
+    res.status(200).json({
+      success: true,
+      message: data.deduplicated ? 'Submission already recorded.' : 'Assessment attempt submitted successfully.',
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const listAssessmentAttempts = async (req, res, next) => {
   try {
     const { assessmentId } = parse(assessmentIdParamSchema, req.params);
@@ -190,6 +210,7 @@ module.exports = {
   saveResponse,
   batchSaveResponses,
   markQuestionForReview,
+  submitAttempt,
   listAssessmentAttempts,
   invalidateAttempt,
 };
