@@ -59,7 +59,12 @@ const buildRandomizedDeliverySet = ({
 
     const aliasMap = new Map();
     const mappedOptions = arrangedOptions.map((opt, idx) => {
-      const exposedId = maskOptionIds ? `opt_d_${qIdx + 1}_${idx + 1}` : opt.optionId;
+      const shortHash = crypto
+        .createHash('sha256')
+        .update(`${seed}:alias:${snap.questionId}:${opt.optionId}`)
+        .digest('hex')
+        .slice(0, 8);
+      const exposedId = maskOptionIds ? `opt_d_${shortHash}` : opt.optionId;
       aliasMap.set(exposedId, opt.optionId);
       return {
         optionId: exposedId,

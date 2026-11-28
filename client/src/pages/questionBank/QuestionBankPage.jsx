@@ -3,7 +3,7 @@
 
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpenCheck, Download, FolderPlus, Plus, Upload } from 'lucide-react';
+import { BookOpenCheck, Download, FolderPlus, Play, Plus, Upload } from 'lucide-react';
 import { DashboardLayout } from '../../layouts';
 import { Button, Card, PageTitle, Tabs } from '../../components/ui';
 import { Alert, ConfirmationDialog, useToast } from '../../components/feedback';
@@ -11,6 +11,7 @@ import { Badge, StatCard } from '../../components/data-display';
 import { Select } from '../../components/forms';
 import { useAuth } from '../../context/AuthContext';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
+import { McqSimulatorModal } from '../../components/mcq';
 import {
   BulkImportExportModal,
   QuestionBankCollectionsPanel,
@@ -61,6 +62,7 @@ export const QuestionBankPage = () => {
   const [historyQuestion, setHistoryQuestion] = useState(null);
   const [importExportState, setImportExportState] = useState({ open: false, tab: 'import' });
   const [confirmArchiveId, setConfirmArchiveId] = useState(null);
+  const [simulatorOpen, setSimulatorOpen] = useState(false);
 
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -263,9 +265,15 @@ export const QuestionBankPage = () => {
                   </span>
                   <Badge variant="info">{activeBank.questionCount} item(s)</Badge>
                 </div>
-                <Button type="button" variant="ghost" size="sm" onClick={() => handleFilterChange('questionBankId', '')}>
-                  Clear Collection Filter
-                </Button>
+                <div className="flex items-center gap-2">
+                  <Button type="button" variant="secondary" size="sm" onClick={() => setSimulatorOpen(true)}>
+                    <Play className="w-3.5 h-3.5 mr-1" />
+                    Test Collection MCQs
+                  </Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => handleFilterChange('questionBankId', '')}>
+                    Clear Collection Filter
+                  </Button>
+                </div>
               </div>
             )}
 
@@ -275,6 +283,10 @@ export const QuestionBankPage = () => {
                   {selectedIds.length} question(s) selected
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" variant="secondary" size="sm" onClick={() => setSimulatorOpen(true)}>
+                    <Play className="w-3.5 h-3.5 mr-1" />
+                    Simulate MCQs
+                  </Button>
                   <div className="min-w-[220px]">
                     <Select
                       placeholder="Choose collection..."
@@ -367,6 +379,13 @@ export const QuestionBankPage = () => {
         message="Archived questions are hidden from active searches and cannot be added to new assessments, but historical snapshots remain preserved."
         confirmText="Archive Question"
         variant="danger"
+      />
+
+      <McqSimulatorModal
+        isOpen={simulatorOpen}
+        onClose={() => setSimulatorOpen(false)}
+        questionIds={selectedIds}
+        questionBankId={filters.questionBankId}
       />
     </DashboardLayout>
   );

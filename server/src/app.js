@@ -35,6 +35,7 @@ const submissionRoutes = require('./routes/submission.routes');
 const notificationRoutes = require('./routes/notification.routes');
 const questionRoutes = require('./routes/question.routes');
 const questionBankRoutes = require('./routes/questionBank.routes');
+const mcqEngineRoutes = require('./routes/mcqEngine.routes');
 const noStore = require('./middleware/noStore');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 const AppError = require('./utils/AppError');
@@ -135,6 +136,7 @@ app.use('/api/submissions', submissionRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/questions', questionRoutes);
 app.use('/api/question-banks', questionBankRoutes);
+app.use('/api/mcq-engine', mcqEngineRoutes);
 
 // ─── ERROR HANDLING ────────────────────────────────────────────────────────────
 app.use(notFound);
