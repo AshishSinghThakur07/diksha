@@ -9,6 +9,7 @@ const {
   createQuizSchema,
   updateQuizSchema,
   listQuizzesQuerySchema,
+  studentQuizDetailQuerySchema,
   selectQuizQuestionsSchema,
   sampleQuizPoolSchema,
   createSelfPracticeQuizSchema,
@@ -32,6 +33,27 @@ const listQuizzes = async (req, res, next) => {
   try {
     const query = parse(listQuizzesQuerySchema, req.query);
     const data = await quizService.listQuizzes({ access: req.access, query });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const listAvailableQuizzes = async (req, res, next) => {
+  try {
+    const query = parse(listQuizzesQuerySchema, req.query);
+    const data = await quizService.listAvailableQuizzesForStudent({ access: req.access, query });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getQuizDetails = async (req, res, next) => {
+  try {
+    const { quizId } = parse(quizIdParamSchema, req.params);
+    const query = parse(studentQuizDetailQuerySchema, req.query);
+    const data = await quizService.getQuizDetailForStudent({ access: req.access, quizId, query });
     res.status(200).json({ success: true, data });
   } catch (error) {
     next(error);
@@ -135,7 +157,9 @@ const archiveQuiz = async (req, res, next) => {
 module.exports = {
   createQuiz,
   listQuizzes,
+  listAvailableQuizzes,
   getQuizById,
+  getQuizDetails,
   updateQuiz,
   selectQuestions,
   removeQuestion,

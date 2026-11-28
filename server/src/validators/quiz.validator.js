@@ -101,6 +101,7 @@ const listQuizzesQuerySchema = z.object({
   status: z.enum(Object.values(QUIZ_STATUSES)).optional(),
   subjectId: objectIdSchema.optional(),
   batchId: objectIdSchema.optional(),
+  studentId: objectIdSchema.optional(),
   selfPracticeOnly: z
     .union([z.boolean(), z.enum(['true', 'false'])])
     .optional()
@@ -108,6 +109,10 @@ const listQuizzesQuerySchema = z.object({
   search: safeShortText(120, 'Search').optional(),
   page: z.coerce.number().int().min(1).optional().default(1),
   limit: z.coerce.number().int().min(1).max(50).optional().default(20),
+});
+
+const studentQuizDetailQuerySchema = z.object({
+  studentId: objectIdSchema.optional(),
 });
 
 const selectQuizQuestionsSchema = z.strictObject({
@@ -170,6 +175,7 @@ module.exports = {
   createQuizSchema,
   updateQuizSchema,
   listQuizzesQuerySchema,
+  studentQuizDetailQuerySchema,
   selectQuizQuestionsSchema,
   sampleQuizPoolSchema,
   createSelfPracticeQuizSchema,

@@ -4,6 +4,7 @@
 const AcademicSession = require('../models/AcademicSession');
 const Batch = require('../models/Batch');
 const Course = require('../models/Course');
+const Student = require('../models/Student');
 const Subject = require('../models/Subject');
 const { QUIZ_STATUSES, QUIZ_VISIBILITIES } = require('../models/Quiz');
 const { ROLES } = require('../authorization/roles');
@@ -123,9 +124,49 @@ const isStudentOrParentScopedToQuiz = ({ access, ctx, quiz }) => {
     }
   }
   if (access.role === ROLES.PARENT) {
-    return ctx.childStudentIds.size > 0;
+    if (!ctx.childStudentIds || ctx.childStudentIds.size === 0) return false;
+    if (ctx.targetChildStudent) {
+      if (quiz.visibility === QUIZ_VISIBILITIES.BRANCH_WIDE) {
+        return !quiz.branchId || String(ctx.targetChildStudent.branchId) === String(quiz.branchId);
+      }
+      if (quiz.visibility === QUIZ_VISIBILITIES.BATCH_RESTRICTED) {
+        return (quiz.batchIds || []).some((b) => ctx.enrolledBatchIds?.has(String(b)));
+      }
+    }
+    return true;
   }
   return false;
+};
+
+const resolveParentTargetStudentScope = async ({ instituteId, ctx, requestedStudentId = null }) => {
+  if (!ctx.childStudentIds || ctx.childStudentIds.size === 0) {
+    return null;
+  }
+  const targetId = requestedStudentId ? String(requestedStudentId) : [...ctx.childStudentIds][0];
+  if (!ctx.childStudentIds.has(targetId)) {
+    throw AppError.forbidden('You can only access quiz information for your linked children.');
+  }
+
+  const [student, batches] = await Promise.all([
+    Student.findOne({ _id: targetId, archivedAt: null })
+      .byTenant(instituteId)
+      .select('_id branchId firstName lastName status')
+      .lean(),
+    Batch.find({ 'students.studentId': targetId, archivedAt: null })
+      .byTenant(instituteId)
+      .select('_id branchId')
+      .lean(),
+  ]);
+
+  if (!student) {
+    throw AppError.notFound('Linked student record not found.');
+  }
+
+  return {
+    student,
+    studentIdStr: String(student._id),
+    enrolledBatchIds: new Set(batches.map((b) => String(b._id))),
+  };
 };
 
 module.exports = {
@@ -137,4 +178,5 @@ module.exports = {
   assertQuizReferencesBelongToInstitute,
   assertStaffCanManageQuiz,
   isStudentOrParentScopedToQuiz,
+  resolveParentTargetStudentScope,
 };

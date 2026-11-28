@@ -3,7 +3,12 @@
 
 const Quiz = require('../models/Quiz');
 const QuizAttempt = require('../models/QuizAttempt');
-const { QUIZ_STATUSES, QUIZ_VISIBILITIES, QUIZ_SCORING_POLICIES } = Quiz;
+const {
+  QUIZ_STATUSES,
+  QUIZ_VISIBILITIES,
+  QUIZ_SCORING_POLICIES,
+  QUIZ_RESULT_VISIBILITIES,
+} = Quiz;
 const { PERMISSIONS, roleHasPermission } = require('../authorization/permissions');
 const { ROLES } = require('../authorization/roles');
 const AppError = require('../utils/AppError');
@@ -362,9 +367,276 @@ const archiveQuiz = async ({ access, quizId }) => {
   return quiz.toSafeJSON({ includeAnswerKey: false });
 };
 
+const stripQuestionsForDiscovery = (quiz) => {
+  const obj = typeof quiz.toSafeJSON === 'function' ? quiz.toSafeJSON({ includeAnswerKey: false }) : { ...quiz };
+  delete obj.questions;
+  return obj;
+};
+
+const evaluateStudentQuizEligibility = ({ quiz, attempts = [], now = new Date() }) => {
+  const activeAttempt = attempts.find(
+    (a) => a.status === 'in_progress' && (!a.expiresAt || new Date(a.expiresAt) > now)
+  );
+  const attemptsUsed = attempts.length;
+  const attemptLimit = Number(quiz.attemptLimit || 0);
+  const attemptsRemaining = attemptLimit > 0 ? Math.max(0, attemptLimit - attemptsUsed) : null;
+
+  if (activeAttempt) {
+    return {
+      canStart: false,
+      canResume: true,
+      reasonCode: 'RESUME_ACTIVE',
+      message: 'You have an active quiz attempt in progress.',
+      attemptsUsed,
+      attemptLimit,
+      attemptsRemaining,
+      activeAttemptId: String(activeAttempt._id),
+    };
+  }
+
+  const nowMs = now.getTime();
+  if (quiz.status === QUIZ_STATUSES.CLOSED || (quiz.endsAt && new Date(quiz.endsAt).getTime() <= nowMs)) {
+    return {
+      canStart: false,
+      canResume: false,
+      reasonCode: 'QUIZ_CLOSED',
+      message: 'This quiz window has ended.',
+      attemptsUsed,
+      attemptLimit,
+      attemptsRemaining,
+      activeAttemptId: null,
+    };
+  }
+
+  if (quiz.startsAt && new Date(quiz.startsAt).getTime() > nowMs) {
+    return {
+      canStart: false,
+      canResume: false,
+      reasonCode: 'QUIZ_NOT_STARTED',
+      message: `This quiz opens at ${new Date(quiz.startsAt).toISOString()}.`,
+      attemptsUsed,
+      attemptLimit,
+      attemptsRemaining,
+      activeAttemptId: null,
+    };
+  }
+
+  if (attemptLimit > 0 && attemptsUsed >= attemptLimit) {
+    return {
+      canStart: false,
+      canResume: false,
+      reasonCode: 'ATTEMPT_LIMIT_REACHED',
+      message: `Maximum attempt limit (${attemptLimit}) reached.`,
+      attemptsUsed,
+      attemptLimit,
+      attemptsRemaining: 0,
+      activeAttemptId: null,
+    };
+  }
+
+  return {
+    canStart: true,
+    canResume: false,
+    reasonCode: 'ELIGIBLE',
+    message: 'Ready to start.',
+    attemptsUsed,
+    attemptLimit,
+    attemptsRemaining,
+    activeAttemptId: null,
+  };
+};
+
+const isAttemptResultReleased = ({ quiz, now = new Date() }) => {
+  const rv = quiz.resultVisibility || QUIZ_RESULT_VISIBILITIES.IMMEDIATE_WITH_EXPLANATIONS;
+  if (rv === QUIZ_RESULT_VISIBILITIES.HIDDEN) return false;
+  if (rv === QUIZ_RESULT_VISIBILITIES.AFTER_CLOSE) {
+    return quiz.status === QUIZ_STATUSES.CLOSED || (quiz.endsAt && new Date(quiz.endsAt) <= now);
+  }
+  return true;
+};
+
+const redactAttemptSummaryForStudent = ({ attempt, quiz, now = new Date() }) => {
+  const isFinalized = attempt.status === 'submitted' || attempt.status === 'auto_submitted';
+  const released = isFinalized && isAttemptResultReleased({ quiz, now });
+  return {
+    _id: String(attempt._id),
+    attemptNumber: attempt.attemptNumber,
+    status: attempt.status,
+    startedAt: attempt.startedAt,
+    expiresAt: attempt.expiresAt,
+    submittedAt: attempt.submittedAt,
+    answeredCount: attempt.answeredCount,
+    totalQuestions: attempt.totalQuestions,
+    resultsReleased: released,
+    scoreSummary: released ? attempt.scoreSummary : null,
+  };
+};
+
+const resolveStudentOrParentScope = async ({ access, requestedStudentId = null }) => {
+  if (access.role !== ROLES.STUDENT && access.role !== ROLES.PARENT) {
+    throw AppError.forbidden('Student or parent quiz discovery is only available to students and parents.');
+  }
+  const instituteId = quizAccess.requireInstituteScope(access);
+  const ctx = await quizAccess.resolveAttemptViewerContext(access);
+
+  if (access.role === ROLES.STUDENT) {
+    return { instituteId, ctx, student: ctx.student, enrolledBatchIds: ctx.enrolledBatchIds };
+  }
+
+  const childScope = await quizAccess.resolveParentTargetStudentScope({
+    instituteId,
+    ctx,
+    requestedStudentId,
+  });
+  if (!childScope) {
+    return { instituteId, ctx, student: null, enrolledBatchIds: new Set() };
+  }
+
+  ctx.targetChildStudent = childScope.student;
+  ctx.enrolledBatchIds = childScope.enrolledBatchIds;
+  return { instituteId, ctx, student: childScope.student, enrolledBatchIds: childScope.enrolledBatchIds };
+};
+
+const buildStudentDiscoveryScopeOrs = ({ student, enrolledBatchIds }) => {
+  const orScopes = [{ visibility: QUIZ_VISIBILITIES.INSTITUTE_WIDE, isSelfPractice: false }];
+  if (student) {
+    if (enrolledBatchIds.size > 0) {
+      orScopes.push({ batchIds: { $in: [...enrolledBatchIds] }, isSelfPractice: false });
+    }
+    if (student.branchId) {
+      orScopes.push({
+        visibility: QUIZ_VISIBILITIES.BRANCH_WIDE,
+        branchId: student.branchId,
+        isSelfPractice: false,
+      });
+    }
+    orScopes.push({ isSelfPractice: true, ownerStudentId: student._id });
+  }
+  return orScopes;
+};
+
+const listAvailableQuizzesForStudent = async ({ access, query = {} }) => {
+  if (!roleHasPermission(access.role, PERMISSIONS.QUIZ_READ)) {
+    throw AppError.forbidden('You do not have permission to discover quizzes.');
+  }
+
+  const { instituteId, student, enrolledBatchIds } = await resolveStudentOrParentScope({
+    access,
+    requestedStudentId: query.studentId || null,
+  });
+
+  if (!student) {
+    return {
+      items: [],
+      pagination: { page: 1, limit: 20, total: 0, totalPages: 1 },
+    };
+  }
+
+  const filter = {};
+  if (query.quizType) filter.quizType = query.quizType;
+  if (query.subjectId) filter.subjectId = query.subjectId;
+  if (query.search) {
+    const escaped = String(query.search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    filter.$or = [{ title: { $regex: escaped, $options: 'i' } }, { topics: { $regex: escaped, $options: 'i' } }];
+  }
+
+  if (query.selfPracticeOnly) {
+    filter.isSelfPractice = true;
+    filter.ownerStudentId = student._id;
+    filter.status = { $in: [...quizAccess.VISIBLE_STUDENT_QUIZ_STATUSES] };
+  } else {
+    filter.$and = [{ $or: buildStudentDiscoveryScopeOrs({ student, enrolledBatchIds }) }];
+    filter.status =
+      query.status && quizAccess.VISIBLE_STUDENT_QUIZ_STATUSES.has(query.status)
+        ? query.status
+        : { $in: [...quizAccess.VISIBLE_STUDENT_QUIZ_STATUSES] };
+  }
+
+  const page = Math.max(1, Number(query.page) || 1);
+  const limit = Math.min(50, Math.max(1, Number(query.limit) || 20));
+  const skip = (page - 1) * limit;
+
+  const [total, docs] = await Promise.all([
+    Quiz.countDocuments(filter).byTenant(instituteId),
+    Quiz.find(filter).byTenant(instituteId).sort({ updatedAt: -1 }).skip(skip).limit(limit),
+  ]);
+
+  const attemptsByQuizId = new Map();
+  if (docs.length > 0) {
+    const attRows = await QuizAttempt.find({
+      quizId: { $in: docs.map((d) => d._id) },
+      studentId: student._id,
+    })
+      .byTenant(instituteId)
+      .select('_id quizId status attemptNumber startedAt expiresAt submittedAt answeredCount totalQuestions scoreSummary')
+      .sort({ attemptNumber: -1 })
+      .lean();
+    for (const row of attRows) {
+      const k = String(row.quizId);
+      if (!attemptsByQuizId.has(k)) attemptsByQuizId.set(k, []);
+      attemptsByQuizId.get(k).push(row);
+    }
+  }
+
+  const now = new Date();
+  const items = docs.map((quiz) => {
+    const qAtts = attemptsByQuizId.get(String(quiz._id)) || [];
+    const eligibility = evaluateStudentQuizEligibility({ quiz, attempts: qAtts, now });
+    const releasedBest = qAtts
+      .filter((a) => (a.status === 'submitted' || a.status === 'auto_submitted') && isAttemptResultReleased({ quiz, now }))
+      .reduce((best, cur) => (!best || (cur.scoreSummary?.percentage || 0) > (best.scoreSummary?.percentage || 0) ? cur : best), null);
+
+    return {
+      ...stripQuestionsForDiscovery(quiz),
+      eligibility,
+      bestScoreSummary: releasedBest ? releasedBest.scoreSummary : null,
+      latestAttempt: qAtts[0] ? redactAttemptSummaryForStudent({ attempt: qAtts[0], quiz, now }) : null,
+    };
+  });
+
+  return {
+    studentId: String(student._id),
+    items,
+    pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+  };
+};
+
+const getQuizDetailForStudent = async ({ access, quizId, query = {} }) => {
+  if (!roleHasPermission(access.role, PERMISSIONS.QUIZ_READ)) {
+    throw AppError.forbidden('You do not have permission to view quiz details.');
+  }
+
+  const { instituteId, ctx, student } = await resolveStudentOrParentScope({
+    access,
+    requestedStudentId: query.studentId || null,
+  });
+
+  const quiz = await Quiz.findOne({ _id: quizId }).byTenant(instituteId);
+  if (!quiz || !quizAccess.isStudentOrParentScopedToQuiz({ access, ctx, quiz })) {
+    throw AppError.notFound('Quiz not found.');
+  }
+
+  const now = new Date();
+  const qAtts = student
+    ? await QuizAttempt.find({ quizId: quiz._id, studentId: student._id })
+        .byTenant(instituteId)
+        .select('_id quizId status attemptNumber startedAt expiresAt submittedAt answeredCount totalQuestions scoreSummary')
+        .sort({ attemptNumber: -1 })
+        .lean()
+    : [];
+
+  return {
+    quiz: stripQuestionsForDiscovery(quiz),
+    eligibility: evaluateStudentQuizEligibility({ quiz, attempts: qAtts, now }),
+    attempts: qAtts.map((a) => redactAttemptSummaryForStudent({ attempt: a, quiz, now })),
+  };
+};
+
 module.exports = {
   computeQuizTotalsFromQuestions,
   resolveInitialQuizStatus,
+  evaluateStudentQuizEligibility,
+  isAttemptResultReleased,
   createQuiz,
   listQuizzes,
   getQuizById,
@@ -372,4 +644,6 @@ module.exports = {
   publishQuiz,
   closeQuiz,
   archiveQuiz,
+  listAvailableQuizzesForStudent,
+  getQuizDetailForStudent,
 };
