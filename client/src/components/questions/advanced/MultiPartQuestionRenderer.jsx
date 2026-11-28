@@ -4,13 +4,7 @@
 import { Layers } from 'lucide-react';
 import { Card } from '../../ui';
 import { Badge } from '../../data-display';
-import { SingleChoiceQuestion } from '../../mcq/SingleChoiceQuestion';
-import { MultipleChoiceQuestion } from '../../mcq/MultipleChoiceQuestion';
-import { TrueFalseQuestion } from '../../mcq/TrueFalseQuestion';
-import { FillBlankRenderer } from './FillBlankRenderer';
-import { NumericalRenderer } from './NumericalRenderer';
-import { ShortAnswerRenderer } from './ShortAnswerRenderer';
-import { LongAnswerRenderer } from './LongAnswerRenderer';
+import { SubQuestionField } from './SubQuestionField';
 
 export const MultiPartQuestionRenderer = ({
   question,
@@ -44,9 +38,6 @@ export const MultiPartQuestionRenderer = ({
 
       {parts.map((part, idx) => {
         const sid = String(part.subId);
-        const subVal = subResponses[sid] || {};
-        const subKey = subKeys.get(sid) || null;
-
         return (
           <Card key={sid} className="p-4 space-y-3 border-slate-200 bg-slate-50/40">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -58,81 +49,14 @@ export const MultiPartQuestionRenderer = ({
               </Badge>
             </div>
             <p className="text-sm font-medium text-slate-900 whitespace-pre-wrap">{part.questionText}</p>
-
-            {part.questionType === 'single_choice' && (
-              <SingleChoiceQuestion
-                questionId={sid}
-                options={part.options || []}
-                selectedOptionIds={subVal.selectedOptionIds || []}
-                onChange={(ids) => updatePart(sid, { selectedOptionIds: ids })}
-                disabled={disabled}
-                showCorrectKey={showCorrectKey}
-                correctOptionIds={subKey?.correctOptionIds || []}
-              />
-            )}
-            {part.questionType === 'multiple_choice' && (
-              <MultipleChoiceQuestion
-                questionId={sid}
-                options={part.options || []}
-                selectedOptionIds={subVal.selectedOptionIds || []}
-                onChange={(ids) => updatePart(sid, { selectedOptionIds: ids })}
-                disabled={disabled}
-                partialMarkingAllowed={Boolean(part.partialMarkingAllowed)}
-                showCorrectKey={showCorrectKey}
-                correctOptionIds={subKey?.correctOptionIds || []}
-              />
-            )}
-            {part.questionType === 'true_false' && (
-              <TrueFalseQuestion
-                questionId={sid}
-                options={part.options || []}
-                selectedOptionIds={subVal.selectedOptionIds || []}
-                onChange={(ids) => updatePart(sid, { selectedOptionIds: ids })}
-                disabled={disabled}
-                showCorrectKey={showCorrectKey}
-                correctOptionIds={subKey?.correctOptionIds || []}
-              />
-            )}
-            {part.questionType === 'fill_blank' && (
-              <FillBlankRenderer
-                question={{ ...part, typeConfig: { blanks: part.blanks || [] } }}
-                value={subVal}
-                onChange={(v) => updatePart(sid, v)}
-                disabled={disabled}
-                showCorrectKey={showCorrectKey}
-                answerKey={subKey}
-              />
-            )}
-            {part.questionType === 'numerical' && (
-              <NumericalRenderer
-                question={part}
-                value={subVal}
-                onChange={(v) => updatePart(sid, v)}
-                disabled={disabled}
-                showCorrectKey={showCorrectKey}
-                answerKey={subKey ? { numericalKey: subKey.numericalKey } : null}
-              />
-            )}
-            {part.questionType === 'short_answer' && (
-              <ShortAnswerRenderer
-                question={part}
-                value={subVal}
-                onChange={(v) => updatePart(sid, v)}
-                disabled={disabled}
-                showCorrectKey={showCorrectKey}
-                answerKey={subKey}
-              />
-            )}
-            {part.questionType === 'descriptive' && (
-              <LongAnswerRenderer
-                question={part}
-                value={subVal}
-                onChange={(v) => updatePart(sid, v)}
-                disabled={disabled}
-                showCorrectKey={showCorrectKey}
-                answerKey={subKey}
-              />
-            )}
+            <SubQuestionField
+              subQuestion={part}
+              value={subResponses[sid] || {}}
+              onChange={(v) => updatePart(sid, v)}
+              disabled={disabled}
+              showCorrectKey={showCorrectKey}
+              subKey={subKeys.get(sid) || null}
+            />
           </Card>
         );
       })}

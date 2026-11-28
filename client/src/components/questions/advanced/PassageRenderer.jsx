@@ -4,13 +4,7 @@
 import { BookOpen } from 'lucide-react';
 import { Card } from '../../ui';
 import { Badge } from '../../data-display';
-import { SingleChoiceQuestion } from '../../mcq/SingleChoiceQuestion';
-import { MultipleChoiceQuestion } from '../../mcq/MultipleChoiceQuestion';
-import { TrueFalseQuestion } from '../../mcq/TrueFalseQuestion';
-import { FillBlankRenderer } from './FillBlankRenderer';
-import { NumericalRenderer } from './NumericalRenderer';
-import { ShortAnswerRenderer } from './ShortAnswerRenderer';
-import { LongAnswerRenderer } from './LongAnswerRenderer';
+import { SubQuestionField } from './SubQuestionField';
 
 export const PassageRenderer = ({
   question,
@@ -49,9 +43,6 @@ export const PassageRenderer = ({
       <div className="space-y-3">
         {subQuestions.map((sq, idx) => {
           const sid = String(sq.subId);
-          const subVal = subResponses[sid] || {};
-          const subKey = subKeys.get(sid) || null;
-
           return (
             <Card key={sid} className="p-4 space-y-3 border-slate-200">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -63,81 +54,14 @@ export const PassageRenderer = ({
                 </Badge>
               </div>
               <p className="text-sm font-medium text-slate-900 whitespace-pre-wrap">{sq.questionText}</p>
-
-              {sq.questionType === 'single_choice' && (
-                <SingleChoiceQuestion
-                  questionId={sid}
-                  options={sq.options || []}
-                  selectedOptionIds={subVal.selectedOptionIds || []}
-                  onChange={(ids) => updateSub(sid, { selectedOptionIds: ids })}
-                  disabled={disabled}
-                  showCorrectKey={showCorrectKey}
-                  correctOptionIds={subKey?.correctOptionIds || []}
-                />
-              )}
-              {sq.questionType === 'multiple_choice' && (
-                <MultipleChoiceQuestion
-                  questionId={sid}
-                  options={sq.options || []}
-                  selectedOptionIds={subVal.selectedOptionIds || []}
-                  onChange={(ids) => updateSub(sid, { selectedOptionIds: ids })}
-                  disabled={disabled}
-                  partialMarkingAllowed={Boolean(sq.partialMarkingAllowed)}
-                  showCorrectKey={showCorrectKey}
-                  correctOptionIds={subKey?.correctOptionIds || []}
-                />
-              )}
-              {sq.questionType === 'true_false' && (
-                <TrueFalseQuestion
-                  questionId={sid}
-                  options={sq.options || []}
-                  selectedOptionIds={subVal.selectedOptionIds || []}
-                  onChange={(ids) => updateSub(sid, { selectedOptionIds: ids })}
-                  disabled={disabled}
-                  showCorrectKey={showCorrectKey}
-                  correctOptionIds={subKey?.correctOptionIds || []}
-                />
-              )}
-              {sq.questionType === 'fill_blank' && (
-                <FillBlankRenderer
-                  question={{ ...sq, typeConfig: { blanks: sq.blanks || [] } }}
-                  value={subVal}
-                  onChange={(v) => updateSub(sid, v)}
-                  disabled={disabled}
-                  showCorrectKey={showCorrectKey}
-                  answerKey={subKey}
-                />
-              )}
-              {sq.questionType === 'numerical' && (
-                <NumericalRenderer
-                  question={sq}
-                  value={subVal}
-                  onChange={(v) => updateSub(sid, v)}
-                  disabled={disabled}
-                  showCorrectKey={showCorrectKey}
-                  answerKey={subKey ? { numericalKey: subKey.numericalKey } : null}
-                />
-              )}
-              {sq.questionType === 'short_answer' && (
-                <ShortAnswerRenderer
-                  question={sq}
-                  value={subVal}
-                  onChange={(v) => updateSub(sid, v)}
-                  disabled={disabled}
-                  showCorrectKey={showCorrectKey}
-                  answerKey={subKey}
-                />
-              )}
-              {sq.questionType === 'descriptive' && (
-                <LongAnswerRenderer
-                  question={sq}
-                  value={subVal}
-                  onChange={(v) => updateSub(sid, v)}
-                  disabled={disabled}
-                  showCorrectKey={showCorrectKey}
-                  answerKey={subKey}
-                />
-              )}
+              <SubQuestionField
+                subQuestion={sq}
+                value={subResponses[sid] || {}}
+                onChange={(v) => updateSub(sid, v)}
+                disabled={disabled}
+                showCorrectKey={showCorrectKey}
+                subKey={subKeys.get(sid) || null}
+              />
             </Card>
           );
         })}
