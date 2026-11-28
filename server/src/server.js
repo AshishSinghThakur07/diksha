@@ -10,6 +10,7 @@ const { startStudyMaterialScheduler, stopStudyMaterialScheduler } = require('./j
 const { startAssignmentScheduler, stopAssignmentScheduler } = require('./jobs/assignmentScheduler');
 const { startAssessmentScheduler, stopAssessmentScheduler } = require('./jobs/assessmentScheduler');
 const { startAttemptExpiryScheduler, stopAttemptExpiryScheduler } = require('./jobs/attemptExpiryScheduler');
+const { startEvaluationScheduler, stopEvaluationScheduler } = require('./jobs/evaluationScheduler');
 const { initNotificationHooks } = require('./services/notificationDispatcher.service');
 
 const PORT = process.env.PORT || 5000;
@@ -20,12 +21,13 @@ const startServer = async () => {
     // 1. Connect to MongoDB Atlas first
     await connectDB();
 
-    // 2. Start idempotent scheduled announcement, study material, assignment, assessment, and attempt-expiry workers
+    // 2. Start idempotent scheduled announcement, study material, assignment, assessment, attempt-expiry & evaluation workers
     startAnnouncementScheduler();
     startStudyMaterialScheduler();
     startAssignmentScheduler();
     startAssessmentScheduler();
     startAttemptExpiryScheduler();
+    startEvaluationScheduler();
     initNotificationHooks();
 
     // 3. Start HTTP server
@@ -50,6 +52,7 @@ const startServer = async () => {
       stopAssignmentScheduler();
       stopAssessmentScheduler();
       stopAttemptExpiryScheduler();
+      stopEvaluationScheduler();
       server.close(async () => {
         await disconnectDB();
         console.log('[Server] HTTP server closed.');

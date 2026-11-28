@@ -39,6 +39,7 @@ const mcqEngineRoutes = require('./routes/mcqEngine.routes');
 const questionEngineRoutes = require('./routes/questionEngine.routes');
 const assessmentRoutes = require('./routes/assessment.routes');
 const assessmentAttemptRoutes = require('./routes/assessmentAttempt.routes');
+const evaluationRoutes = require('./routes/evaluation.routes');
 const noStore = require('./middleware/noStore');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 const AppError = require('./utils/AppError');
@@ -143,6 +144,7 @@ app.use('/api/mcq-engine', mcqEngineRoutes);
 app.use('/api/question-engine', questionEngineRoutes);
 app.use('/api/assessments', assessmentRoutes);
 app.use('/api/assessment-attempts', assessmentAttemptRoutes);
+app.use('/api/evaluations', evaluationRoutes);
 
 // ─── ERROR HANDLING ────────────────────────────────────────────────────────────
 app.use(notFound);
