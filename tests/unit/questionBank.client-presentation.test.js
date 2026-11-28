@@ -104,4 +104,90 @@ describe('Module 26 Sprint 07 — Question Bank Client Validation & Presentation
     assert.equal(pres.canShowAcademicFilterSubject('c1', 's2', links), false);
     assert.equal(pres.canShowAcademicFilterSubject('', 's2', links), true);
   });
+
+  it('builds and validates Module 28 advanced structured payloads (matching, ordering, numerical, passage, image_based)', () => {
+    assert.equal(pres.QUESTION_TYPES.length, 14);
+    assert.equal(pres.ADVANCED_STRUCTURED_TYPES.has('matching'), true);
+    assert.equal(pres.ADVANCED_STRUCTURED_TYPES.has('multi_part'), true);
+
+    const matchingCfg = {
+      matchingPairs: [
+        { leftId: 'L1', leftText: 'Ohm', rightId: 'R1', rightText: 'Resistance' },
+        { leftId: 'L2', leftText: 'Volt', rightId: 'R2', rightText: 'Potential Difference' },
+      ],
+    };
+    assert.equal(pres.validateAdvancedEditorConfig('matching', matchingCfg).valid, true);
+    const matchingPayload = pres.buildQuestionPayload(
+      {
+        ...pres.buildQuestionEditorDefaults(null),
+        questionType: 'matching',
+        questionText: 'Match physical units.',
+        marks: 4,
+      },
+      { advancedConfig: matchingCfg }
+    );
+    assert.equal(matchingPayload.typeConfig.matching.leftItems.length, 2);
+    assert.deepEqual(matchingPayload.answerKey.matchingPairs, [
+      { leftId: 'L1', rightId: 'R1' },
+      { leftId: 'L2', rightId: 'R2' },
+    ]);
+
+    const numBad = { numericalComparisonMode: 'range', numericalMinValue: 10, numericalMaxValue: 5 };
+    assert.equal(pres.validateAdvancedEditorConfig('numerical', numBad).valid, false);
+    const numOk = {
+      numericalComparisonMode: 'exact_tolerance',
+      numericalUnit: 'm/s',
+      numericalPrecision: 2,
+      numericalExactValue: 9.81,
+      numericalTolerance: 0.05,
+    };
+    assert.equal(pres.validateAdvancedEditorConfig('numerical', numOk).valid, true);
+    const numPayload = pres.buildQuestionPayload(
+      { ...pres.buildQuestionEditorDefaults(null), questionType: 'numerical', questionText: 'Value of g?', marks: 2 },
+      { advancedConfig: numOk }
+    );
+    assert.equal(numPayload.typeConfig.numerical.unit, 'm/s');
+    assert.equal(numPayload.answerKey.numericalKey.exactValue, 9.81);
+
+    // Hydrate round-trip from server passage record
+    const passageServer = {
+      _id: 'pq1',
+      questionType: 'passage',
+      questionText: 'Read and answer.',
+      marks: 4,
+      typeConfig: {
+        passage: { title: 'Optics', passageText: 'Light bends when entering a denser medium at an angle.' },
+        subQuestions: [
+          {
+            subId: 'S1',
+            questionType: 'single_choice',
+            questionText: 'Phenomenon name?',
+            marks: 2,
+            options: [{ optionId: 'opt_1', text: 'Refraction' }, { optionId: 'opt_2', text: 'Diffraction' }],
+          },
+          { subId: 'S2', questionType: 'fill_blank', questionText: 'Unit of power of lens?', marks: 2 },
+        ],
+      },
+      answerKey: {
+        subQuestionKeys: [
+          { subId: 'S1', correctOptionIds: ['opt_1'] },
+          { subId: 'S2', acceptedAnswers: ['dioptre'] },
+        ],
+      },
+    };
+    const hydratedAdv = pres.buildAdvancedEditorDefaults(passageServer);
+    assert.equal(hydratedAdv.passageTitle, 'Optics');
+    assert.equal(hydratedAdv.subQuestions.length, 2);
+    assert.equal(hydratedAdv.subQuestions[0].correctIdx, 0);
+    assert.equal(hydratedAdv.subQuestions[1].acceptedAnswer, 'dioptre');
+
+    assert.equal(
+      pres.validateAdvancedEditorConfig('image_based', { imageInteractionMode: 'descriptive' }, { attachmentCount: 0 }).valid,
+      false
+    );
+    assert.equal(
+      pres.validateAdvancedEditorConfig('image_based', { imageInteractionMode: 'descriptive' }, { attachmentCount: 1 }).valid,
+      true
+    );
+  });
 });

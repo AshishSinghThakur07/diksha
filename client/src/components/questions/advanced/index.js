@@ -10,3 +10,4 @@ export { ImageQuestionRenderer } from './ImageQuestionRenderer';
 export { MultiPartQuestionRenderer } from './MultiPartQuestionRenderer';
 export { SubQuestionField } from './SubQuestionField';
 export { UnifiedQuestionRenderer } from './UnifiedQuestionRenderer';
+export { AdvancedTypeEditorFields } from './AdvancedTypeEditorFields';

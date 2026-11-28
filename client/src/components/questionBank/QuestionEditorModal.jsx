@@ -20,16 +20,21 @@ import {
   updateQuestion,
 } from '../../services/questionBankService';
 import {
+  ADVANCED_STRUCTURED_TYPES,
   OPTION_BASED_TYPES,
   QUESTION_TYPES,
   QUESTION_TYPE_META,
+  buildAdvancedEditorDefaults,
   buildQuestionEditorDefaults,
   buildQuestionPayload,
   canShowAcademicFilterSubject,
+  createDefaultAdvancedEditorConfig,
   createEmptyOption,
   createTrueFalseOptions,
   questionEditorSchema,
+  validateAdvancedEditorConfig,
 } from '../../utils/questionBankPresentation';
+import { AdvancedTypeEditorFields } from '../questions/advanced';
 
 export const QuestionEditorModal = ({
   isOpen,
@@ -47,6 +52,7 @@ export const QuestionEditorModal = ({
   const [serverError, setServerError] = useState('');
   const [duplicateInfo, setDuplicateInfo] = useState(null);
   const [allowDuplicate, setAllowDuplicate] = useState(false);
+  const [advancedConfig, setAdvancedConfig] = useState(() => createDefaultAdvancedEditorConfig('matching'));
 
   const detailQuery = useQuery({
     queryKey: ['question-detail', question?._id],
@@ -82,11 +88,13 @@ export const QuestionEditorModal = ({
 
     if (isEdit && activeQuestion) {
       reset(buildQuestionEditorDefaults(activeQuestion));
+      setAdvancedConfig(buildAdvancedEditorDefaults(activeQuestion));
       setAttachments(activeQuestion.attachments || []);
     } else if (!isEdit) {
       const defaults = buildQuestionEditorDefaults(null);
       if (defaultBankId) defaults.questionBankId = String(defaultBankId);
       reset(defaults);
+      setAdvancedConfig(createDefaultAdvancedEditorConfig('matching'));
       setAttachments([]);
     }
   }, [isOpen, isEdit, activeQuestion, defaultBankId, reset]);
@@ -98,6 +106,9 @@ export const QuestionEditorModal = ({
   const watchOptions = watch('options');
 
   const isOptionType = OPTION_BASED_TYPES.has(watchType);
+  const isAdvancedStructuredType = ADVANCED_STRUCTURED_TYPES.has(watchType);
+  const isImageChoiceMode =
+    watchType === 'image_based' && ['single_choice', 'multiple_choice'].includes(advancedConfig?.imageInteractionMode || 'single_choice');
   const isTrueFalse = watchType === 'true_false';
 
   const filteredSubjects = useMemo(() => {
@@ -113,12 +124,36 @@ export const QuestionEditorModal = ({
     }
   }, [watchCourseId, watchSubjectId, meta.courseSubjects, setValue]);
 
+  const handleAdvancedConfigChange = (nextCfg) => {
+    setAdvancedConfig(nextCfg);
+    if (watchType === 'image_based') {
+      const nextMode = nextCfg?.imageInteractionMode || 'single_choice';
+      if (['single_choice', 'multiple_choice'].includes(nextMode)) {
+        const current = watchOptions || [];
+        if (current.length < 2) {
+          replace([createEmptyOption(0), createEmptyOption(1), createEmptyOption(2), createEmptyOption(3)]);
+        } else if (nextMode === 'single_choice') {
+          let foundFirst = false;
+          replace(
+            current.map((opt) => {
+              if (opt.isCorrect && !foundFirst) {
+                foundFirst = true;
+                return opt;
+              }
+              return { ...opt, isCorrect: false };
+            })
+          );
+        }
+      }
+    }
+  };
+
   const handleQuestionTypeChange = (nextType) => {
     setValue('questionType', nextType, { shouldValidate: true });
     setDuplicateInfo(null);
     if (nextType === 'true_false') {
       replace(createTrueFalseOptions());
-    } else if (OPTION_BASED_TYPES.has(nextType)) {
+    } else if (OPTION_BASED_TYPES.has(nextType) || nextType === 'image_based') {
       const current = watchOptions || [];
       if (current.length < 2 || current.every((o) => o.optionId === 'opt_true' || o.optionId === 'opt_false')) {
         replace([createEmptyOption(0), createEmptyOption(1), createEmptyOption(2), createEmptyOption(3)]);
@@ -137,11 +172,22 @@ export const QuestionEditorModal = ({
     } else {
       replace([]);
     }
+    if (ADVANCED_STRUCTURED_TYPES.has(nextType)) {
+      setAdvancedConfig((prev) => ({
+        ...createDefaultAdvancedEditorConfig(nextType),
+        ...prev,
+        subQuestions:
+          nextType === 'multi_part' && (!Array.isArray(prev?.subQuestions) || prev.subQuestions.length < 2)
+            ? createDefaultAdvancedEditorConfig('multi_part').subQuestions
+            : prev?.subQuestions || createDefaultAdvancedEditorConfig(nextType).subQuestions,
+      }));
+    }
   };
 
   const handleToggleOptionCorrect = (targetIndex) => {
     const current = watchOptions || [];
-    if (watchType === 'single_choice' || watchType === 'true_false') {
+    const isImageSingle = watchType === 'image_based' && (advancedConfig?.imageInteractionMode || 'single_choice') === 'single_choice';
+    if (watchType === 'single_choice' || watchType === 'true_false' || isImageSingle) {
       replace(
         current.map((opt, idx) => ({
           ...opt,
@@ -173,7 +219,7 @@ export const QuestionEditorModal = ({
       subjectId: watchSubjectId || null,
       questionType: watchType,
       questionText: String(watchQuestionText).trim(),
-      options: isOptionType
+      options: (isOptionType || isImageChoiceMode)
         ? (watchOptions || [])
             .filter((o) => String(o.text || '').trim())
             .map((o, idx) => ({ optionId: o.optionId || `opt_${idx + 1}`, text: o.text.trim(), order: idx + 1 }))
@@ -189,6 +235,7 @@ export const QuestionEditorModal = ({
         isEdit,
         expectedUpdatedAt: activeQuestion?.updatedAt || null,
         allowDuplicate,
+        advancedConfig,
       });
       if (isEdit) {
         return updateQuestion(activeQuestion._id, payload);
@@ -218,6 +265,15 @@ export const QuestionEditorModal = ({
 
   const onSubmit = (values) => {
     setServerError('');
+    const advValidation = validateAdvancedEditorConfig(values.questionType, advancedConfig, {
+      attachmentCount: attachments.length,
+      options: values.options || [],
+      acceptedAnswersText: values.acceptedAnswersText || '',
+    });
+    if (!advValidation.valid) {
+      setServerError(advValidation.message);
+      return;
+    }
     saveMutation.mutate(values);
   };
 
@@ -429,66 +485,85 @@ export const QuestionEditorModal = ({
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
-                <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                  <ShieldCheck className="w-4 h-4 text-primary-600" />
-                  Protected Answer Key & Evaluation Rules
-                </div>
-
-                {(watchType === 'fill_blank' || watchType === 'short_answer') && (
-                  <>
-                    <Textarea
-                      label={
-                        watchType === 'fill_blank'
-                          ? 'Accepted Exact Answers (one per line or comma-separated)'
-                          : 'Accepted Auto-Grade Keywords / Answers (optional for hybrid grading)'
-                      }
-                      required={watchType === 'fill_blank'}
-                      rows={3}
-                      placeholder="e.g., 9.8&#10;9.81"
-                      {...register('acceptedAnswersText')}
-                      error={errors.acceptedAnswersText?.message}
-                    />
-                    <div className="flex flex-wrap gap-6">
-                      <Controller
-                        control={control}
-                        name="caseSensitive"
-                        render={({ field }) => (
-                          <Switch label="Case Sensitive" checked={Boolean(field.value)} onChange={(e) => field.onChange(e.target.checked)} />
-                        )}
-                      />
-                      <Controller
-                        control={control}
-                        name="trimWhitespace"
-                        render={({ field }) => (
-                          <Switch label="Trim Whitespace" checked={Boolean(field.value)} onChange={(e) => field.onChange(e.target.checked)} />
-                        )}
-                      />
-                    </div>
-                  </>
+              <div className="space-y-4">
+                {isAdvancedStructuredType && (
+                  <AdvancedTypeEditorFields
+                    questionType={watchType}
+                    advancedConfig={advancedConfig}
+                    onChange={handleAdvancedConfigChange}
+                    optionsFields={fields}
+                    register={register}
+                    errors={errors}
+                    onAppendOption={() => append(createEmptyOption(fields.length))}
+                    onRemoveOption={(idx) => remove(idx)}
+                    watchOptions={watchOptions}
+                    onToggleOptionCorrect={handleToggleOptionCorrect}
+                  />
                 )}
 
-                {watchType === 'long_answer' && (
-                  <div className="grid grid-cols-2 gap-4">
-                    <NumberInput label="Minimum Word Count (optional)" min={0} max={10000} {...register('minWordCount')} error={errors.minWordCount?.message} />
-                    <NumberInput label="Maximum Word Count (optional)" min={1} max={20000} {...register('maxWordCount')} error={errors.maxWordCount?.message} />
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                    <ShieldCheck className="w-4 h-4 text-primary-600" />
+                    Protected Answer Key & Evaluation Rules
                   </div>
-                )}
 
-                <Textarea
-                  label="Reference / Model Answer (for evaluators)"
-                  rows={3}
-                  placeholder="Expected key steps or sample solution..."
-                  {...register('sampleAnswer')}
-                  error={errors.sampleAnswer?.message}
-                />
-                <Textarea
-                  label="Grading Rubric"
-                  rows={2}
-                  placeholder="Step-wise marks breakdown..."
-                  {...register('rubric')}
-                  error={errors.rubric?.message}
-                />
+                  {(watchType === 'fill_blank' ||
+                    watchType === 'short_answer' ||
+                    (watchType === 'image_based' && ['fill_blank', 'short_answer'].includes(advancedConfig?.imageInteractionMode))) && (
+                    <>
+                      <Textarea
+                        label={
+                          watchType === 'fill_blank' || advancedConfig?.imageInteractionMode === 'fill_blank'
+                            ? 'Accepted Exact Answers (one per line or comma-separated)'
+                            : 'Accepted Auto-Grade Keywords / Answers (optional for hybrid grading)'
+                        }
+                        required={watchType === 'fill_blank' || advancedConfig?.imageInteractionMode === 'fill_blank'}
+                        rows={3}
+                        placeholder="e.g., 9.8&#10;9.81"
+                        {...register('acceptedAnswersText')}
+                        error={errors.acceptedAnswersText?.message}
+                      />
+                      <div className="flex flex-wrap gap-6">
+                        <Controller
+                          control={control}
+                          name="caseSensitive"
+                          render={({ field }) => (
+                            <Switch label="Case Sensitive" checked={Boolean(field.value)} onChange={(e) => field.onChange(e.target.checked)} />
+                          )}
+                        />
+                        <Controller
+                          control={control}
+                          name="trimWhitespace"
+                          render={({ field }) => (
+                            <Switch label="Trim Whitespace" checked={Boolean(field.value)} onChange={(e) => field.onChange(e.target.checked)} />
+                          )}
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  {['long_answer', 'descriptive', 'subjective'].includes(watchType) && (
+                    <div className="grid grid-cols-2 gap-4">
+                      <NumberInput label="Minimum Word Count (optional)" min={0} max={10000} {...register('minWordCount')} error={errors.minWordCount?.message} />
+                      <NumberInput label="Maximum Word Count (optional)" min={1} max={20000} {...register('maxWordCount')} error={errors.maxWordCount?.message} />
+                    </div>
+                  )}
+
+                  <Textarea
+                    label="Reference / Model Answer (for evaluators)"
+                    rows={3}
+                    placeholder="Expected key steps or sample solution..."
+                    {...register('sampleAnswer')}
+                    error={errors.sampleAnswer?.message}
+                  />
+                  <Textarea
+                    label="Grading Rubric"
+                    rows={2}
+                    placeholder="Step-wise marks breakdown..."
+                    {...register('rubric')}
+                    error={errors.rubric?.message}
+                  />
+                </div>
               </div>
             )}
 
