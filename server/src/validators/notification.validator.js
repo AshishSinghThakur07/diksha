@@ -31,6 +31,7 @@ const updatePreferencesBodySchema = z.strictObject({
   categories: z.strictObject({
     announcement:   z.boolean().optional(),
     assignment:     z.boolean().optional(),
+    assessment:     z.boolean().optional(),
     study_material: z.boolean().optional(),
     attendance:     z.boolean().optional(),
     system:         z.boolean().optional(),

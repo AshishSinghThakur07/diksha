@@ -26,6 +26,7 @@ const notificationPreferenceSchema = new mongoose.Schema(
     categories: {
       announcement:   { type: Boolean, default: true },
       assignment:     { type: Boolean, default: true },
+      assessment:     { type: Boolean, default: true },
       study_material: { type: Boolean, default: true },
       attendance:     { type: Boolean, default: true },
       system:         { type: Boolean, default: true },

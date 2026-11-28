@@ -17,6 +17,7 @@ const DEFAULT_PREFERENCES = Object.freeze({
   categories: {
     announcement:   true,
     assignment:     true,
+    assessment:     true,
     study_material: true,
     attendance:     true,
     system:         true,

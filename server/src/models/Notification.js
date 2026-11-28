@@ -7,6 +7,7 @@ const tenantScope = require('../utils/schema/tenantScope');
 const NOTIFICATION_CATEGORY = Object.freeze({
   ANNOUNCEMENT:   'announcement',
   ASSIGNMENT:     'assignment',
+  ASSESSMENT:     'assessment',
   STUDY_MATERIAL: 'study_material',
   ATTENDANCE:     'attendance',
   SYSTEM:         'system',

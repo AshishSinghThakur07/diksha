@@ -11,6 +11,7 @@ const notificationService = require('./notification.service');
 const { registerAnnouncementHook } = require('./announcementHooks.service');
 const { registerStudyMaterialHook } = require('./studyMaterialHooks.service');
 const { registerAssignmentHook } = require('./assignmentHooks.service');
+const { registerAssessmentHook } = require('./assessmentHooks.service');
 
 /**
  * Resolves student User IDs and linked parent User IDs for given batch IDs.
@@ -266,6 +267,44 @@ const handleAssignmentResubmissionRequested = async (payload) => {
 };
 
 /**
+ * Handles Assessment publication domain event (Module 29).
+ */
+const handleAssessmentPublished = async (payload) => {
+  const { instituteId, assessmentId, title, assessmentType, durationMinutes, totalMarks, visibility, batchIds = [] } = payload;
+
+  let recipientUserIds = [];
+  if (batchIds.length > 0) {
+    const { studentUserIds, parentUserIds } = await resolveRecipientsForBatches(instituteId, batchIds, {
+      includeStudents: true,
+      includeParents: true,
+    });
+    recipientUserIds = [...new Set([...studentUserIds, ...parentUserIds])];
+  } else if (visibility === 'institute_wide') {
+    const users = await User.find({
+      instituteId,
+      role: { $in: ['student', 'parent'] },
+      status: 'active',
+    })
+      .select('_id')
+      .lean();
+    recipientUserIds = users.map((u) => String(u._id));
+  }
+
+  for (const uid of recipientUserIds) {
+    await notificationService.createNotification(instituteId, {
+      recipientUserId: uid,
+      category: Notification.NOTIFICATION_CATEGORY.ASSESSMENT,
+      title: `New Assessment Published: ${title}`,
+      message: `${assessmentType || 'Assessment'} (${durationMinutes} min, ${totalMarks} marks) is now available.`,
+      priority: Notification.NOTIFICATION_PRIORITY.NORMAL,
+      link: '/dashboard/assessments',
+      metadata: { assessmentId: String(assessmentId) },
+      clientRequestId: `assessment-${assessmentId}-${uid}`,
+    });
+  }
+};
+
+/**
  * Registers all domain event hook listeners.
  */
 const initNotificationHooks = () => {
@@ -276,6 +315,7 @@ const initNotificationHooks = () => {
     registerAssignmentHook('submitted', handleAssignmentSubmitted),
     registerAssignmentHook('evaluated', handleAssignmentEvaluated),
     registerAssignmentHook('resubmission_requested', handleAssignmentResubmissionRequested),
+    registerAssessmentHook('published', handleAssessmentPublished),
   ];
 
   return () => {
@@ -291,5 +331,6 @@ module.exports = {
   handleAssignmentSubmitted,
   handleAssignmentEvaluated,
   handleAssignmentResubmissionRequested,
+  handleAssessmentPublished,
   initNotificationHooks,
 };
