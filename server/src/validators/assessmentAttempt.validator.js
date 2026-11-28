@@ -101,6 +101,7 @@ module.exports = {
   listAvailableQuerySchema,
   listAssessmentAttemptsQuerySchema,
   startAttemptSchema,
+  responsePayloadSchema,
   saveResponseSchema,
   batchSaveResponsesSchema,
   markReviewSchema,

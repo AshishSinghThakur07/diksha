@@ -1,0 +1,24 @@
+// server/src/routes/quiz.routes.js
+// Authenticated, tenant-isolated REST routes for Quiz System (/api/quizzes, Module 32).
+
+const express = require('express');
+const { protect } = require('../middleware/auth.middleware');
+const { resolveAccess, requirePermission } = require('../middleware/access.middleware');
+const { PERMISSIONS } = require('../authorization/permissions');
+const noStore = require('../middleware/noStore');
+const ctrl = require('../controllers/quiz.controller');
+
+const router = express.Router();
+
+router.use(noStore, protect, resolveAccess);
+
+router.get('/', requirePermission(PERMISSIONS.QUIZ_READ), ctrl.listQuizzes);
+router.post('/', requirePermission(PERMISSIONS.QUIZ_CREATE), ctrl.createQuiz);
+
+router.get('/:quizId', requirePermission(PERMISSIONS.QUIZ_READ), ctrl.getQuizById);
+router.patch('/:quizId', requirePermission(PERMISSIONS.QUIZ_UPDATE), ctrl.updateQuiz);
+router.post('/:quizId/publish', requirePermission(PERMISSIONS.QUIZ_PUBLISH), ctrl.publishQuiz);
+router.post('/:quizId/close', requirePermission(PERMISSIONS.QUIZ_PUBLISH), ctrl.closeQuiz);
+router.post('/:quizId/archive', requirePermission(PERMISSIONS.QUIZ_ARCHIVE), ctrl.archiveQuiz);
+
+module.exports = router;
