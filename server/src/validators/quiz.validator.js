@@ -162,6 +162,13 @@ const saveQuizResponseSchema = z.strictObject({
   flaggedForReview: z.boolean().optional(),
 });
 
+const saveQuizResponsesPayloadSchema = z.union([
+  saveQuizResponseSchema,
+  z.strictObject({
+    responses: z.array(saveQuizResponseSchema).min(1).max(200),
+  }),
+]);
+
 const submitQuizSchema = z.strictObject({
   clientSubmitRequestId: safeShortText(120, 'Client submit ID').optional(),
   responses: z.array(saveQuizResponseSchema).max(200).optional(),
@@ -181,5 +188,6 @@ module.exports = {
   createSelfPracticeQuizSchema,
   startQuizAttemptSchema,
   saveQuizResponseSchema,
+  saveQuizResponsesPayloadSchema,
   submitQuizSchema,
 };

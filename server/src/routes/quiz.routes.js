@@ -27,4 +27,9 @@ router.post('/:quizId/publish', requirePermission(PERMISSIONS.QUIZ_PUBLISH), ctr
 router.post('/:quizId/close', requirePermission(PERMISSIONS.QUIZ_PUBLISH), ctrl.closeQuiz);
 router.post('/:quizId/archive', requirePermission(PERMISSIONS.QUIZ_ARCHIVE), ctrl.archiveQuiz);
 
+router.post('/:quizId/start', requirePermission(PERMISSIONS.QUIZ_ATTEMPT), ctrl.startAttempt);
+router.put('/:quizId/attempts/:attemptId/responses', requirePermission(PERMISSIONS.QUIZ_ATTEMPT), ctrl.saveAttemptResponses);
+router.post('/:quizId/attempts/:attemptId/submit', requirePermission(PERMISSIONS.QUIZ_ATTEMPT), ctrl.submitAttempt);
+router.get('/:quizId/attempts/:attemptId/result', requirePermission(PERMISSIONS.QUIZ_READ), ctrl.getAttemptResult);
+
 module.exports = router;

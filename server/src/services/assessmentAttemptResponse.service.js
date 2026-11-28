@@ -597,6 +597,7 @@ const submitAttempt = async ({ access, attemptId, payload = {} }) => {
 };
 
 module.exports = {
+  unmaskAndValidateQuestionResponse,
   syncAttemptProgressCounters,
   saveQuestionResponse,
   batchSaveResponses,

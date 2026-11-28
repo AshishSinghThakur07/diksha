@@ -3,9 +3,11 @@
 
 const quizService = require('../services/quiz.service');
 const quizQuestionsSvc = require('../services/quizQuestions.service');
+const quizExecSvc = require('../services/quizExecution.service');
 const {
   parse,
   quizIdParamSchema,
+  quizAttemptParamSchema,
   createQuizSchema,
   updateQuizSchema,
   listQuizzesQuerySchema,
@@ -13,6 +15,9 @@ const {
   selectQuizQuestionsSchema,
   sampleQuizPoolSchema,
   createSelfPracticeQuizSchema,
+  startQuizAttemptSchema,
+  saveQuizResponsesPayloadSchema,
+  submitQuizSchema,
 } = require('../validators/quiz.validator');
 const { objectIdSchema } = require('../validators/branch.validator');
 const { z } = require('zod');
@@ -154,6 +159,49 @@ const archiveQuiz = async (req, res, next) => {
   }
 };
 
+const startAttempt = async (req, res, next) => {
+  try {
+    const { quizId } = parse(quizIdParamSchema, req.params);
+    const payload = parse(startQuizAttemptSchema, req.body || {});
+    const data = await quizExecSvc.startOrResumeQuizAttempt({ access: req.access, quizId, payload });
+    res.status(data.resumed ? 200 : 201).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const saveAttemptResponses = async (req, res, next) => {
+  try {
+    const { quizId, attemptId } = parse(quizAttemptParamSchema, req.params);
+    const payload = parse(saveQuizResponsesPayloadSchema, req.body || {});
+    const data = await quizExecSvc.saveQuizResponses({ access: req.access, quizId, attemptId, payload });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const submitAttempt = async (req, res, next) => {
+  try {
+    const { quizId, attemptId } = parse(quizAttemptParamSchema, req.params);
+    const payload = parse(submitQuizSchema, req.body || {});
+    const data = await quizExecSvc.submitQuizAttempt({ access: req.access, quizId, attemptId, payload });
+    res.status(200).json({ success: true, message: 'Quiz attempt submitted.', data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getAttemptResult = async (req, res, next) => {
+  try {
+    const { quizId, attemptId } = parse(quizAttemptParamSchema, req.params);
+    const data = await quizExecSvc.getQuizAttemptResult({ access: req.access, quizId, attemptId });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   createQuiz,
   listQuizzes,
@@ -168,4 +216,8 @@ module.exports = {
   publishQuiz,
   closeQuiz,
   archiveQuiz,
+  startAttempt,
+  saveAttemptResponses,
+  submitAttempt,
+  getAttemptResult,
 };
