@@ -9,12 +9,23 @@ const {
   createAssessmentSchema,
   updateAssessmentSchema,
   listAssessmentsQuerySchema,
+  summaryQuerySchema,
   detailQuerySchema,
   addAssessmentQuestionsSchema,
   updateAssessmentQuestionSchema,
   reorderAssessmentQuestionsSchema,
   sampleRandomPoolSchema,
 } = require('../validators/assessment.validator');
+
+const getSummary = async (req, res, next) => {
+  try {
+    const query = parse(summaryQuerySchema, req.query);
+    const data = await assessmentService.getSummary({ access: req.access, query });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
 
 const getMetadata = async (req, res, next) => {
   try {
@@ -145,6 +156,7 @@ const validateConfiguration = async (req, res, next) => {
 };
 
 module.exports = {
+  getSummary,
   getMetadata,
   createAssessment,
   listAssessments,

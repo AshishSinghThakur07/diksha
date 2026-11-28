@@ -13,6 +13,7 @@ const router = express.Router();
 router.use(noStore, protect, resolveAccess);
 
 router.get('/meta', requirePermission(PERMISSIONS.ASSESSMENT_READ), ctrl.getMetadata);
+router.get('/summary', requirePermission(PERMISSIONS.ASSESSMENT_READ), ctrl.getSummary);
 router.post('/', requirePermission(PERMISSIONS.ASSESSMENT_CREATE), ctrl.createAssessment);
 router.get('/', requirePermission(PERMISSIONS.ASSESSMENT_READ), ctrl.listAssessments);
 router.get('/:id', requirePermission(PERMISSIONS.ASSESSMENT_READ), ctrl.getAssessmentById);

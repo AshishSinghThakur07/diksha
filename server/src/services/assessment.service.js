@@ -117,6 +117,55 @@ const hydrateAssessments = async (instituteId, docs, access, ctx) => {
   });
 };
 
+const getSummary = async ({ access, query = {} }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  if (!roleHasPermission(access.role, PERMISSIONS.ASSESSMENT_READ)) {
+    throw AppError.forbidden('Your role does not have permission to view assessment summary.');
+  }
+  const ctx = await accessSvc.resolveAssessmentActorContext(access);
+  const scopeFilter = accessSvc.buildAssessmentReadScopeFilter({ ctx });
+  const andConditions = [scopeFilter, { status: { $ne: ASSESSMENT_STATUSES.ARCHIVED } }];
+
+  if (query.branchId) {
+    if (ctx.role === ROLES.BRANCH_ADMIN && !ctx.branchGrants.has(String(query.branchId))) {
+      throw AppError.forbidden('Requested branch is outside your assigned scope.');
+    }
+    andConditions.push({ branchId: query.branchId });
+  }
+  if (query.academicSessionId) andConditions.push({ academicSessionId: query.academicSessionId });
+  if (query.courseId) andConditions.push({ courseId: query.courseId });
+  if (query.subjectId) andConditions.push({ subjectId: query.subjectId });
+
+  const filter = andConditions.length === 1 ? andConditions[0] : { $and: andConditions };
+  const rows = await Assessment.find(filter)
+    .byTenant(instituteId)
+    .select('status assessmentType totalMarks questionCount')
+    .lean();
+
+  const byStatus = {
+    draft: 0,
+    scheduled: 0,
+    published: 0,
+    active: 0,
+    closed: 0,
+  };
+  const byType = Object.fromEntries(ASSESSMENT_TYPES.map((t) => [t, 0]));
+  let totalQuestionsConfigured = 0;
+
+  for (const r of rows) {
+    if (byStatus[r.status] !== undefined) byStatus[r.status] += 1;
+    if (byType[r.assessmentType] !== undefined) byType[r.assessmentType] += 1;
+    totalQuestionsConfigured += Number(r.questionCount || 0);
+  }
+
+  return {
+    total: rows.length,
+    byStatus,
+    byType,
+    totalQuestionsConfigured,
+  };
+};
+
 const getMetadata = async ({ access }) => {
   const instituteId = accessSvc.requireInstituteScope(access);
   if (!roleHasPermission(access.role, PERMISSIONS.ASSESSMENT_READ)) {
@@ -313,6 +362,10 @@ const listAssessments = async ({ access, query = {} }) => {
   if (query.courseId) andConditions.push({ courseId: query.courseId });
   if (query.subjectId) andConditions.push({ subjectId: query.subjectId });
   if (query.batchId) andConditions.push({ batchIds: query.batchId });
+  if (query.chapterNumber !== undefined) andConditions.push({ chapterNumbers: Number(query.chapterNumber) });
+  if (query.topic && String(query.topic).trim()) {
+    andConditions.push({ topics: new RegExp(escapeRegex(String(query.topic).trim()), 'i') });
+  }
   if (query.createdBy && accessSvc.STAFF_ROLES.has(access.role)) andConditions.push({ createdBy: query.createdBy });
 
   if (query.search && String(query.search).trim()) {
@@ -797,6 +850,7 @@ const validateConfiguration = async ({ access, assessmentId }) => {
 };
 
 module.exports = {
+  getSummary,
   getMetadata,
   createAssessment,
   listAssessments,

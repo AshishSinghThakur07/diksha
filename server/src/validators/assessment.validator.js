@@ -135,11 +135,20 @@ const listAssessmentsQuerySchema = z.object({
   courseId: objectIdSchema.optional(),
   subjectId: objectIdSchema.optional(),
   batchId: objectIdSchema.optional(),
+  chapterNumber: z.coerce.number().int().min(1).max(999).optional(),
+  topic: safeOptionalText(150, 'Topic').optional(),
   createdBy: objectIdSchema.optional(),
   page: z.coerce.number().int().min(1).optional().default(1),
   limit: z.coerce.number().int().min(1).max(50).optional().default(20),
   sortBy: z.enum(['createdAt', 'updatedAt', 'startsAt', 'endsAt', 'totalMarks', 'title']).optional().default('createdAt'),
   sortOrder: z.enum(['asc', 'desc']).optional().default('desc'),
+});
+
+const summaryQuerySchema = z.object({
+  branchId: objectIdSchema.optional(),
+  subjectId: objectIdSchema.optional(),
+  courseId: objectIdSchema.optional(),
+  academicSessionId: objectIdSchema.optional(),
 });
 
 const detailQuerySchema = z.object({
@@ -208,6 +217,7 @@ module.exports = {
   createAssessmentSchema,
   updateAssessmentSchema,
   listAssessmentsQuerySchema,
+  summaryQuerySchema,
   detailQuerySchema,
   addAssessmentQuestionsSchema,
   updateAssessmentQuestionSchema,
