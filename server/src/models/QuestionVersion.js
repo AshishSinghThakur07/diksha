@@ -23,6 +23,7 @@ const questionSnapshotSchema = new mongoose.Schema(
     questionText:          { type: String, required: true },
     options:               { type: mongoose.Schema.Types.Mixed, default: [] },
     typeConfig:            { type: mongoose.Schema.Types.Mixed, default: {} },
+    formatVersion:         { type: String, default: 'diksha.question.v2' },
     answerKey:             { type: mongoose.Schema.Types.Mixed, default: {}, select: false },
     explanation:           { type: String, default: '', select: false },
     difficulty:            { type: String, required: true, enum: DIFFICULTY_LEVELS },

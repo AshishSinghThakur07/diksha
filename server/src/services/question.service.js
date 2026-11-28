@@ -28,8 +28,11 @@ const accessSvc = require('./questionBankAccess.service');
 
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const normalizeOptionsInput = (questionType, rawOptions = []) => {
-  if (!OPTION_BASED_TYPES.has(questionType)) return [];
+const normalizeOptionsInput = (questionType, rawOptions = [], typeConfig = {}) => {
+  const isImageChoice =
+    questionType === 'image_based' &&
+    ['single_choice', 'multiple_choice'].includes(typeConfig?.imageQuestion?.interactionMode);
+  if (!OPTION_BASED_TYPES.has(questionType) && !isImageChoice) return [];
   if (questionType === 'true_false' && (!Array.isArray(rawOptions) || rawOptions.length === 0)) {
     return [
       { optionId: 'opt_true', text: 'True', attachmentFileId: null, order: 1 },
@@ -44,13 +47,15 @@ const normalizeOptionsInput = (questionType, rawOptions = []) => {
   }));
 };
 
-const normalizeAnswerKeyInput = (questionType, rawKey = {}, options = []) => {
+const normalizeAnswerKeyInput = (questionType, rawKey = {}, _options = [], typeConfig = {}) => {
   const key = rawKey && typeof rawKey === 'object' ? { ...rawKey } : {};
-  const optionIds = new Set(options.map((o) => o.optionId));
+  const isImageChoice =
+    questionType === 'image_based' &&
+    ['single_choice', 'multiple_choice'].includes(typeConfig?.imageQuestion?.interactionMode);
 
-  if (OPTION_BASED_TYPES.has(questionType)) {
+  if (OPTION_BASED_TYPES.has(questionType) || isImageChoice) {
     const rawCorrect = Array.isArray(key.correctOptionIds) ? key.correctOptionIds.map((x) => String(x).trim()) : [];
-    const validCorrect = [...new Set(rawCorrect.filter((id) => optionIds.has(id) || rawCorrect.includes(id)))];
+    const validCorrect = [...new Set(rawCorrect.filter(Boolean))];
     return {
       correctOptionIds: validCorrect,
       acceptedAnswers: [],
@@ -68,6 +73,11 @@ const normalizeAnswerKeyInput = (questionType, rawKey = {}, options = []) => {
   return {
     correctOptionIds: [],
     acceptedAnswers: accepted,
+    blankAnswers: Array.isArray(key.blankAnswers) ? key.blankAnswers : [],
+    matchingPairs: Array.isArray(key.matchingPairs) ? key.matchingPairs : [],
+    correctOrderIds: Array.isArray(key.correctOrderIds) ? key.correctOrderIds.map(String) : [],
+    numericalKey: key.numericalKey || undefined,
+    subQuestionKeys: Array.isArray(key.subQuestionKeys) ? key.subQuestionKeys : [],
     caseSensitive: Boolean(key.caseSensitive),
     trimWhitespace: key.trimWhitespace !== undefined ? Boolean(key.trimWhitespace) : true,
     sampleAnswer: key.sampleAnswer ? String(key.sampleAnswer).trim() : '',
@@ -374,8 +384,8 @@ const createQuestion = async ({ access, payload }) => {
     }
   }
 
-  const normalizedOptions = normalizeOptionsInput(payload.questionType, payload.options);
-  const normalizedAnswerKey = normalizeAnswerKeyInput(payload.questionType, payload.answerKey, normalizedOptions);
+  const normalizedOptions = normalizeOptionsInput(payload.questionType, payload.options, payload.typeConfig);
+  const normalizedAnswerKey = normalizeAnswerKeyInput(payload.questionType, payload.answerKey, normalizedOptions, payload.typeConfig);
 
   const { allFileIds } = await accessSvc.validateAcademicAndFileReferences({
     access,
@@ -389,6 +399,7 @@ const createQuestion = async ({ access, payload }) => {
       questionType: payload.questionType,
       questionText: payload.questionText,
       options: normalizedOptions,
+      typeConfig: payload.typeConfig,
     });
     const existingDup = await Question.findOne({
       duplicateSignature: sig,
@@ -648,13 +659,17 @@ const updateQuestion = async ({ access, questionId, payload }) => {
   });
 
   const nextType = payload.questionType || existing.questionType;
+  const nextTypeConfig =
+    payload.typeConfig !== undefined
+      ? { ...(existing.typeConfig?.toObject?.() || {}), ...payload.typeConfig }
+      : existing.typeConfig;
   const nextOptions =
-    payload.options !== undefined || payload.questionType !== undefined
-      ? normalizeOptionsInput(nextType, payload.options !== undefined ? payload.options : existing.options)
+    payload.options !== undefined || payload.questionType !== undefined || payload.typeConfig !== undefined
+      ? normalizeOptionsInput(nextType, payload.options !== undefined ? payload.options : existing.options, nextTypeConfig)
       : existing.options;
   const nextAnswerKey =
-    payload.answerKey !== undefined || payload.options !== undefined || payload.questionType !== undefined
-      ? normalizeAnswerKeyInput(nextType, payload.answerKey !== undefined ? payload.answerKey : existing.answerKey, nextOptions)
+    payload.answerKey !== undefined || payload.options !== undefined || payload.questionType !== undefined || payload.typeConfig !== undefined
+      ? normalizeAnswerKeyInput(nextType, payload.answerKey !== undefined ? payload.answerKey : existing.answerKey, nextOptions, nextTypeConfig)
       : existing.answerKey;
 
   const { allFileIds } = await accessSvc.validateAcademicAndFileReferences({
@@ -673,6 +688,7 @@ const updateQuestion = async ({ access, questionId, payload }) => {
       questionType: nextType,
       questionText: nextText,
       options: nextOptions,
+      typeConfig: nextTypeConfig,
     });
     const dup = await Question.findOne({
       _id: { $ne: existing._id },

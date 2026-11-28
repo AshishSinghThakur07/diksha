@@ -5,11 +5,15 @@ const { z } = require('zod');
 const { parse, objectIdSchema } = require('./branch.validator');
 const {
   QUESTION_TYPES,
+  SUB_QUESTION_TYPES,
+  IMAGE_INTERACTION_MODES,
+  NUMERICAL_COMPARISON_MODES,
   DIFFICULTY_LEVELS,
   QUESTION_STATUSES,
   MAX_OPTIONS,
   MAX_TAGS,
   MAX_ATTACHMENTS,
+  MAX_SUB_QUESTIONS,
 } = require('../models/Question');
 const { QUESTION_BANK_VISIBILITY, QUESTION_BANK_STATUS } = require('../models/QuestionBank');
 
@@ -75,6 +79,52 @@ const questionOptionSchema = z.strictObject({
   order: z.coerce.number().int().min(0).max(100).optional(),
 });
 
+const blankConfigSchema = z.strictObject({
+  blankId: safeText(1, 40, 'Blank ID'),
+  label: safeOptionalText(120, 'Blank label').optional().default(''),
+  placeholder: safeOptionalText(120, 'Blank placeholder').optional().default(''),
+});
+
+const matchingItemSchema = z.strictObject({
+  itemId: safeText(1, 40, 'Matching item ID'),
+  text: safeText(1, 1000, 'Matching item text'),
+  attachmentFileId: optionalObjectId,
+});
+
+const orderingItemSchema = z.strictObject({
+  itemId: safeText(1, 40, 'Ordering item ID'),
+  text: safeText(1, 1000, 'Ordering item text'),
+});
+
+const numericalConfigSchema = z.strictObject({
+  unit: safeOptionalText(40, 'Numerical unit').optional().default(''),
+  decimalPrecision: z.coerce.number().int().min(0).max(6).optional().default(2),
+  allowNegative: z.boolean().optional().default(true),
+  step: z.union([z.coerce.number().min(0), z.null()]).optional(),
+});
+
+const hotspotSchema = z.strictObject({
+  hotspotId: safeText(1, 40, 'Hotspot ID'),
+  label: safeText(1, 80, 'Hotspot label'),
+  xPercent: z.coerce.number().min(0).max(100),
+  yPercent: z.coerce.number().min(0).max(100),
+});
+
+const subQuestionSchema = z.strictObject({
+  subId: safeText(1, 40, 'Sub-question ID'),
+  label: safeOptionalText(40, 'Sub-question label').optional().default(''),
+  questionType: z.enum(SUB_QUESTION_TYPES),
+  questionText: safeText(1, 5000, 'Sub-question text'),
+  options: z.array(questionOptionSchema).max(MAX_OPTIONS).optional().default([]),
+  blanks: z.array(blankConfigSchema).max(20).optional().default([]),
+  numerical: numericalConfigSchema.optional(),
+  minWordCount: z.union([z.coerce.number().int().min(0).max(10000), z.null()]).optional(),
+  maxWordCount: z.union([z.coerce.number().int().min(1).max(20000), z.null()]).optional(),
+  marks: z.coerce.number().min(0.25).max(1000),
+  negativeMarks: z.coerce.number().min(0).max(1000).optional().default(0),
+  partialMarkingAllowed: z.boolean().optional().default(false),
+});
+
 const typeConfigSchema = z
   .strictObject({
     shuffleOptionsDefault: z.boolean().optional(),
@@ -82,13 +132,84 @@ const typeConfigSchema = z
     minWordCount: z.union([z.coerce.number().int().min(0).max(10000), z.null()]).optional(),
     maxWordCount: z.union([z.coerce.number().int().min(1).max(20000), z.null()]).optional(),
     expectedFormat: safeOptionalText(120, 'Expected format').optional(),
+    blanks: z.array(blankConfigSchema).max(20).optional(),
+    matching: z
+      .strictObject({
+        leftItems: z.array(matchingItemSchema).min(2).max(20),
+        rightItems: z.array(matchingItemSchema).min(2).max(20),
+        shuffleRightDefault: z.boolean().optional().default(true),
+      })
+      .optional(),
+    ordering: z
+      .strictObject({
+        items: z.array(orderingItemSchema).min(2).max(20),
+        shuffleDefault: z.boolean().optional().default(true),
+      })
+      .optional(),
+    numerical: numericalConfigSchema.optional(),
+    passage: z
+      .strictObject({
+        title: safeOptionalText(200, 'Passage title').optional().default(''),
+        passageText: safeText(10, 20000, 'Passage text'),
+        attachmentFileIds: z.array(objectIdSchema).max(MAX_ATTACHMENTS).optional().default([]),
+      })
+      .optional(),
+    imageQuestion: z
+      .strictObject({
+        interactionMode: z.enum(IMAGE_INTERACTION_MODES),
+        caption: safeOptionalText(300, 'Image caption').optional().default(''),
+        altText: safeOptionalText(300, 'Image alt text').optional().default(''),
+        hotspots: z.array(hotspotSchema).max(25).optional().default([]),
+      })
+      .optional(),
+    subQuestions: z.array(subQuestionSchema).max(MAX_SUB_QUESTIONS).optional(),
   })
   .optional();
+
+const blankAnswerSchema = z.strictObject({
+  blankId: safeText(1, 40, 'Blank ID'),
+  acceptedAnswers: z.array(safeText(1, 500, 'Accepted answer')).min(1).max(25),
+  caseSensitive: z.boolean().optional().default(false),
+  trimWhitespace: z.boolean().optional().default(true),
+});
+
+const numericalKeySchema = z.strictObject({
+  comparisonMode: z.enum(NUMERICAL_COMPARISON_MODES).optional().default('exact_tolerance'),
+  exactValue: z.union([z.coerce.number().finite(), z.null()]).optional(),
+  tolerance: z.coerce.number().min(0).max(1e9).optional().default(0),
+  minValue: z.union([z.coerce.number().finite(), z.null()]).optional(),
+  maxValue: z.union([z.coerce.number().finite(), z.null()]).optional(),
+});
+
+const subQuestionKeySchema = z.strictObject({
+  subId: safeText(1, 40, 'Sub-question ID'),
+  correctOptionIds: z.array(safeText(1, 40, 'Option ID')).max(MAX_OPTIONS).optional(),
+  acceptedAnswers: z.array(safeText(1, 1000, 'Accepted answer')).max(25).optional(),
+  blankAnswers: z.array(blankAnswerSchema).max(20).optional(),
+  caseSensitive: z.boolean().optional(),
+  trimWhitespace: z.boolean().optional(),
+  numericalKey: numericalKeySchema.optional(),
+  sampleAnswer: safeOptionalText(10000, 'Sample answer').optional(),
+  rubric: safeOptionalText(5000, 'Rubric').optional(),
+});
 
 const answerKeySchema = z
   .strictObject({
     correctOptionIds: z.array(safeText(1, 40, 'Option ID')).max(MAX_OPTIONS).optional(),
     acceptedAnswers: z.array(safeText(1, 1000, 'Accepted answer')).max(25).optional(),
+    blankAnswers: z.array(blankAnswerSchema).max(20).optional(),
+    matchingPairs: z
+      .array(
+        z.strictObject({
+          leftId: safeText(1, 40, 'Left item ID'),
+          rightId: safeText(1, 40, 'Right item ID'),
+        })
+      )
+      .max(20)
+      .optional(),
+    correctOrderIds: z.array(safeText(1, 40, 'Ordering item ID')).max(20).optional(),
+    numericalKey: numericalKeySchema.optional(),
+    subQuestionKeys: z.array(subQuestionKeySchema).max(MAX_SUB_QUESTIONS).optional(),
     caseSensitive: z.boolean().optional(),
     trimWhitespace: z.boolean().optional(),
     sampleAnswer: safeOptionalText(10000, 'Sample answer').optional(),

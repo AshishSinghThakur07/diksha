@@ -165,7 +165,7 @@ const validateAcademicAndFileReferences = async ({ access, ctx, payload, existin
     }
   }
 
-  // Validate Module 21 File references (question attachments + option attachments)
+  // Validate Module 21 File references (question, options, matching items, passage media, subQuestions)
   const attachmentFileIds =
     payload.attachmentFileIds !== undefined
       ? payload.attachmentFileIds.map(String)
@@ -174,7 +174,17 @@ const validateAcademicAndFileReferences = async ({ access, ctx, payload, existin
     .map((o) => o?.attachmentFileId)
     .filter(Boolean)
     .map(String);
-  const allFileIds = [...new Set([...attachmentFileIds, ...optionFileIds])];
+  const effectiveConfig = payload.typeConfig !== undefined ? payload.typeConfig : existing?.typeConfig || {};
+  const matchingLeftFiles = (effectiveConfig?.matching?.leftItems || []).map((i) => i?.attachmentFileId).filter(Boolean).map(String);
+  const matchingRightFiles = (effectiveConfig?.matching?.rightItems || []).map((i) => i?.attachmentFileId).filter(Boolean).map(String);
+  const passageFiles = (effectiveConfig?.passage?.attachmentFileIds || []).filter(Boolean).map(String);
+  const subOptionFiles = (effectiveConfig?.subQuestions || [])
+    .flatMap((sq) => (sq?.options || []).map((o) => o?.attachmentFileId))
+    .filter(Boolean)
+    .map(String);
+  const allFileIds = [
+    ...new Set([...attachmentFileIds, ...optionFileIds, ...matchingLeftFiles, ...matchingRightFiles, ...passageFiles, ...subOptionFiles]),
+  ];
 
   if (allFileIds.length > 0) {
     const files = await File.find({ _id: { $in: allFileIds }, status: 'active' })

@@ -97,7 +97,8 @@ describe('Module 26 Sprint 03 — Question CRUD & Lifecycle APIs', () => {
     assert.equal(tutorMeta.status, 200, JSON.stringify(tutorMeta.body));
     assert.equal(tutorMeta.body.data.branches.length, 1);
     assert.equal(String(tutorMeta.body.data.branches[0]._id), String(w.a1._id));
-    assert.equal(tutorMeta.body.data.questionTypes.length, 7);
+    assert.ok(tutorMeta.body.data.questionTypes.length >= 7);
+    assert.ok(['single_choice', 'multiple_choice', 'true_false', 'fill_blank', 'short_answer', 'long_answer', 'subjective'].every((t) => tutorMeta.body.data.questionTypes.includes(t)));
     assert.equal(tutorMeta.body.data.subjects.length, 1);
 
     const ownerMeta = await http.get('/api/questions/meta', { as: w.ownerA });
