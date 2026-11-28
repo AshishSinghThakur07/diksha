@@ -7,6 +7,7 @@ const Assessment = require('../models/Assessment');
 const QuestionEvaluation = require('../models/QuestionEvaluation');
 const Quiz = require('../models/Quiz');
 const QuizAttempt = require('../models/QuizAttempt');
+const Student = require('../models/Student');
 const { QUIZ_SCORING_POLICIES, QUIZ_RESULT_VISIBILITIES } = Quiz;
 const { QUIZ_ATTEMPT_STATUSES } = QuizAttempt;
 const { NEGATIVE_MARKING_POLICIES, RESULT_RELEASE_POLICIES } = Assessment;
@@ -14,7 +15,7 @@ const { PERMISSIONS, roleHasPermission } = require('../authorization/permissions
 const { ROLES } = require('../authorization/roles');
 const AppError = require('../utils/AppError');
 const { createSeededRng } = require('./mcq/mcqRandomization.service');
-const { PARTIAL_MARKING_MODES, PARTIAL_WRONG_PENALTY_MODES, UNANSWERED_POLICIES } = require('./mcq/mcqContracts');
+const { PARTIAL_MARKING_MODES, PARTIAL_WRONG_PENALTY_MODES, UNANSWERED_POLICIES, roundMarks } = require('./mcq/mcqContracts');
 const { sanitizeQuestionForDelivery } = require('./questions/advancedQuestionContracts');
 const { buildOptionMaskMaps, buildSyntheticQuestionRow } = require('./assessmentAttemptHelpers');
 const { unmaskAndValidateQuestionResponse } = require('./assessmentAttemptResponse.service');
@@ -723,10 +724,151 @@ const getQuizAttemptResult = async ({ access, quizId, attemptId }) => {
   };
 };
 
+const getQuizOverviewForStaff = async ({ access, quizId, query = {} }) => {
+  if (!roleHasPermission(access.role, PERMISSIONS.QUIZ_READ) || !quizAccess.STAFF_ROLES.has(access.role)) {
+    throw AppError.forbidden('Only authorized faculty and administrators may view quiz analytics.');
+  }
+
+  const instituteId = quizAccess.requireInstituteScope(access);
+  const ctx = await quizAccess.resolveAttemptViewerContext(access);
+  const quiz = await Quiz.findOne({ _id: quizId }).byTenant(instituteId);
+  if (!quiz) throw AppError.notFound('Quiz not found.');
+  if (quiz.isSelfPractice && access.role !== ROLES.INSTITUTE_ADMIN) {
+    throw AppError.notFound('Quiz not found.');
+  }
+  if (!quiz.isSelfPractice) {
+    quizAccess.assertStaffCanManageQuiz({ access, ctx, quiz });
+  }
+
+  const allAttempts = await QuizAttempt.find({ quizId: quiz._id })
+    .byTenant(instituteId)
+    .select('_id studentId attemptNumber status startedAt submittedAt answeredCount totalQuestions scoreSummary questionBreakdown')
+    .sort({ submittedAt: -1, createdAt: -1 })
+    .lean();
+
+  const completed = allAttempts.filter((a) => FINALIZED_QUIZ_ATTEMPT_STATUSES.has(a.status));
+  const inProgressCount = allAttempts.filter((a) => a.status === QUIZ_ATTEMPT_STATUSES.IN_PROGRESS).length;
+  const uniqueStudents = new Set(allAttempts.map((a) => String(a.studentId)));
+
+  let scoreSum = 0;
+  let pctSum = 0;
+  let passCount = 0;
+  let highestPercentage = completed.length > 0 ? -Infinity : 0;
+  let lowestPercentage = completed.length > 0 ? Infinity : 0;
+
+  const qStatsMap = new Map(
+    (quiz.questions || []).map((q, idx) => [
+      String(q.questionId),
+      {
+        questionId: String(q.questionId),
+        order: q.order || idx + 1,
+        questionType: q.questionType,
+        questionText: q.questionSnapshot?.questionText || '',
+        topic: q.questionSnapshot?.topic || '',
+        maximumMarks: q.marks,
+        attemptedCount: 0,
+        correctCount: 0,
+        incorrectCount: 0,
+        partialCount: 0,
+        unansweredCount: 0,
+        accuracyRate: 0,
+      },
+    ])
+  );
+
+  for (const att of completed) {
+    const awarded = Number(att.scoreSummary?.awardedMarks || 0);
+    const pct = Number(att.scoreSummary?.percentage || 0);
+    scoreSum += awarded;
+    pctSum += pct;
+    if (att.scoreSummary?.passed) passCount += 1;
+    if (pct > highestPercentage) highestPercentage = pct;
+    if (pct < lowestPercentage) lowestPercentage = pct;
+
+    for (const row of att.questionBreakdown || []) {
+      const bucket = qStatsMap.get(String(row.questionId));
+      if (!bucket) continue;
+      if (row.status === 'correct') {
+        bucket.attemptedCount += 1;
+        bucket.correctCount += 1;
+      } else if (row.status === 'incorrect') {
+        bucket.attemptedCount += 1;
+        bucket.incorrectCount += 1;
+      } else if (row.status === 'partial') {
+        bucket.attemptedCount += 1;
+        bucket.partialCount += 1;
+      } else {
+        bucket.unansweredCount += 1;
+      }
+    }
+  }
+
+  const completedCount = completed.length;
+  const questionAnalytics = [...qStatsMap.values()]
+    .sort((a, b) => a.order - b.order)
+    .map((q) => ({
+      ...q,
+      accuracyRate: completedCount > 0 ? roundMarks((q.correctCount / completedCount) * 100, 2) : 0,
+    }));
+
+  const page = Math.max(1, Number(query.page) || 1);
+  const limit = Math.min(100, Math.max(1, Number(query.limit) || 25));
+  const skip = (page - 1) * limit;
+  const sliced = allAttempts.slice(skip, skip + limit);
+
+  const studentIds = [...new Set(sliced.map((a) => String(a.studentId)))];
+  const studentRows =
+    studentIds.length > 0
+      ? await Student.find({ _id: { $in: studentIds } })
+          .byTenant(instituteId)
+          .select('_id firstName lastName admissionNumber rollNumber')
+          .lean()
+      : [];
+  const stuMap = new Map(studentRows.map((s) => [String(s._id), s]));
+
+  return {
+    quiz: quiz.toSafeJSON({ includeAnswerKey: false }),
+    participation: {
+      totalAttempts: allAttempts.length,
+      completedAttempts: completedCount,
+      inProgressAttempts: inProgressCount,
+      uniqueStudentsCount: uniqueStudents.size,
+      passCount,
+      passRate: completedCount > 0 ? roundMarks((passCount / completedCount) * 100, 2) : 0,
+      averageScore: completedCount > 0 ? roundMarks(scoreSum / completedCount, 2) : 0,
+      averagePercentage: completedCount > 0 ? roundMarks(pctSum / completedCount, 2) : 0,
+      highestPercentage: completedCount > 0 ? roundMarks(highestPercentage, 2) : 0,
+      lowestPercentage: completedCount > 0 ? roundMarks(lowestPercentage, 2) : 0,
+    },
+    questionAnalytics,
+    attempts: sliced.map((a) => {
+      const stu = stuMap.get(String(a.studentId));
+      return {
+        attemptId: String(a._id),
+        studentId: String(a.studentId),
+        studentName: stu ? `${stu.firstName || ''} ${stu.lastName || ''}`.trim() : 'Student',
+        admissionNumber: stu?.admissionNumber || '',
+        attemptNumber: a.attemptNumber,
+        status: a.status,
+        startedAt: a.startedAt,
+        submittedAt: a.submittedAt,
+        scoreSummary: a.scoreSummary || null,
+      };
+    }),
+    pagination: {
+      page,
+      limit,
+      total: allAttempts.length,
+      totalPages: Math.max(1, Math.ceil(allAttempts.length / limit)),
+    },
+  };
+};
+
 module.exports = {
   buildQuizPolicySnapshot,
   startOrResumeQuizAttempt,
   saveQuizResponses,
   submitQuizAttempt,
   getQuizAttemptResult,
+  getQuizOverviewForStaff,
 };

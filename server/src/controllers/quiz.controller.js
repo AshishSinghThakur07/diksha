@@ -12,6 +12,7 @@ const {
   updateQuizSchema,
   listQuizzesQuerySchema,
   studentQuizDetailQuerySchema,
+  quizOverviewQuerySchema,
   selectQuizQuestionsSchema,
   sampleQuizPoolSchema,
   createSelfPracticeQuizSchema,
@@ -202,6 +203,17 @@ const getAttemptResult = async (req, res, next) => {
   }
 };
 
+const getQuizOverview = async (req, res, next) => {
+  try {
+    const { quizId } = parse(quizIdParamSchema, req.params);
+    const query = parse(quizOverviewQuerySchema, req.query);
+    const data = await quizExecSvc.getQuizOverviewForStaff({ access: req.access, quizId, query });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   createQuiz,
   listQuizzes,
@@ -220,4 +232,5 @@ module.exports = {
   saveAttemptResponses,
   submitAttempt,
   getAttemptResult,
+  getQuizOverview,
 };

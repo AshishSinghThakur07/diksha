@@ -19,6 +19,7 @@ router.post('/self-practice', requirePermission(PERMISSIONS.QUIZ_CREATE_PRACTICE
 
 router.get('/:quizId', requirePermission(PERMISSIONS.QUIZ_READ), ctrl.getQuizById);
 router.get('/:quizId/details', requirePermission(PERMISSIONS.QUIZ_READ), ctrl.getQuizDetails);
+router.get('/:quizId/overview', requirePermission(PERMISSIONS.QUIZ_READ), ctrl.getQuizOverview);
 router.patch('/:quizId', requirePermission(PERMISSIONS.QUIZ_UPDATE), ctrl.updateQuiz);
 router.post('/:quizId/questions', requirePermission(PERMISSIONS.QUIZ_UPDATE), ctrl.selectQuestions);
 router.delete('/:quizId/questions/:questionId', requirePermission(PERMISSIONS.QUIZ_UPDATE), ctrl.removeQuestion);

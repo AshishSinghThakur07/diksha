@@ -115,6 +115,11 @@ const studentQuizDetailQuerySchema = z.object({
   studentId: objectIdSchema.optional(),
 });
 
+const quizOverviewQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(25),
+});
+
 const selectQuizQuestionsSchema = z.strictObject({
   items: z
     .array(
@@ -183,6 +188,7 @@ module.exports = {
   updateQuizSchema,
   listQuizzesQuerySchema,
   studentQuizDetailQuerySchema,
+  quizOverviewQuerySchema,
   selectQuizQuestionsSchema,
   sampleQuizPoolSchema,
   createSelfPracticeQuizSchema,
