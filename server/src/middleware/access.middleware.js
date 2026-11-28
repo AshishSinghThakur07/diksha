@@ -73,4 +73,12 @@ const requirePermission = (permission) => (req, res, next) => {
   return next();
 };
 
-module.exports = { resolveAccess, requirePermission };
+const requireAnyPermission = (permissions = []) => (req, res, next) => {
+  if (!req.access) return next(new AppError(401, 'Authentication required. Please log in.'));
+  if (!permissions.some((permission) => roleHasPermission(req.access.role, permission))) {
+    return next(AppError.forbidden());
+  }
+  return next();
+};
+
+module.exports = { resolveAccess, requirePermission, requireAnyPermission };
