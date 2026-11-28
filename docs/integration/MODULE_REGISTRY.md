@@ -70,6 +70,7 @@ PLANNED ➔ IN_PROGRESS ➔ DEVELOPMENT_COMPLETE ➔ VERIFICATION_IN_PROGRESS �
 | **Module 25** | Notifications & Real-Time Alerts Management System | `MERGED` | `main` | N/A (canonical root) | `6dfc8cb` *(Sprints 01–09 + Audit verified)* | Modules 00–24 | `POST_MERGE_VERIFIED` (`module-25-architecture-audit.md`) | Integrated into `main` (`2007/2007` tests pass) |
 | **Module 26** | Question Bank Management System | `MERGED` | `main` | N/A (canonical root) | `bdad91e` *(Sprints 01–10 + Audit verified)* | Modules 00–25 | `POST_MERGE_VERIFIED` (`module-26-architecture-audit.md`) | Integrated into `main` (`2027/2027` tests pass) |
 | **Module 27** | MCQ Engine — Multiple Choice Question Infrastructure | `MERGED` | `main` | N/A (canonical root) | `2ca9ddb` *(Sprints 01–10 + Audit verified)* | Modules 00–26 | `POST_MERGE_VERIFIED` (`module-27-architecture-audit.md`) | Integrated into `main` (`2043/2043` tests pass) |
+| **Module 28** | Advanced Question Types & Response Engine | `MERGED` | `main` | N/A (canonical root) | `4299724` *(Sprints 01–10 + Audit verified)* | Modules 00–27 | `POST_MERGE_VERIFIED` (`module-28-architecture-audit.md`) | Integrated into `main` (`2060/2060` tests pass) |
 
 ---
 
