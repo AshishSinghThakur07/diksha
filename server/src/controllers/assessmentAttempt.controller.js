@@ -5,8 +5,11 @@ const attemptService = require('../services/assessmentAttempt.service');
 const {
   parse,
   assessmentIdParamSchema,
+  attemptIdParamSchema,
   listAvailableQuerySchema,
+  listAssessmentAttemptsQuerySchema,
   startAttemptSchema,
+  invalidateAttemptSchema,
 } = require('../validators/assessmentAttempt.validator');
 
 const listAvailable = async (req, res, next) => {
@@ -48,8 +51,80 @@ const startAttempt = async (req, res, next) => {
   }
 };
 
+const getAttempt = async (req, res, next) => {
+  try {
+    const { attemptId } = parse(attemptIdParamSchema, req.params);
+    const data = await attemptService.getAttemptById({ access: req.access, attemptId });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const resumeAttempt = async (req, res, next) => {
+  try {
+    const { attemptId } = parse(attemptIdParamSchema, req.params);
+    const data = await attemptService.resumeEligibleAttempt({ access: req.access, attemptId });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getResponseState = async (req, res, next) => {
+  try {
+    const { attemptId } = parse(attemptIdParamSchema, req.params);
+    const data = await attemptService.getResponseState({ access: req.access, attemptId });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getAttemptStatus = async (req, res, next) => {
+  try {
+    const { attemptId } = parse(attemptIdParamSchema, req.params);
+    const data = await attemptService.getAttemptStatus({ access: req.access, attemptId });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const listAssessmentAttempts = async (req, res, next) => {
+  try {
+    const { assessmentId } = parse(assessmentIdParamSchema, req.params);
+    const query = parse(listAssessmentAttemptsQuerySchema, req.query);
+    const data = await attemptService.listAssessmentAttemptsForStaff({
+      access: req.access,
+      assessmentId,
+      query,
+    });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const invalidateAttempt = async (req, res, next) => {
+  try {
+    const { attemptId } = parse(attemptIdParamSchema, req.params);
+    const { reason } = parse(invalidateAttemptSchema, req.body);
+    const attempt = await attemptService.invalidateAttempt({ access: req.access, attemptId, reason });
+    res.status(200).json({ success: true, message: 'Attempt invalidated.', data: { attempt } });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   listAvailable,
   getInstructions,
   startAttempt,
+  getAttempt,
+  resumeAttempt,
+  getResponseState,
+  getAttemptStatus,
+  listAssessmentAttempts,
+  invalidateAttempt,
 };

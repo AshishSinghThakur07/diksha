@@ -571,6 +571,217 @@ const startOrResumeAttempt = async ({ access, assessmentId, payload = {} }) => {
   return { ...bundle, resumed: false, deduplicated: false };
 };
 
+const getAttemptById = async ({ access, attemptId }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  const ctx = await accessSvc.resolveAttemptViewerContext(access);
+  const attempt = await AssessmentAttempt.findOne({ _id: attemptId }).byTenant(instituteId);
+  if (!attempt) throw AppError.notFound('Assessment attempt not found.');
+
+  const assessment = await Assessment.findOne({ _id: attempt.assessmentId }).byTenant(instituteId).select('createdBy batchIds branchId').lean();
+  accessSvc.assertActorCanReadAttempt({ access, ctx, attempt, assessment });
+
+  return loadAttemptBundle({ access, ctx, attempt });
+};
+
+const resumeEligibleAttempt = async ({ access, attemptId }) => {
+  if (!roleHasPermission(access.role, PERMISSIONS.ASSESSMENT_ATTEMPT_SAVE)) {
+    throw AppError.forbidden('Only students may resume active examination attempts.');
+  }
+  const studentCtx = await accessSvc.resolveStudentContext(access, { requireStudentRole: true });
+  const attempt = await AssessmentAttempt.findOne({ _id: attemptId }).byTenant(studentCtx.instituteId);
+  accessSvc.assertStudentOwnsActiveAttempt({ access, studentCtx, attempt });
+
+  const current = await reconcileSingleAttemptExpiry({ attempt, now: new Date() });
+  if (current.status !== ATTEMPT_STATUSES.IN_PROGRESS) {
+    return {
+      resumable: false,
+      status: current.status,
+      reason: 'ATTEMPT_NO_LONGER_ACTIVE',
+      attempt: {
+        _id: current._id,
+        attemptNumber: current.attemptNumber,
+        status: current.status,
+        submittedAt: current.submittedAt,
+        autoSubmittedAt: current.autoSubmittedAt,
+      },
+      timer: formatTimerState(current, new Date()),
+    };
+  }
+
+  const bundle = await loadAttemptBundle({
+    access,
+    ctx: { role: access.role, student: studentCtx.student },
+    attempt: current,
+  });
+  return { resumable: true, ...bundle };
+};
+
+const getResponseState = async ({ access, attemptId }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  const ctx = await accessSvc.resolveAttemptViewerContext(access);
+  const attempt = await AssessmentAttempt.findOne({ _id: attemptId }).byTenant(instituteId);
+  if (!attempt) throw AppError.notFound('Assessment attempt not found.');
+
+  const assessment = await Assessment.findOne({ _id: attempt.assessmentId }).byTenant(instituteId).select('createdBy batchIds').lean();
+  accessSvc.assertActorCanReadAttempt({ access, ctx, attempt, assessment });
+
+  const now = new Date();
+  const current = await reconcileSingleAttemptExpiry({ attempt, now });
+  const aqRows = await AssessmentQuestion.find({
+    assessmentId: current.assessmentId,
+    assessmentVersion: current.assessmentVersion,
+  })
+    .byTenant(instituteId)
+    .select('questionId questionSnapshot.options')
+    .lean();
+  const aqMap = new Map(aqRows.map((r) => [String(r.questionId), r]));
+
+  const respRows = await AssessmentResponse.find({ attemptId: current._id })
+    .byTenant(instituteId)
+    .sort({ order: 1 })
+    .lean();
+
+  const responses = respRows.map((r) => {
+    const aq = aqMap.get(String(r.questionId));
+    const payloadCopy = r.responsePayload ? { ...r.responsePayload } : {};
+    if (aq && Array.isArray(payloadCopy.selectedOptionIds) && payloadCopy.selectedOptionIds.length > 0) {
+      const { forwardMap } = buildOptionMaskMaps({ attemptSeed: current.attemptSeed, questionRow: aq });
+      payloadCopy.selectedOptionIds = payloadCopy.selectedOptionIds.map((cid) => forwardMap.get(String(cid)) || cid);
+    }
+    return {
+      questionId: String(r.questionId),
+      order: r.order,
+      responseStatus: r.responseStatus,
+      isAnswered: Boolean(r.isAnswered),
+      markedForReview: Boolean(r.markedForReview),
+      lockedByReview: Boolean(r.lockedByReview),
+      revision: r.revision,
+      savedAt: r.savedAt,
+      responsePayload: payloadCopy,
+    };
+  });
+
+  return {
+    attemptId: String(current._id),
+    status: current.status,
+    timer: formatTimerState(current, now),
+    summary: {
+      totalQuestions: current.totalQuestions,
+      answeredCount: current.answeredCount,
+      markedForReviewCount: current.markedForReviewCount,
+      visitedCount: current.visitedCount,
+    },
+    responses,
+  };
+};
+
+const getAttemptStatus = async ({ access, attemptId }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  const ctx = await accessSvc.resolveAttemptViewerContext(access);
+  const attempt = await AssessmentAttempt.findOne({ _id: attemptId }).byTenant(instituteId);
+  if (!attempt) throw AppError.notFound('Assessment attempt not found.');
+
+  const assessment = await Assessment.findOne({ _id: attempt.assessmentId }).byTenant(instituteId).select('createdBy batchIds').lean();
+  accessSvc.assertActorCanReadAttempt({ access, ctx, attempt, assessment });
+
+  const now = new Date();
+  const current = await reconcileSingleAttemptExpiry({ attempt, now });
+
+  return {
+    attemptId: String(current._id),
+    assessmentId: String(current.assessmentId),
+    attemptNumber: current.attemptNumber,
+    status: current.status,
+    startedAt: current.startedAt,
+    expiresAt: current.expiresAt,
+    submittedAt: current.submittedAt,
+    autoSubmittedAt: current.autoSubmittedAt,
+    invalidatedAt: current.invalidatedAt,
+    totalQuestions: current.totalQuestions,
+    answeredCount: current.answeredCount,
+    markedForReviewCount: current.markedForReviewCount,
+    visitedCount: current.visitedCount,
+    unansweredCount: Math.max(0, Number(current.totalQuestions || 0) - Number(current.answeredCount || 0)),
+    timer: formatTimerState(current, now),
+  };
+};
+
+const listAssessmentAttemptsForStaff = async ({ access, assessmentId, query = {} }) => {
+  if (!roleHasPermission(access.role, PERMISSIONS.ASSESSMENT_ATTEMPT_READ) || !accessSvc.STAFF_ROLES.has(access.role)) {
+    throw AppError.forbidden('Only authorized faculty and administrators may view all assessment attempts.');
+  }
+  const instituteId = accessSvc.requireInstituteScope(access);
+  const ctx = await accessSvc.resolveAttemptViewerContext(access);
+  const assessment = await Assessment.findOne({ _id: assessmentId }).byTenant(instituteId).lean();
+  if (!assessment) throw AppError.notFound('Assessment not found.');
+
+  if (access.role === 'BRANCH_ADMIN' && assessment.branchId && !ctx.branchGrants.has(String(assessment.branchId))) {
+    throw AppError.notFound('Assessment not found.');
+  }
+  if (
+    access.role === 'TUTOR' &&
+    String(assessment.createdBy) !== ctx.userIdStr &&
+    !(assessment.batchIds || []).some((b) => ctx.assignedBatchIds.has(String(b)))
+  ) {
+    throw AppError.notFound('Assessment not found.');
+  }
+
+  const filter = { assessmentId: assessment._id };
+  if (query.status) filter.status = query.status;
+
+  const page = Math.max(1, Number(query.page) || 1);
+  const limit = Math.min(50, Math.max(1, Number(query.limit) || 20));
+  const skip = (page - 1) * limit;
+
+  const [total, rows] = await Promise.all([
+    AssessmentAttempt.countDocuments(filter).byTenant(instituteId),
+    AssessmentAttempt.find(filter)
+      .byTenant(instituteId)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+  ]);
+
+  return {
+    items: rows.map((r) => ({
+      _id: r._id,
+      assessmentId: r.assessmentId,
+      studentId: r.studentId,
+      attemptNumber: r.attemptNumber,
+      status: r.status,
+      startedAt: r.startedAt,
+      expiresAt: r.expiresAt,
+      submittedAt: r.submittedAt,
+      answeredCount: r.answeredCount,
+      totalQuestions: r.totalQuestions,
+    })),
+    pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+  };
+};
+
+const invalidateAttempt = async ({ access, attemptId, reason }) => {
+  if (!roleHasPermission(access.role, PERMISSIONS.ASSESSMENT_ATTEMPT_MANAGE) || !accessSvc.STAFF_ROLES.has(access.role)) {
+    throw AppError.forbidden('You do not have permission to invalidate attempts.');
+  }
+  const instituteId = accessSvc.requireInstituteScope(access);
+  const ctx = await accessSvc.resolveAttemptViewerContext(access);
+  const attempt = await AssessmentAttempt.findOne({ _id: attemptId }).byTenant(instituteId);
+  if (!attempt) throw AppError.notFound('Assessment attempt not found.');
+
+  const assessment = await Assessment.findOne({ _id: attempt.assessmentId }).byTenant(instituteId).select('createdBy batchIds branchId').lean();
+  accessSvc.assertActorCanReadAttempt({ access, ctx, attempt, assessment });
+
+  attempt.status = ATTEMPT_STATUSES.INVALIDATED;
+  attempt.invalidatedAt = new Date();
+  attempt.invalidatedBy = access.userId;
+  attempt.invalidationReason = reason;
+  attempt.updatedBy = access.userId;
+  await attempt.save();
+
+  return attempt;
+};
+
 module.exports = {
   SUBMISSION_GRACE_BUFFER_MS,
   TYPE_ADAPTERS,
@@ -583,4 +794,10 @@ module.exports = {
   listAvailableAssessments,
   getAssessmentInstructions,
   startOrResumeAttempt,
+  getAttemptById,
+  resumeEligibleAttempt,
+  getResponseState,
+  getAttemptStatus,
+  listAssessmentAttemptsForStaff,
+  invalidateAttempt,
 };
