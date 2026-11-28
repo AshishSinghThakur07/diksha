@@ -24,6 +24,7 @@ router.put('/:attemptId/responses/:questionId', requirePermission(PERMISSIONS.AS
 router.post('/:attemptId/responses/batch', requirePermission(PERMISSIONS.ASSESSMENT_ATTEMPT_SAVE), ctrl.batchSaveResponses);
 router.post('/:attemptId/questions/:questionId/review', requirePermission(PERMISSIONS.ASSESSMENT_ATTEMPT_SAVE), ctrl.markQuestionForReview);
 router.get('/:attemptId/status', requirePermission(PERMISSIONS.ASSESSMENT_ATTEMPT_READ_OWN), ctrl.getAttemptStatus);
+router.get('/:attemptId/timer', requirePermission(PERMISSIONS.ASSESSMENT_ATTEMPT_READ_OWN), ctrl.getAttemptTimer);
 router.post('/:attemptId/invalidate', requirePermission(PERMISSIONS.ASSESSMENT_ATTEMPT_MANAGE), ctrl.invalidateAttempt);
 
 module.exports = router;

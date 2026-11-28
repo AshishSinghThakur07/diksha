@@ -13,6 +13,7 @@ const { PERMISSIONS, roleHasPermission } = require('../authorization/permissions
 const AppError = require('../utils/AppError');
 const accessSvc = require('./assessmentAttemptAccess.service');
 const { ensureFreshAssessments } = require('../jobs/assessmentScheduler');
+const { ensureFreshExpiredAttempts } = require('../jobs/attemptExpiryScheduler');
 const { createSeededRng } = require('./mcq/mcqRandomization.service');
 const { sanitizeQuestionForDelivery, TYPE_ADAPTERS } = require('./questions/advancedQuestionContracts');
 const { MCQ_RESPONSE_STATUSES } = require('./mcq/mcqContracts');
@@ -609,11 +610,27 @@ const getAttemptStatus = async ({ access, attemptId }) => {
   };
 };
 
+const getAttemptTimer = async ({ access, attemptId }) => {
+  const statusSummary = await getAttemptStatus({ access, attemptId });
+  return {
+    attemptId: statusSummary.attemptId,
+    status: statusSummary.status,
+    timer: statusSummary.timer,
+    summary: {
+      totalQuestions: statusSummary.totalQuestions,
+      answeredCount: statusSummary.answeredCount,
+      markedForReviewCount: statusSummary.markedForReviewCount,
+      visitedCount: statusSummary.visitedCount,
+    },
+  };
+};
+
 const listAssessmentAttemptsForStaff = async ({ access, assessmentId, query = {} }) => {
   if (!roleHasPermission(access.role, PERMISSIONS.ASSESSMENT_ATTEMPT_READ) || !accessSvc.STAFF_ROLES.has(access.role)) {
     throw AppError.forbidden('Only authorized faculty and administrators may view all assessment attempts.');
   }
   const instituteId = accessSvc.requireInstituteScope(access);
+  await ensureFreshExpiredAttempts(instituteId);
   const ctx = await accessSvc.resolveAttemptViewerContext(access);
   const assessment = await Assessment.findOne({ _id: assessmentId }).byTenant(instituteId).lean();
   if (!assessment) throw AppError.notFound('Assessment not found.');
@@ -701,6 +718,7 @@ module.exports = {
   resumeEligibleAttempt,
   getResponseState,
   getAttemptStatus,
+  getAttemptTimer,
   listAssessmentAttemptsForStaff,
   invalidateAttempt,
   ...responseSvc,

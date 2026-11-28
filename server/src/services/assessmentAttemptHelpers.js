@@ -30,9 +30,13 @@ const computeServerExpiresAt = ({ startedAt, assessment }) => {
   return new Date(Math.min(maxByDuration, maxByWindow));
 };
 
-const reconcileSingleAttemptExpiry = async ({ attempt, now = new Date() }) => {
+const reconcileSingleAttemptExpiry = async ({ attempt, now = new Date(), allowGraceBuffer = true }) => {
   if (!attempt || attempt.status !== ATTEMPT_STATUSES.IN_PROGRESS) return attempt;
-  if (now <= new Date(attempt.expiresAt)) return attempt;
+  const policy = attempt.assessmentSnapshot?.submissionPolicy || SUBMISSION_POLICIES.STRICT_AUTO_SUBMIT;
+  const expiresMs = new Date(attempt.expiresAt).getTime();
+  const cutoffMs =
+    policy === SUBMISSION_POLICIES.GRACE_BUFFER && allowGraceBuffer ? expiresMs + SUBMISSION_GRACE_BUFFER_MS : expiresMs;
+  if (now.getTime() <= cutoffMs) return attempt;
 
   const autoSubmitted = await AssessmentAttempt.findOneAndUpdate(
     { _id: attempt._id, status: ATTEMPT_STATUSES.IN_PROGRESS },

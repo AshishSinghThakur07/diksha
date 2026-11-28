@@ -95,6 +95,16 @@ const getAttemptStatus = async (req, res, next) => {
   }
 };
 
+const getAttemptTimer = async (req, res, next) => {
+  try {
+    const { attemptId } = parse(attemptIdParamSchema, req.params);
+    const data = await attemptService.getAttemptTimer({ access: req.access, attemptId });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const saveResponse = async (req, res, next) => {
   try {
     const { attemptId, questionId } = parse(attemptQuestionParamSchema, req.params);
@@ -176,6 +186,7 @@ module.exports = {
   resumeAttempt,
   getResponseState,
   getAttemptStatus,
+  getAttemptTimer,
   saveResponse,
   batchSaveResponses,
   markQuestionForReview,
