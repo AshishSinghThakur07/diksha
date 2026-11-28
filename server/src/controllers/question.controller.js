@@ -2,6 +2,7 @@
 // HTTP request handlers for DIKSHA Question Bank (/api/questions, Module 26).
 
 const questionService = require('../services/question.service');
+const importExportService = require('../services/questionImportExport.service');
 const {
   parse,
   questionIdParamSchema,
@@ -13,6 +14,8 @@ const {
   previewQuestionQuerySchema,
   restoreVersionSchema,
   summaryQuerySchema,
+  bulkImportSchema,
+  exportQuestionsQuerySchema,
 } = require('../validators/questionBank.validator');
 
 const getMetadata = async (req, res, next) => {
@@ -201,10 +204,72 @@ const restoreQuestionVersion = async (req, res, next) => {
   }
 };
 
+const bulkImportQuestions = async (req, res, next) => {
+  try {
+    const payload = parse(bulkImportSchema, req.body);
+    const data = await importExportService.bulkImportQuestions({
+      access: req.access,
+      ...payload,
+    });
+    res.status(payload.dryRun ? 200 : 201).json({
+      success: true,
+      message: payload.dryRun
+        ? 'Bulk import dry-run completed.'
+        : `Imported ${data.importedCount} question(s).`,
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const bulkImportFile = async (req, res, next) => {
+  try {
+    const options = {
+      duplicateMode: req.body?.duplicateMode,
+      questionBankId: req.body?.questionBankId || null,
+      defaultStatus: req.body?.defaultStatus,
+      dryRun: req.body?.dryRun,
+    };
+    const data = await importExportService.bulkImportFromUploadedFile({
+      access: req.access,
+      file: req.file,
+      options,
+    });
+    res.status(data.dryRun ? 200 : 201).json({
+      success: true,
+      message: data.dryRun
+        ? 'Bulk file import dry-run completed.'
+        : `Imported ${data.importedCount} question(s) from file.`,
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const exportQuestions = async (req, res, next) => {
+  try {
+    const query = parse(exportQuestionsQuerySchema, req.query);
+    const result = await importExportService.exportQuestions({
+      access: req.access,
+      query,
+    });
+    res.setHeader('Content-Type', result.contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
+    res.status(200).send(result.body);
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getMetadata,
   getSummary,
   checkDuplicate,
+  bulkImportQuestions,
+  bulkImportFile,
+  exportQuestions,
   createQuestion,
   listQuestions,
   getQuestionById,
