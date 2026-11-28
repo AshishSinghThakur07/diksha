@@ -15,6 +15,7 @@ const {
   updateAssessmentQuestionSchema,
   reorderAssessmentQuestionsSchema,
   sampleRandomPoolSchema,
+  createRevisionSchema,
 } = require('../validators/assessment.validator');
 
 const getSummary = async (req, res, next) => {
@@ -155,6 +156,22 @@ const validateConfiguration = async (req, res, next) => {
   }
 };
 
+const createRevision = async (req, res, next) => {
+  try {
+    const { id } = parse(assessmentIdParamSchema, req.params);
+    const { title, copyQuestions } = parse(createRevisionSchema, req.body || {});
+    const data = await assessmentService.createAssessmentRevision({
+      access: req.access,
+      assessmentId: id,
+      title,
+      copyQuestions,
+    });
+    res.status(201).json({ success: true, message: 'Assessment draft revision created.', data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getSummary,
   getMetadata,
@@ -168,4 +185,5 @@ module.exports = {
   reorderQuestions,
   sampleRandomPool,
   validateConfiguration,
+  createRevision,
 };

@@ -26,5 +26,6 @@ router.delete('/:id/questions/:questionId', requirePermission(PERMISSIONS.ASSESS
 
 router.post('/:id/sample-pool', requirePermission(PERMISSIONS.ASSESSMENT_UPDATE), ctrl.sampleRandomPool);
 router.post('/:id/validate-config', requirePermission(PERMISSIONS.ASSESSMENT_READ), ctrl.validateConfiguration);
+router.post('/:id/revision', requirePermission(PERMISSIONS.ASSESSMENT_CREATE), ctrl.createRevision);
 
 module.exports = router;

@@ -525,6 +525,9 @@ const updateAssessment = async ({ access, assessmentId, payload }) => {
     'visibility',
   ];
 
+  const policyChanged =
+    payload.negativeMarkingPolicy !== undefined || payload.customNegativeRatio !== undefined;
+
   existing.branchId = scoped.branchId;
   existing.academicSessionId = scoped.sessionId;
   existing.courseId = scoped.courseId;
@@ -536,6 +539,30 @@ const updateAssessment = async ({ access, assessmentId, payload }) => {
   existing.updatedBy = access.userId;
 
   await existing.save();
+
+  if (
+    policyChanged &&
+    existing.status === ASSESSMENT_STATUSES.DRAFT &&
+    !existing.snapshotLocked &&
+    [NEGATIVE_MARKING_POLICIES.DISABLED, NEGATIVE_MARKING_POLICIES.CUSTOM_RATIO].includes(existing.negativeMarkingPolicy)
+  ) {
+    const items = await AssessmentQuestion.find({
+      assessmentId: existing._id,
+      assessmentVersion: existing.assessmentVersion,
+    }).byTenant(instituteId);
+    for (const item of items) {
+      const nextNeg =
+        existing.negativeMarkingPolicy === NEGATIVE_MARKING_POLICIES.DISABLED
+          ? 0
+          : Math.min(item.marks, roundMarks(Number(item.marks) * Number(existing.customNegativeRatio || 0), 2));
+      if (item.negativeMarks !== nextNeg) {
+        item.negativeMarks = nextNeg;
+        item.updatedBy = access.userId;
+        await item.save();
+      }
+    }
+  }
+
   const [hydrated] = await hydrateAssessments(instituteId, [existing], access, ctx);
   return hydrated;
 };
@@ -844,10 +871,19 @@ const evaluateConfigurationIssues = async ({ instituteId, assessment }) => {
     assessmentVersion: assessment.assessmentVersion,
   })
     .byTenant(instituteId)
-    .select('marks negativeMarks')
+    .select('marks negativeMarks questionType evaluationMethod')
     .lean();
 
   const computedMarks = roundMarks(rows.reduce((sum, r) => sum + Number(r.marks || 0), 0), 2);
+  const totalNegativeMarks = roundMarks(rows.reduce((sum, r) => sum + Number(r.negativeMarks || 0), 0), 2);
+  const typeBreakdown = {};
+  const evaluationBreakdown = { auto: 0, hybrid: 0, manual: 0 };
+  for (const r of rows) {
+    typeBreakdown[r.questionType] = (typeBreakdown[r.questionType] || 0) + 1;
+    const ev = r.evaluationMethod || 'auto';
+    if (evaluationBreakdown[ev] !== undefined) evaluationBreakdown[ev] += 1;
+  }
+
   if (rows.length < 1) issues.push('Add at least 1 question before publishing.');
   if (computedMarks <= 0) issues.push('Total assessment marks must be greater than zero.');
   if (Number(assessment.passingMarks || 0) > computedMarks) {
@@ -861,6 +897,8 @@ const evaluateConfigurationIssues = async ({ instituteId, assessment }) => {
   }
   if (!assessment.durationMinutes || assessment.durationMinutes < 1) {
     issues.push('Duration must be at least 1 minute.');
+  } else if (Number(assessment.lateStartGraceMinutes || 0) >= Number(assessment.durationMinutes)) {
+    issues.push('Late start grace period must be strictly less than assessment duration.');
   }
 
   return {
@@ -870,10 +908,111 @@ const evaluateConfigurationIssues = async ({ instituteId, assessment }) => {
       questionCount: rows.length,
       computedTotalMarks: computedMarks,
       storedTotalMarks: assessment.totalMarks,
+      totalNegativeMarks,
       passingMarks: assessment.passingMarks,
       durationMinutes: assessment.durationMinutes,
+      lateStartGraceMinutes: assessment.lateStartGraceMinutes || 0,
+      typeBreakdown,
+      evaluationBreakdown,
     },
   };
+};
+
+const createAssessmentRevision = async ({ access, assessmentId, title = null, copyQuestions = true }) => {
+  const instituteId = accessSvc.requireInstituteScope(access);
+  if (!roleHasPermission(access.role, PERMISSIONS.ASSESSMENT_CREATE)) {
+    throw AppError.forbidden('Your role does not have permission to create assessment revisions.');
+  }
+  const ctx = await accessSvc.resolveAssessmentActorContext(access);
+  const source = await Assessment.findOne({ _id: assessmentId }).byTenant(instituteId);
+  if (!source || !accessSvc.canActorReadAssessment({ access, ctx, assessment: source })) {
+    throw AppError.notFound('Source assessment not found.');
+  }
+  accessSvc.assertActorCanMutateAssessment({
+    access,
+    ctx,
+    assessment: source,
+    permission: PERMISSIONS.ASSESSMENT_CREATE,
+  });
+
+  const nextVersion = Number(source.assessmentVersion || 1) + 1;
+  const revTitle = title && String(title).trim() ? String(title).trim() : `${source.title} (Rev v${nextVersion})`;
+
+  const newDoc = await Assessment.create({
+    instituteId,
+    branchId: source.branchId,
+    academicSessionId: source.academicSessionId,
+    courseId: source.courseId,
+    subjectId: source.subjectId,
+    chapterNumbers: [...(source.chapterNumbers || [])],
+    topics: [...(source.topics || [])],
+    batchIds: [...(source.batchIds || [])],
+    assessmentType: source.assessmentType,
+    title: revTitle.slice(0, 200),
+    description: source.description,
+    instructions: source.instructions,
+    questionCount: 0,
+    totalMarks: 0,
+    passingMarks: source.passingMarks,
+    negativeMarkingPolicy: source.negativeMarkingPolicy,
+    customNegativeRatio: source.customNegativeRatio,
+    durationMinutes: source.durationMinutes,
+    lateStartGraceMinutes: source.lateStartGraceMinutes,
+    maxAttempts: source.maxAttempts,
+    shuffleQuestions: source.shuffleQuestions,
+    shuffleOptions: source.shuffleOptions,
+    navigationPolicy: source.navigationPolicy,
+    reviewPolicy: source.reviewPolicy,
+    resultReleasePolicy: source.resultReleasePolicy,
+    submissionPolicy: source.submissionPolicy,
+    visibility: source.visibility,
+    status: ASSESSMENT_STATUSES.DRAFT,
+    assessmentVersion: nextVersion,
+    parentAssessmentId: source._id,
+    snapshotLocked: false,
+    attemptCount: 0,
+    createdBy: access.userId,
+    updatedBy: access.userId,
+  });
+
+  if (copyQuestions) {
+    const srcItems = await AssessmentQuestion.find({
+      assessmentId: source._id,
+      assessmentVersion: source.assessmentVersion,
+    })
+      .select('+snapshotAnswerKey +snapshotExplanation')
+      .byTenant(instituteId)
+      .sort({ order: 1 })
+      .lean();
+
+    if (srcItems.length > 0) {
+      const cloned = srcItems.map((it) => ({
+        instituteId,
+        assessmentId: newDoc._id,
+        assessmentVersion: newDoc.assessmentVersion,
+        questionId: it.questionId,
+        questionVersion: it.questionVersion,
+        order: it.order,
+        sectionTitle: it.sectionTitle,
+        marks: it.marks,
+        negativeMarks: it.negativeMarks,
+        partialMarkingAllowed: it.partialMarkingAllowed,
+        isRequired: it.isRequired,
+        questionType: it.questionType,
+        evaluationMethod: it.evaluationMethod,
+        selectionOrigin: it.selectionOrigin,
+        questionSnapshot: it.questionSnapshot,
+        snapshotAnswerKey: it.snapshotAnswerKey || {},
+        snapshotExplanation: it.snapshotExplanation || '',
+        createdBy: access.userId,
+        updatedBy: access.userId,
+      }));
+      await AssessmentQuestion.insertMany(cloned);
+      await recomputeAssessmentTotals({ instituteId, assessmentId: newDoc._id, assessmentVersion: newDoc.assessmentVersion });
+    }
+  }
+
+  return getAssessmentById({ access, assessmentId: newDoc._id, includeAnswerKey: true });
 };
 
 const validateConfiguration = async ({ access, assessmentId }) => {
@@ -904,6 +1043,7 @@ module.exports = {
   reorderQuestions,
   sampleRandomPool,
   validateConfiguration,
+  createAssessmentRevision,
   evaluateConfigurationIssues,
   recomputeAssessmentTotals,
   hydrateAssessments,
