@@ -6,9 +6,13 @@ const {
   parse,
   assessmentIdParamSchema,
   attemptIdParamSchema,
+  attemptQuestionParamSchema,
   listAvailableQuerySchema,
   listAssessmentAttemptsQuerySchema,
   startAttemptSchema,
+  saveResponseSchema,
+  batchSaveResponsesSchema,
+  markReviewSchema,
   invalidateAttemptSchema,
 } = require('../validators/assessmentAttempt.validator');
 
@@ -91,6 +95,53 @@ const getAttemptStatus = async (req, res, next) => {
   }
 };
 
+const saveResponse = async (req, res, next) => {
+  try {
+    const { attemptId, questionId } = parse(attemptQuestionParamSchema, req.params);
+    const payload = parse(saveResponseSchema, req.body || {});
+    const data = await attemptService.saveQuestionResponse({
+      access: req.access,
+      attemptId,
+      questionId,
+      payload,
+    });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const batchSaveResponses = async (req, res, next) => {
+  try {
+    const { attemptId } = parse(attemptIdParamSchema, req.params);
+    const payload = parse(batchSaveResponsesSchema, req.body || {});
+    const data = await attemptService.batchSaveResponses({
+      access: req.access,
+      attemptId,
+      payload,
+    });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const markQuestionForReview = async (req, res, next) => {
+  try {
+    const { attemptId, questionId } = parse(attemptQuestionParamSchema, req.params);
+    const { markedForReview } = parse(markReviewSchema, req.body || {});
+    const data = await attemptService.markQuestionForReview({
+      access: req.access,
+      attemptId,
+      questionId,
+      markedForReview,
+    });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const listAssessmentAttempts = async (req, res, next) => {
   try {
     const { assessmentId } = parse(assessmentIdParamSchema, req.params);
@@ -125,6 +176,9 @@ module.exports = {
   resumeAttempt,
   getResponseState,
   getAttemptStatus,
+  saveResponse,
+  batchSaveResponses,
+  markQuestionForReview,
   listAssessmentAttempts,
   invalidateAttempt,
 };

@@ -20,6 +20,9 @@ router.post('/assessments/:assessmentId/start', requirePermission(PERMISSIONS.AS
 router.get('/:attemptId', requirePermission(PERMISSIONS.ASSESSMENT_ATTEMPT_READ_OWN), ctrl.getAttempt);
 router.get('/:attemptId/resume', requirePermission(PERMISSIONS.ASSESSMENT_ATTEMPT_SAVE), ctrl.resumeAttempt);
 router.get('/:attemptId/responses', requirePermission(PERMISSIONS.ASSESSMENT_ATTEMPT_READ_OWN), ctrl.getResponseState);
+router.put('/:attemptId/responses/:questionId', requirePermission(PERMISSIONS.ASSESSMENT_ATTEMPT_SAVE), ctrl.saveResponse);
+router.post('/:attemptId/responses/batch', requirePermission(PERMISSIONS.ASSESSMENT_ATTEMPT_SAVE), ctrl.batchSaveResponses);
+router.post('/:attemptId/questions/:questionId/review', requirePermission(PERMISSIONS.ASSESSMENT_ATTEMPT_SAVE), ctrl.markQuestionForReview);
 router.get('/:attemptId/status', requirePermission(PERMISSIONS.ASSESSMENT_ATTEMPT_READ_OWN), ctrl.getAttemptStatus);
 router.post('/:attemptId/invalidate', requirePermission(PERMISSIONS.ASSESSMENT_ATTEMPT_MANAGE), ctrl.invalidateAttempt);
 
