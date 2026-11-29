@@ -78,6 +78,7 @@ PLANNED ➔ IN_PROGRESS ➔ DEVELOPMENT_COMPLETE ➔ VERIFICATION_IN_PROGRESS �
 | **Module 33** | Result Management System | `MERGED` | `main` | N/A (canonical root) | `f4e2841` *(Sprints 01–10 + Audit verified)* | Modules 00–32 | `POST_MERGE_VERIFIED` (`module-33-architecture-audit.md`) | Integrated into `main` (`2136/2136` tests pass; `parentPortal` assessments active) |
 | **Module 34** | Student Performance Analytics | `MERGED` | `main` | N/A (canonical root) | `12d4a18` *(Sprints 01–10 + Audit verified)* | Modules 00–33 | `POST_MERGE_VERIFIED` (`module-34-architecture-audit.md`) | Integrated into `main` (`2148/2148` tests pass) |
 | **Module 35** | Batch Analytics & Academic Performance Dashboard | `MERGED` | `main` | N/A (canonical root) | `78ca836` *(Sprints 01–10 + Audit verified)* | Modules 00–34 | `POST_MERGE_VERIFIED` (`module-35-architecture-audit.md`) | Integrated into `main` (`2164/2164` tests pass; Examination & Analytics Phase Complete) |
+| **Module 36** | Fee Management System | `MERGED` | `main` | N/A (canonical root) | `b2142f1` *(Sprints 01–10 + Audit verified)* | Modules 00–35 | `POST_MERGE_VERIFIED` (`module-36-architecture-audit.md`) | Integrated into `main` (`2181/2181` tests pass; `parentPortal` fees active) |
 
 ---
 
