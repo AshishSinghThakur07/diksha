@@ -195,6 +195,7 @@ describe('Self-service profile & multi-child academic views', () => {
     assert.equal(assignedTutor.email, undefined);
     assert.equal(assignedTutor.internalNotes, undefined);
     assert.deepEqual(detailRes.body.data.modulesStatus.assessments, { available: true, status: 'active' });
+    assert.deepEqual(detailRes.body.data.modulesStatus.fees, { available: true, status: 'active' });
 
     // 3. Probing unlinked student in same institute OR student in Institute B returns 404 (not 403)
     assert.equal((await http.get(`/api/parents/me/children/${unrelatedChildA._id}`, { as: w.parentA1 })).status, 404);

@@ -11,6 +11,7 @@ const { startAssignmentScheduler, stopAssignmentScheduler } = require('./jobs/as
 const { startAssessmentScheduler, stopAssessmentScheduler } = require('./jobs/assessmentScheduler');
 const { startAttemptExpiryScheduler, stopAttemptExpiryScheduler } = require('./jobs/attemptExpiryScheduler');
 const { startEvaluationScheduler, stopEvaluationScheduler } = require('./jobs/evaluationScheduler');
+const { startFeeLateFeeScheduler, stopFeeLateFeeScheduler } = require('./jobs/feeLateFeeScheduler');
 const { initNotificationHooks } = require('./services/notificationDispatcher.service');
 
 const PORT = process.env.PORT || 5000;
@@ -28,6 +29,7 @@ const startServer = async () => {
     startAssessmentScheduler();
     startAttemptExpiryScheduler();
     startEvaluationScheduler();
+    startFeeLateFeeScheduler();
     initNotificationHooks();
 
     // 3. Start HTTP server
@@ -53,6 +55,7 @@ const startServer = async () => {
       stopAssessmentScheduler();
       stopAttemptExpiryScheduler();
       stopEvaluationScheduler();
+      stopFeeLateFeeScheduler();
       server.close(async () => {
         await disconnectDB();
         console.log('[Server] HTTP server closed.');
