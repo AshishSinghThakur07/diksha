@@ -21,4 +21,14 @@ router.post('/structures/:id/activate', requirePermission(PERMISSIONS.FEE_STRUCT
 router.post('/structures/:id/deactivate', requirePermission(PERMISSIONS.FEE_STRUCTURE_MANAGE), ctrl.deactivateFeeStructure);
 router.post('/structures/:id/archive', requirePermission(PERMISSIONS.FEE_STRUCTURE_MANAGE), ctrl.archiveFeeStructure);
 
+// ── Student Fee Assignments & Ledger Queries ──────────────────────────────────
+router.post('/assignments', requirePermission(PERMISSIONS.FEE_ASSIGN), ctrl.assignStudentFee);
+router.post('/assignments/preview', requirePermission(PERMISSIONS.FEE_ASSIGN), ctrl.previewBulkAssignment);
+router.post('/assignments/bulk', requirePermission(PERMISSIONS.FEE_ASSIGN), ctrl.bulkAssignFees);
+router.get('/student-fees', requirePermission(PERMISSIONS.FEE_READ), ctrl.listStudentFees);
+router.get('/student-fees/:id', requirePermission(PERMISSIONS.FEE_READ), ctrl.getStudentFeeById);
+router.patch('/student-fees/:id', requirePermission(PERMISSIONS.FEE_ASSIGN), ctrl.updateStudentFeeMetadata);
+router.post('/student-fees/:id/cancel', requirePermission(PERMISSIONS.FEE_ASSIGN), ctrl.cancelStudentFee);
+router.get('/students/:studentId/summary', requirePermission(PERMISSIONS.FEE_READ), ctrl.getStudentFeeSummary);
+
 module.exports = router;

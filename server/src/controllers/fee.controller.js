@@ -4,12 +4,19 @@
 const {
   parse,
   idParamSchema,
+  studentIdParamSchema,
   createFeeStructureSchema,
   updateFeeStructureSchema,
   listFeeStructuresQuerySchema,
+  assignStudentFeeSchema,
+  bulkFeeScopeSchema,
+  listStudentFeesQuerySchema,
+  updateStudentFeeMetadataSchema,
+  cancelStudentFeeSchema,
 } = require('../validators/fee.validator');
 const { FEE_STRUCTURE_STATUSES } = require('../models/FeeStructure');
 const structureSvc = require('../services/fees/feeStructure.service');
+const assignmentSvc = require('../services/fees/studentFeeAssignment.service');
 
 const createFeeStructure = async (req, res, next) => {
   try {
@@ -94,6 +101,88 @@ const archiveFeeStructure = async (req, res, next) => {
   }
 };
 
+const assignStudentFee = async (req, res, next) => {
+  try {
+    const rawBody = parse(assignStudentFeeSchema, req.body || {});
+    const data = await assignmentSvc.assignStudentFee({ access: req.access, rawBody });
+    res.status(201).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const previewBulkAssignment = async (req, res, next) => {
+  try {
+    const rawBody = parse(bulkFeeScopeSchema, req.body || {});
+    const data = await assignmentSvc.previewBulkFeeAssignment({ access: req.access, rawBody });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const bulkAssignFees = async (req, res, next) => {
+  try {
+    const rawBody = parse(bulkFeeScopeSchema, req.body || {});
+    const data = await assignmentSvc.bulkAssignStudentFees({ access: req.access, rawBody });
+    res.status(201).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const listStudentFees = async (req, res, next) => {
+  try {
+    const query = parse(listStudentFeesQuerySchema, req.query || {});
+    const data = await assignmentSvc.listStudentFees({ access: req.access, query });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getStudentFeeById = async (req, res, next) => {
+  try {
+    const { id } = parse(idParamSchema, req.params);
+    const data = await assignmentSvc.getStudentFeeDetails({ access: req.access, studentFeeId: id });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getStudentFeeSummary = async (req, res, next) => {
+  try {
+    const { studentId } = parse(studentIdParamSchema, req.params);
+    const data = await assignmentSvc.getStudentFeeSummary({ access: req.access, studentId });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updateStudentFeeMetadata = async (req, res, next) => {
+  try {
+    const { id } = parse(idParamSchema, req.params);
+    const rawBody = parse(updateStudentFeeMetadataSchema, req.body || {});
+    const data = await assignmentSvc.updateStudentFeeMetadata({ access: req.access, studentFeeId: id, rawBody });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const cancelStudentFee = async (req, res, next) => {
+  try {
+    const { id } = parse(idParamSchema, req.params);
+    const { reason } = parse(cancelStudentFeeSchema, req.body || {});
+    const data = await assignmentSvc.cancelStudentFee({ access: req.access, studentFeeId: id, reason });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   createFeeStructure,
   listFeeStructures,
@@ -102,4 +191,12 @@ module.exports = {
   activateFeeStructure,
   deactivateFeeStructure,
   archiveFeeStructure,
+  assignStudentFee,
+  previewBulkAssignment,
+  bulkAssignFees,
+  listStudentFees,
+  getStudentFeeById,
+  getStudentFeeSummary,
+  updateStudentFeeMetadata,
+  cancelStudentFee,
 };

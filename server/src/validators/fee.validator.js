@@ -129,6 +129,60 @@ const listFeeStructuresQuerySchema = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).optional().default(20),
 });
 
+const customInstallmentInputSchema = z.strictObject({
+  label: safeText(120, 'Installment label').optional().default('Installment'),
+  amountMinor: z.number().int().min(1).max(1_000_000_000),
+  dueDate: optionalDateField('Due date').refine((v) => v !== null, 'Due date is required.'),
+});
+
+const assignStudentFeeSchema = z.strictObject({
+  feeStructureId: objectIdSchema,
+  studentId: objectIdSchema,
+  academicSessionId: objectIdSchema.optional(),
+  batchId: z.union([objectIdSchema, z.null()]).optional(),
+  includeOptionalComponents: z.boolean().optional().default(false),
+  optionalComponentIds: z.array(objectIdSchema).max(30).optional().default([]),
+  customInstallments: z.array(customInstallmentInputSchema).min(1).max(60).optional(),
+  notes: safeText(1000, 'Notes').optional().default(''),
+});
+
+const bulkFeeScopeSchema = z
+  .strictObject({
+    feeStructureId: objectIdSchema,
+    academicSessionId: objectIdSchema.optional(),
+    batchId: objectIdSchema.optional(),
+    studentIds: z.array(objectIdSchema).max(500).optional().default([]),
+    includeOptionalComponents: z.boolean().optional().default(false),
+    optionalComponentIds: z.array(objectIdSchema).max(30).optional().default([]),
+    notes: safeText(1000, 'Notes').optional().default(''),
+  })
+  .refine((d) => Boolean(d.batchId) || (Array.isArray(d.studentIds) && d.studentIds.length > 0), {
+    message: 'Provide a batchId or at least one studentId.',
+  });
+
+const listStudentFeesQuerySchema = z.strictObject({
+  branchId: objectIdSchema.optional(),
+  studentId: objectIdSchema.optional(),
+  batchId: objectIdSchema.optional(),
+  academicSessionId: objectIdSchema.optional(),
+  feeStructureId: objectIdSchema.optional(),
+  status: z.enum(['pending', 'partially_paid', 'paid', 'overdue', 'waived', 'cancelled', 'archived']).optional(),
+  search: safeText(80, 'Search').optional(),
+  page: z.coerce.number().int().min(1).max(500).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+});
+
+const updateStudentFeeMetadataSchema = z
+  .strictObject({
+    notes: safeText(1000, 'Notes').optional(),
+    batchId: z.union([objectIdSchema, z.null()]).optional(),
+  })
+  .refine((obj) => Object.keys(obj).length > 0, 'Provide at least one permitted field to update.');
+
+const cancelStudentFeeSchema = z.strictObject({
+  reason: requiredSafeText(5, 500, 'Cancellation reason'),
+});
+
 module.exports = {
   parse,
   objectIdSchema,
@@ -140,4 +194,10 @@ module.exports = {
   createFeeStructureSchema,
   updateFeeStructureSchema,
   listFeeStructuresQuerySchema,
+  customInstallmentInputSchema,
+  assignStudentFeeSchema,
+  bulkFeeScopeSchema,
+  listStudentFeesQuerySchema,
+  updateStudentFeeMetadataSchema,
+  cancelStudentFeeSchema,
 };
