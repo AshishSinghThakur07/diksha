@@ -23,6 +23,7 @@ import { Alert } from '../../components/feedback';
 import { useAuth } from '../../context/AuthContext';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { listSubjects } from '../../services/subjectService';
+import { getAssessmentMeta } from '../../services/assessmentService';
 import { getMyChildren } from '../../services/parentPortalService';
 import {
   describeError,
@@ -53,12 +54,20 @@ export const StudentPerformanceAnalyticsPage = () => {
 
   const [selectedChildId, setSelectedChildId] = useState('');
   const [selectedStaffStudentId, setSelectedStaffStudentId] = useState('');
+  const [staffBatchId, setStaffBatchId] = useState('');
+  const [includeUnpublishedFinalized, setIncludeUnpublishedFinalized] = useState(true);
   const [staffSearch, setStaffSearch] = useState('');
   const debouncedStaffSearch = useDebouncedValue(staffSearch, 300);
 
   const [subjectId, setSubjectId] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+
+  const metaQuery = useQuery({
+    queryKey: ['student-analytics-meta'],
+    queryFn: getAssessmentMeta,
+    enabled: Boolean(user && isStaff),
+  });
 
   const subjectsQuery = useQuery({
     queryKey: ['student-analytics-subjects'],
@@ -81,15 +90,15 @@ export const StudentPerformanceAnalyticsPage = () => {
   }, [isParent, childrenList, selectedChildId]);
 
   const staffStudentsQuery = useQuery({
-    queryKey: ['student-analytics-staff-list', debouncedStaffSearch],
-    queryFn: () => listStaffAnalyticsStudents({ search: debouncedStaffSearch, limit: 30 }),
+    queryKey: ['student-analytics-staff-list', debouncedStaffSearch, staffBatchId],
+    queryFn: () => listStaffAnalyticsStudents({ search: debouncedStaffSearch, batchId: staffBatchId, limit: 30 }),
     enabled: Boolean(user && isStaff),
   });
 
   const staffStudents = useMemo(() => staffStudentsQuery.data?.items || [], [staffStudentsQuery.data?.items]);
 
   useEffect(() => {
-    if (isStaff && staffStudents.length > 0 && !selectedStaffStudentId) {
+    if (isStaff && staffStudents.length > 0 && !staffStudents.some((s) => s._id === selectedStaffStudentId)) {
       setSelectedStaffStudentId(staffStudents[0]._id);
     }
   }, [isStaff, staffStudents, selectedStaffStudentId]);
@@ -99,8 +108,9 @@ export const StudentPerformanceAnalyticsPage = () => {
     if (subjectId) out.subjectId = subjectId;
     if (startDate) out.startDate = new Date(`${startDate}T00:00:00.000Z`).toISOString();
     if (endDate) out.endDate = new Date(`${endDate}T23:59:59.999Z`).toISOString();
+    if (isStaff && !includeUnpublishedFinalized) out.includeUnpublishedFinalized = false;
     return out;
-  }, [subjectId, startDate, endDate]);
+  }, [subjectId, startDate, endDate, isStaff, includeUnpublishedFinalized]);
 
   const analyticsQuery = useQuery({
     queryKey: ['student-analytics', user?.role, selectedChildId, selectedStaffStudentId, filterParams],
@@ -174,6 +184,18 @@ export const StudentPerformanceAnalyticsPage = () => {
             )}
             {isStaff && (
               <>
+                <Select
+                  label="Batch"
+                  value={staffBatchId}
+                  onChange={(e) => {
+                    setStaffBatchId(e.target.value);
+                    setSelectedStaffStudentId('');
+                  }}
+                  options={[
+                    { value: '', label: 'All Scoped Batches' },
+                    ...(metaQuery.data?.batches || []).map((b) => ({ value: b._id, label: b.name })),
+                  ]}
+                />
                 <SearchInput
                   value={staffSearch}
                   onChange={(e) => setStaffSearch(e.target.value)}
@@ -200,6 +222,16 @@ export const StudentPerformanceAnalyticsPage = () => {
             />
             <Input label="From Date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
             <Input label="To Date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+            {isStaff && (
+              <label className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={includeUnpublishedFinalized}
+                  onChange={(e) => setIncludeUnpublishedFinalized(e.target.checked)}
+                />
+                <span>Include Finalized Unpublished</span>
+              </label>
+            )}
           </Card.Body>
         </Card>
 
