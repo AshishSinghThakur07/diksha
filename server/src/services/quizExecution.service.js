@@ -23,6 +23,7 @@ const { evaluateSingleAttemptQuestion } = require('./evaluation/evaluationGradin
 const { computeAggregateTotalsFromQuestionEvals } = require('./evaluation/assessmentEvaluation.service');
 const quizAccess = require('./quizAccess.service');
 const { evaluateStudentQuizEligibility, isAttemptResultReleased } = require('./quiz.service');
+const { invalidateStudentAnalyticsCache } = require('./analytics/studentDashboardAnalytics.service');
 
 const EXECUTION_GRACE_MS = 5000;
 const FINALIZED_QUIZ_ATTEMPT_STATUSES = new Set([QUIZ_ATTEMPT_STATUSES.SUBMITTED, QUIZ_ATTEMPT_STATUSES.AUTO_SUBMITTED]);
@@ -262,7 +263,11 @@ const finalizeAttemptAtomically = async ({
     { new: true }
   ).byTenant(instituteId);
 
-  return claimed || QuizAttempt.findById(attempt._id).byTenant(instituteId);
+  const finalDoc = claimed || (await QuizAttempt.findById(attempt._id).byTenant(instituteId));
+  if (finalDoc?.studentId) {
+    await invalidateStudentAnalyticsCache({ instituteId, studentId: finalDoc.studentId });
+  }
+  return finalDoc;
 };
 
 const formatAttemptOutcomeDto = ({ attempt, quiz, includeStaffDetails = false, now = new Date() }) => {

@@ -10,6 +10,7 @@ const { roundMarks } = require('../mcq/mcqContracts');
 const resultPolicy = require('./resultPolicy.service');
 const resultLifecycle = require('./resultLifecycle.service');
 const { onResultPublished, onResultCorrected } = require('./resultHooks.service');
+const { invalidateStudentAnalyticsCache } = require('../analytics/studentDashboardAnalytics.service');
 
 const publishResult = async ({ access, resultId, reason = '' }) => {
   const { instituteId, result } = await resultLifecycle.loadScopedResultForMutation({
@@ -44,6 +45,7 @@ const publishResult = async ({ access, resultId, reason = '' }) => {
   });
 
   const finalDoc = await Result.findOne({ _id: saved._id }).byTenant(instituteId);
+  await invalidateStudentAnalyticsCache({ instituteId, studentId: finalDoc.studentId });
   await onResultPublished(finalDoc);
   return finalDoc;
 };
@@ -61,7 +63,7 @@ const unpublishResult = async ({ access, resultId, reason }) => {
   });
   resultLifecycle.assertValidTransition(result.status, RESULT_STATUSES.FINALIZED);
 
-  return resultLifecycle.recordTransitionAndAudit({
+  const saved = await resultLifecycle.recordTransitionAndAudit({
     instituteId,
     access,
     result,
@@ -73,6 +75,8 @@ const unpublishResult = async ({ access, resultId, reason }) => {
       unpublishedBy: access.userId,
     },
   });
+  await invalidateStudentAnalyticsCache({ instituteId, studentId: saved.studentId });
+  return saved;
 };
 
 const correctResult = async ({ access, resultId, payload = {} }) => {
@@ -170,6 +174,7 @@ const correctResult = async ({ access, resultId, payload = {} }) => {
   });
 
   const finalDoc = await Result.findOne({ _id: saved._id }).byTenant(instituteId);
+  await invalidateStudentAnalyticsCache({ instituteId, studentId: finalDoc.studentId });
   await onResultCorrected(finalDoc);
   return finalDoc;
 };
