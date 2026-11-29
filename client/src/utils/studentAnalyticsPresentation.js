@@ -4,14 +4,14 @@
 export const formatNullablePercent = (val, fallback = 'No data') => {
   if (val === null || val === undefined || Number.isNaN(Number(val))) return fallback;
   const n = Number(val);
-  return `${n.toFixed(2).replace(/\.00$/, '')}%`;
+  return `${Number(n.toFixed(2))}%`;
 };
 
 export const formatDeltaPoints = (val) => {
   if (val === null || val === undefined || Number.isNaN(Number(val))) return '—';
   const n = Number(val);
   const sign = n > 0 ? '+' : '';
-  return `${sign}${n.toFixed(2).replace(/\.00$/, '')} pts`;
+  return `${sign}${Number(n.toFixed(2))} pts`;
 };
 
 export const TREND_META = Object.freeze({
