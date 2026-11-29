@@ -13,10 +13,14 @@ const {
   listStudentFeesQuerySchema,
   updateStudentFeeMetadataSchema,
   cancelStudentFeeSchema,
+  listInstallmentsQuerySchema,
+  replaceInstallmentsSchema,
+  updateInstallmentDueDateSchema,
 } = require('../validators/fee.validator');
 const { FEE_STRUCTURE_STATUSES } = require('../models/FeeStructure');
 const structureSvc = require('../services/fees/feeStructure.service');
 const assignmentSvc = require('../services/fees/studentFeeAssignment.service');
+const installmentSvc = require('../services/fees/feeInstallment.service');
 
 const createFeeStructure = async (req, res, next) => {
   try {
@@ -183,6 +187,66 @@ const cancelStudentFee = async (req, res, next) => {
   }
 };
 
+const listInstallments = async (req, res, next) => {
+  try {
+    const query = parse(listInstallmentsQuerySchema, req.query || {});
+    const data = await installmentSvc.listInstallments({ access: req.access, query, mode: 'all' });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const listOverdueInstallments = async (req, res, next) => {
+  try {
+    const query = parse(listInstallmentsQuerySchema, req.query || {});
+    const data = await installmentSvc.listInstallments({ access: req.access, query, mode: 'overdue' });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const listUpcomingInstallments = async (req, res, next) => {
+  try {
+    const query = parse(listInstallmentsQuerySchema, req.query || {});
+    const data = await installmentSvc.listInstallments({ access: req.access, query, mode: 'upcoming' });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const replaceStudentFeeInstallments = async (req, res, next) => {
+  try {
+    const { id } = parse(idParamSchema, req.params);
+    const { installments } = parse(replaceInstallmentsSchema, req.body || {});
+    const data = await installmentSvc.replaceStudentFeeInstallments({
+      access: req.access,
+      studentFeeId: id,
+      installmentsInput: installments,
+    });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updateInstallmentDueDate = async (req, res, next) => {
+  try {
+    const { id } = parse(idParamSchema, req.params);
+    const { dueDate } = parse(updateInstallmentDueDateSchema, req.body || {});
+    const data = await installmentSvc.updateInstallmentDueDate({
+      access: req.access,
+      installmentId: id,
+      dueDate,
+    });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   createFeeStructure,
   listFeeStructures,
@@ -199,4 +263,9 @@ module.exports = {
   getStudentFeeSummary,
   updateStudentFeeMetadata,
   cancelStudentFee,
+  listInstallments,
+  listOverdueInstallments,
+  listUpcomingInstallments,
+  replaceStudentFeeInstallments,
+  updateInstallmentDueDate,
 };

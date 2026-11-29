@@ -183,6 +183,26 @@ const cancelStudentFeeSchema = z.strictObject({
   reason: requiredSafeText(5, 500, 'Cancellation reason'),
 });
 
+const listInstallmentsQuerySchema = z.strictObject({
+  branchId: objectIdSchema.optional(),
+  studentId: objectIdSchema.optional(),
+  studentFeeId: objectIdSchema.optional(),
+  status: z.enum(['pending', 'partially_paid', 'paid', 'overdue', 'waived', 'cancelled']).optional(),
+  dueBefore: optionalDateField('dueBefore'),
+  dueAfter: optionalDateField('dueAfter'),
+  days: z.coerce.number().int().min(1).max(365).optional().default(30),
+  page: z.coerce.number().int().min(1).max(500).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+});
+
+const replaceInstallmentsSchema = z.strictObject({
+  installments: z.array(customInstallmentInputSchema).min(1).max(60),
+});
+
+const updateInstallmentDueDateSchema = z.strictObject({
+  dueDate: optionalDateField('Due date').refine((v) => v !== null, 'Due date is required.'),
+});
+
 module.exports = {
   parse,
   objectIdSchema,
@@ -200,4 +220,7 @@ module.exports = {
   listStudentFeesQuerySchema,
   updateStudentFeeMetadataSchema,
   cancelStudentFeeSchema,
+  listInstallmentsQuerySchema,
+  replaceInstallmentsSchema,
+  updateInstallmentDueDateSchema,
 };

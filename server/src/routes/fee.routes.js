@@ -31,4 +31,11 @@ router.patch('/student-fees/:id', requirePermission(PERMISSIONS.FEE_ASSIGN), ctr
 router.post('/student-fees/:id/cancel', requirePermission(PERMISSIONS.FEE_ASSIGN), ctrl.cancelStudentFee);
 router.get('/students/:studentId/summary', requirePermission(PERMISSIONS.FEE_READ), ctrl.getStudentFeeSummary);
 
+// ── Installments ─────────────────────────────────────────────────────────────
+router.get('/installments', requirePermission(PERMISSIONS.FEE_READ), ctrl.listInstallments);
+router.get('/installments/overdue', requirePermission(PERMISSIONS.FEE_READ), ctrl.listOverdueInstallments);
+router.get('/installments/upcoming', requirePermission(PERMISSIONS.FEE_READ), ctrl.listUpcomingInstallments);
+router.put('/student-fees/:id/installments', requirePermission(PERMISSIONS.FEE_MANAGE_INSTALLMENTS), ctrl.replaceStudentFeeInstallments);
+router.patch('/installments/:id/due-date', requirePermission(PERMISSIONS.FEE_MANAGE_INSTALLMENTS), ctrl.updateInstallmentDueDate);
+
 module.exports = router;
