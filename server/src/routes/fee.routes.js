@@ -38,4 +38,14 @@ router.get('/installments/upcoming', requirePermission(PERMISSIONS.FEE_READ), ct
 router.put('/student-fees/:id/installments', requirePermission(PERMISSIONS.FEE_MANAGE_INSTALLMENTS), ctrl.replaceStudentFeeInstallments);
 router.patch('/installments/:id/due-date', requirePermission(PERMISSIONS.FEE_MANAGE_INSTALLMENTS), ctrl.updateInstallmentDueDate);
 
+// ── Concessions, Scholarships, Late Fees & Audit History ──────────────────────
+router.get('/adjustments', requirePermission(PERMISSIONS.FEE_READ), ctrl.listAdjustments);
+router.get('/student-fees/:id/adjustments', requirePermission(PERMISSIONS.FEE_READ), ctrl.listFeeAdjustmentHistory);
+router.post('/student-fees/:id/concessions', requirePermission(PERMISSIONS.FEE_CONCESSION_REQUEST), ctrl.requestConcession);
+router.post('/adjustments/:id/approve', requirePermission(PERMISSIONS.FEE_CONCESSION_APPROVE), ctrl.approveConcession);
+router.post('/adjustments/:id/reject', requirePermission(PERMISSIONS.FEE_CONCESSION_APPROVE), ctrl.rejectConcession);
+router.post('/installments/evaluate-late-fees', requirePermission(PERMISSIONS.FEE_LATE_FEE_MANAGE), ctrl.evaluateBatchLateFees);
+router.post('/installments/:id/evaluate-late-fee', requirePermission(PERMISSIONS.FEE_LATE_FEE_MANAGE), ctrl.evaluateInstallmentLateFee);
+router.post('/installments/:id/waive-late-fee', requirePermission(PERMISSIONS.FEE_LATE_FEE_MANAGE), ctrl.waiveInstallmentLateFee);
+
 module.exports = router;

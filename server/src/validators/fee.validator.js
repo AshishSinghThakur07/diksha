@@ -203,6 +203,64 @@ const updateInstallmentDueDateSchema = z.strictObject({
   dueDate: optionalDateField('Due date').refine((v) => v !== null, 'Due date is required.'),
 });
 
+const CONCESSION_TYPES = [
+  'concession_fixed',
+  'concession_percentage',
+  'scholarship',
+  'discount',
+  'special_adjustment',
+];
+
+const requestConcessionSchema = z
+  .strictObject({
+    adjustmentType: z.enum(CONCESSION_TYPES),
+    amountMinor: z.number().int().min(1).max(1_000_000_000).optional(),
+    percentage: z.number().min(0.01).max(100).optional(),
+    reason: requiredSafeText(3, 500, 'Concession reason'),
+  })
+  .superRefine((d, ctx) => {
+    if (d.adjustmentType === 'concession_percentage') {
+      if (d.percentage === undefined || d.percentage === null) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['percentage'],
+          message: 'Percentage is required for percentage-based concessions.',
+        });
+      }
+    } else if (d.amountMinor === undefined || d.amountMinor === null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['amountMinor'],
+        message: 'Fixed integer amountMinor is required for this adjustment type.',
+      });
+    }
+  });
+
+const decisionReasonSchema = z.strictObject({
+  reason: safeText(500, 'Reason').optional().default(''),
+});
+
+const rejectAdjustmentSchema = z.strictObject({
+  reason: requiredSafeText(3, 500, 'Rejection reason'),
+});
+
+const waiveLateFeeSchema = z.strictObject({
+  amountMinor: z.number().int().min(1).max(100_000_000).optional(),
+  reason: requiredSafeText(3, 500, 'Waiver reason'),
+});
+
+const listAdjustmentsQuerySchema = z.strictObject({
+  branchId: objectIdSchema.optional(),
+  studentFeeId: objectIdSchema.optional(),
+  studentId: objectIdSchema.optional(),
+  approvalStatus: z.enum(['pending', 'approved', 'rejected', 'applied']).optional(),
+  adjustmentType: z
+    .enum([...CONCESSION_TYPES, 'late_fee', 'late_fee_waiver'])
+    .optional(),
+  page: z.coerce.number().int().min(1).max(500).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+});
+
 module.exports = {
   parse,
   objectIdSchema,
@@ -223,4 +281,9 @@ module.exports = {
   listInstallmentsQuerySchema,
   replaceInstallmentsSchema,
   updateInstallmentDueDateSchema,
+  requestConcessionSchema,
+  decisionReasonSchema,
+  rejectAdjustmentSchema,
+  waiveLateFeeSchema,
+  listAdjustmentsQuerySchema,
 };
