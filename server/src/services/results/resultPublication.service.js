@@ -9,6 +9,7 @@ const AppError = require('../../utils/AppError');
 const { roundMarks } = require('../mcq/mcqContracts');
 const resultPolicy = require('./resultPolicy.service');
 const resultLifecycle = require('./resultLifecycle.service');
+const { onResultPublished, onResultCorrected } = require('./resultHooks.service');
 
 const publishResult = async ({ access, resultId, reason = '' }) => {
   const { instituteId, result } = await resultLifecycle.loadScopedResultForMutation({
@@ -42,7 +43,9 @@ const publishResult = async ({ access, resultId, reason = '' }) => {
     cohortFilter: resultLifecycle.cohortFilterForResult(saved),
   });
 
-  return Result.findOne({ _id: saved._id }).byTenant(instituteId);
+  const finalDoc = await Result.findOne({ _id: saved._id }).byTenant(instituteId);
+  await onResultPublished(finalDoc);
+  return finalDoc;
 };
 
 const unpublishResult = async ({ access, resultId, reason }) => {
@@ -166,7 +169,9 @@ const correctResult = async ({ access, resultId, payload = {} }) => {
     cohortFilter: resultLifecycle.cohortFilterForResult(saved),
   });
 
-  return Result.findOne({ _id: saved._id }).byTenant(instituteId);
+  const finalDoc = await Result.findOne({ _id: saved._id }).byTenant(instituteId);
+  await onResultCorrected(finalDoc);
+  return finalDoc;
 };
 
 const bulkTransitionResults = async ({ access, resultIds = [], action, reason = '' }) => {

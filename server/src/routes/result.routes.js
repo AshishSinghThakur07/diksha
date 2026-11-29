@@ -16,9 +16,10 @@ router.use(noStore, protect, resolveAccess);
 router.get('/my', requirePermission(PERMISSIONS.RESULT_READ_OWN), ctrl.getMyResults);
 router.get('/children/:studentId', requirePermission(PERMISSIONS.RESULT_READ_OWN), ctrl.getChildResults);
 
-// Staff register & summary
+// Staff register, summary & export
 router.get('/', requirePermission(PERMISSIONS.RESULT_READ), ctrl.listResults);
 router.get('/summary', requirePermission(PERMISSIONS.RESULT_READ), ctrl.getSummary);
+router.get('/export', requirePermission(PERMISSIONS.RESULT_EXPORT), ctrl.exportResults);
 
 // Consolidation triggers
 router.post('/consolidate/assessment/:assessmentId', requirePermission(PERMISSIONS.RESULT_CREATE), ctrl.consolidateAssessment);

@@ -13,6 +13,7 @@ const { registerStudyMaterialHook } = require('./studyMaterialHooks.service');
 const { registerAssignmentHook } = require('./assignmentHooks.service');
 const { registerAssessmentHook } = require('./assessmentHooks.service');
 const { registerQuizHook } = require('./quizHooks.service');
+const { registerResultHook } = require('./results/resultHooks.service');
 
 /**
  * Resolves student User IDs and linked parent User IDs for given batch IDs.
@@ -344,6 +345,82 @@ const handleQuizPublished = async (payload) => {
   }
 };
 
+const resolveStudentAndParentUserIds = async (instituteId, studentId) => {
+  const recipients = new Set();
+  if (!studentId) return [];
+
+  const studentUser = await User.findOne({
+    instituteId,
+    linkedStudentId: studentId,
+    status: 'active',
+  })
+    .select('_id')
+    .lean();
+  if (studentUser?._id) recipients.add(String(studentUser._id));
+
+  const guardians = await StudentGuardian.find({ studentId, status: 'active' })
+    .byTenant(instituteId)
+    .select('parentId')
+    .lean();
+  const parentIds = guardians.map((g) => g.parentId).filter(Boolean);
+  if (parentIds.length > 0) {
+    const parents = await Parent.find({
+      _id: { $in: parentIds },
+      status: 'active',
+      linkedUserId: { $ne: null },
+    })
+      .byTenant(instituteId)
+      .select('linkedUserId')
+      .lean();
+    for (const p of parents) {
+      if (p.linkedUserId) recipients.add(String(p.linkedUserId));
+    }
+  }
+  return [...recipients];
+};
+
+/**
+ * Handles Result publication domain event (Module 33).
+ */
+const handleResultPublished = async (payload) => {
+  const { instituteId, resultId, studentId, title, obtainedMarks, maximumMarks, percentage, grade, version } = payload;
+  const recipientUserIds = await resolveStudentAndParentUserIds(instituteId, studentId);
+
+  for (const uid of recipientUserIds) {
+    await notificationService.createNotification(instituteId, {
+      recipientUserId: uid,
+      category: Notification.NOTIFICATION_CATEGORY.ASSESSMENT,
+      title: `Result Published: ${title}`,
+      message: `Official score: ${obtainedMarks}/${maximumMarks} (${percentage}%${grade ? `, Grade ${grade}` : ''}).`,
+      priority: Notification.NOTIFICATION_PRIORITY.NORMAL,
+      link: '/dashboard/results',
+      metadata: { resultId: String(resultId) },
+      clientRequestId: `result-pub-${resultId}-${version || 1}-${uid}`,
+    });
+  }
+};
+
+/**
+ * Handles Result correction domain event (Module 33).
+ */
+const handleResultCorrected = async (payload) => {
+  const { instituteId, resultId, studentId, title, obtainedMarks, maximumMarks, percentage, grade, version } = payload;
+  const recipientUserIds = await resolveStudentAndParentUserIds(instituteId, studentId);
+
+  for (const uid of recipientUserIds) {
+    await notificationService.createNotification(instituteId, {
+      recipientUserId: uid,
+      category: Notification.NOTIFICATION_CATEGORY.ASSESSMENT,
+      title: `Result Amended: ${title}`,
+      message: `Updated official score: ${obtainedMarks}/${maximumMarks} (${percentage}%${grade ? `, Grade ${grade}` : ''}).`,
+      priority: Notification.NOTIFICATION_PRIORITY.NORMAL,
+      link: '/dashboard/results',
+      metadata: { resultId: String(resultId) },
+      clientRequestId: `result-corr-${resultId}-${version || 1}-${uid}`,
+    });
+  }
+};
+
 /**
  * Registers all domain event hook listeners.
  */
@@ -357,6 +434,8 @@ const initNotificationHooks = () => {
     registerAssignmentHook('resubmission_requested', handleAssignmentResubmissionRequested),
     registerAssessmentHook('published', handleAssessmentPublished),
     registerQuizHook('published', handleQuizPublished),
+    registerResultHook('published', handleResultPublished),
+    registerResultHook('corrected', handleResultCorrected),
   ];
 
   return () => {
@@ -374,5 +453,7 @@ module.exports = {
   handleAssignmentResubmissionRequested,
   handleAssessmentPublished,
   handleQuizPublished,
+  handleResultPublished,
+  handleResultCorrected,
   initNotificationHooks,
 };

@@ -14,11 +14,13 @@ const {
   requiredReasonSchema,
   correctResultSchema,
   bulkTransitionSchema,
+  exportResultsQuerySchema,
 } = require('../validators/result.validator');
 const aggSvc = require('../services/results/resultAggregation.service');
 const lifecycleSvc = require('../services/results/resultLifecycle.service');
 const pubSvc = require('../services/results/resultPublication.service');
 const querySvc = require('../services/results/resultQuery.service');
+const exportSvc = require('../services/results/resultExport.service');
 
 const listResults = async (req, res, next) => {
   try {
@@ -34,6 +36,18 @@ const getSummary = async (req, res, next) => {
   try {
     const data = await querySvc.getStaffResultSummary({ access: req.access });
     res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const exportResults = async (req, res, next) => {
+  try {
+    const query = parse(exportResultsQuerySchema, req.query || {});
+    const out = await exportSvc.exportScopedResults({ access: req.access, query });
+    res.setHeader('Content-Type', out.contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${out.filename}"`);
+    res.status(200).send(out.body);
   } catch (error) {
     next(error);
   }
@@ -204,6 +218,7 @@ const bulkTransition = async (req, res, next) => {
 module.exports = {
   listResults,
   getSummary,
+  exportResults,
   getMyResults,
   getChildResults,
   getResultById,

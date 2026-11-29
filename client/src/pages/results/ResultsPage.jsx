@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, CheckCircle2, Eye, FileCheck, Plus, Send, Undo2 } from 'lucide-react';
+import { Archive, CheckCircle2, Download, Eye, FileCheck, Plus, Send, Undo2 } from 'lucide-react';
 import { DashboardLayout } from '../../layouts';
 import { Button, Card, PageTitle } from '../../components/ui';
 import { Badge, EmptyState, StatCard, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/data-display';
@@ -18,6 +18,7 @@ import {
   archiveResult,
   bulkTransitionResults,
   describeError,
+  exportResultsFile,
   finalizeResult,
   getChildResults,
   getMyResults,
@@ -200,10 +201,31 @@ export const ResultsPage = () => {
           refreshing={listQuery.isFetching}
           actions={
             isStaff ? (
-              <Button variant="primary" onClick={() => setConsolidateOpen(true)}>
-                <Plus className="mr-1.5 h-4 w-4" />
-                Consolidate Results
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="secondary"
+                  onClick={async () => {
+                    try {
+                      const blob = await exportResultsFile({ ...filterParams, format: 'csv' });
+                      const url = window.URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = 'diksha-results-export.csv';
+                      a.click();
+                      window.URL.revokeObjectURL(url);
+                    } catch (err) {
+                      toast.error(describeError(err).message);
+                    }
+                  }}
+                >
+                  <Download className="mr-1.5 h-4 w-4" />
+                  Export CSV
+                </Button>
+                <Button variant="primary" onClick={() => setConsolidateOpen(true)}>
+                  <Plus className="mr-1.5 h-4 w-4" />
+                  Consolidate Results
+                </Button>
+              </div>
             ) : null
           }
         />
