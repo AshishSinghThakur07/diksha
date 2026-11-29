@@ -26,6 +26,7 @@ const structureSvc = require('../services/fees/feeStructure.service');
 const assignmentSvc = require('../services/fees/studentFeeAssignment.service');
 const installmentSvc = require('../services/fees/feeInstallment.service');
 const adjustmentSvc = require('../services/fees/feeAdjustment.service');
+const portalSvc = require('../services/fees/studentFeePortal.service');
 
 const createFeeStructure = async (req, res, next) => {
   try {
@@ -357,6 +358,28 @@ const waiveInstallmentLateFee = async (req, res, next) => {
   }
 };
 
+const getMyFees = async (req, res, next) => {
+  try {
+    const data = await portalSvc.getMyStudentFeeDashboard({ access: req.access });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getChildFees = async (req, res, next) => {
+  try {
+    const { studentId } = parse(studentIdParamSchema, req.params);
+    const data = await portalSvc.getChildStudentFeeDashboard({
+      access: req.access,
+      studentId,
+    });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   createFeeStructure,
   listFeeStructures,
@@ -386,4 +409,6 @@ module.exports = {
   evaluateInstallmentLateFee,
   evaluateBatchLateFees,
   waiveInstallmentLateFee,
+  getMyFees,
+  getChildFees,
 };

@@ -48,4 +48,8 @@ router.post('/installments/evaluate-late-fees', requirePermission(PERMISSIONS.FE
 router.post('/installments/:id/evaluate-late-fee', requirePermission(PERMISSIONS.FEE_LATE_FEE_MANAGE), ctrl.evaluateInstallmentLateFee);
 router.post('/installments/:id/waive-late-fee', requirePermission(PERMISSIONS.FEE_LATE_FEE_MANAGE), ctrl.waiveInstallmentLateFee);
 
+// ── Student & Parent Self-Service ─────────────────────────────────────────────
+router.get('/me', requirePermission(PERMISSIONS.FEE_READ_OWN), ctrl.getMyFees);
+router.get('/children/:studentId', requirePermission(PERMISSIONS.FEE_READ_OWN), ctrl.getChildFees);
+
 module.exports = router;

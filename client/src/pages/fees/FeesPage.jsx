@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, Coins, FileSpreadsheet, Layers, Wallet } from 'lucide-react';
 import { DashboardLayout } from '../../layouts';
-import { Button, Card, PageTitle } from '../../components/ui';
+import { Button, PageTitle } from '../../components/ui';
 import { Skeleton, StatCard } from '../../components/data-display';
 import { Alert } from '../../components/feedback';
 import { useAuth } from '../../context/AuthContext';
@@ -24,6 +24,7 @@ import {
 import { FeeStructurePanel } from '../../components/fees/FeeStructurePanel';
 import { FeeAssignmentsPanel } from '../../components/fees/FeeAssignmentsPanel';
 import { ConcessionsAndInstallmentsPanel } from '../../components/fees/ConcessionsAndInstallmentsPanel';
+import { StudentParentFeesView } from '../../components/fees/StudentParentFeesView';
 import { formatCurrencyMinor } from '../../utils/feePresentation';
 
 const ADMIN_FEE_ROLES = new Set(['owner', 'admin', 'institute_admin', 'branch_admin']);
@@ -154,21 +155,7 @@ export const FeesPage = () => {
   if (isStudentOrParent) {
     return (
       <DashboardLayout>
-        <div className="space-y-6">
-          <PageTitle
-            title={user?.role === 'parent' ? 'Child Fee Obligations' : 'My Fee Status'}
-            subtitle="Inspect assigned fee obligations, concessions, upcoming dues, and installment schedules."
-            onRefresh={refreshAll}
-          />
-          <Card>
-            <Card.Header>
-              <h2 className="text-base font-semibold text-slate-900">Fee Portal Summary</h2>
-            </Card.Header>
-            <Card.Body>
-              <p className="text-sm text-slate-600">Personal &amp; child fee ledger details are loading in the next sprint.</p>
-            </Card.Body>
-          </Card>
-        </div>
+        <StudentParentFeesView isParent={user?.role === 'parent'} />
       </DashboardLayout>
     );
   }
