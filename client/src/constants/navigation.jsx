@@ -140,6 +140,7 @@ const RAW_NAVIGATION = {
     { label: 'Quizzes',       path: '/dashboard/quizzes',       icon: Icons.Assessments },
     { label: 'Results',       path: '/dashboard/results',       icon: Icons.Analytics },
     { label: 'Student Insights', path: '/dashboard/student-analytics', icon: Icons.Analytics },
+    { label: 'Batch Analytics', path: '/dashboard/batch-analytics', icon: Icons.Analytics },
     { label: 'Notifications', path: '/dashboard/notifications', icon: Icons.Notifications },
     { label: 'Subscription',  path: '/dashboard/subscription', icon: Icons.Subscription },
     { label: 'Settings',      path: '/dashboard/settings',    icon: Icons.Settings },
@@ -175,6 +176,7 @@ const RAW_NAVIGATION = {
     { label: 'Quizzes',       path: '/dashboard/quizzes',       icon: Icons.Assessments },
     { label: 'Results',       path: '/dashboard/results',       icon: Icons.Analytics },
     { label: 'Student Insights', path: '/dashboard/student-analytics', icon: Icons.Analytics },
+    { label: 'Batch Analytics', path: '/dashboard/batch-analytics', icon: Icons.Analytics },
     { label: 'Notifications', path: '/dashboard/notifications', icon: Icons.Notifications },
     { label: 'Assessments',   path: '/dashboard/assessments', icon: Icons.Assessments },
     { label: 'Fees & Finance',path: '/dashboard/fees',        icon: Icons.Fees },
@@ -198,6 +200,7 @@ const RAW_NAVIGATION = {
     { label: 'Quizzes',       path: '/dashboard/quizzes',       icon: Icons.Assessments },
     { label: 'Results',       path: '/dashboard/results',       icon: Icons.Analytics },
     { label: 'Student Insights', path: '/dashboard/student-analytics', icon: Icons.Analytics },
+    { label: 'Batch Analytics', path: '/dashboard/batch-analytics', icon: Icons.Analytics },
     { label: 'Notifications', path: '/dashboard/notifications', icon: Icons.Notifications },
   ],
 

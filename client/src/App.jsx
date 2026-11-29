@@ -43,6 +43,7 @@ import TimetablePage from './pages/timetables/TimetablePage';
 import AttendancePage from './pages/attendance/AttendancePage';
 import AttendanceAnalyticsPage from './pages/attendance/AttendanceAnalyticsPage';
 import StudentPerformanceAnalyticsPage from './pages/analytics/StudentPerformanceAnalyticsPage';
+import BatchAnalyticsPage from './pages/analytics/BatchAnalyticsPage';
 import AnnouncementsPage from './pages/announcements/AnnouncementsPage';
 import CommunityPage from './pages/community/CommunityPage';
 import FilesPage from './pages/files/FilesPage';
@@ -208,6 +209,7 @@ const AppRoutes = () => (
       <Route path="/dashboard/attendance" element={<ProtectedRoute><AttendancePage /></ProtectedRoute>} />
       <Route path="/dashboard/analytics" element={<ProtectedRoute><AttendanceAnalyticsPage /></ProtectedRoute>} />
       <Route path="/dashboard/student-analytics" element={<ProtectedRoute><StudentPerformanceAnalyticsPage /></ProtectedRoute>} />
+      <Route path="/dashboard/batch-analytics" element={<ProtectedRoute><BatchAnalyticsPage /></ProtectedRoute>} />
       <Route path="/dashboard/announcements" element={<ProtectedRoute><AnnouncementsPage /></ProtectedRoute>} />
       {/* Batch Community & Discussion (Module 20) */}
       <Route path="/dashboard/communities" element={<ProtectedRoute><CommunityPage /></ProtectedRoute>} />
