@@ -205,11 +205,21 @@ describe('where the guard may be bypassed or the model is global (static inspect
   const files = walk(SRC).map((f) => ({ rel: path.relative(SRC, f).replace(/\\/g, '/'), text: fs.readFileSync(f, 'utf8') }));
   const lines = (matcher) => files.flatMap((f) => f.text.split('\n').map((line, i) => ({ rel: f.rel, line, n: i + 1 })).filter(({ line }) => matcher(line)));
 
-  test('.unscoped() on subscription data exists only in the platform paths of the subscription service', () => {
+  test('.unscoped() on subscription data exists only in documented platform paths', () => {
     const uses = lines((l) => l.includes('.unscoped()') || l.includes('skipTenantScope'));
-    // (the platform dashboard — Module 08 — is the one other, deliberate cross-tenant reader; tests/security/dashboard.rls.test.js pins it)
-    const outside = uses.filter((u) => !['services/subscription.service.js', 'services/plan.service.js', 'services/dashboard.service.js', 'utils/schema/tenantScope.js'].includes(u.rel));
+    // Platform dashboard (Module 08) & anonymized platform batch summary (Module 35) are the other deliberate platform-only readers.
+    const outside = uses.filter((u) => ![
+      'services/subscription.service.js',
+      'services/plan.service.js',
+      'services/dashboard.service.js',
+      'services/analytics/batchOverviewAnalytics.service.js',
+      'utils/schema/tenantScope.js',
+    ].includes(u.rel));
     assert.deepEqual(outside.map((u) => `${u.rel}:${u.n}`), [], 'a new unscoped call needs a documented reason and an entry here');
+    const batchPlatService = files.find((f) => f.rel === 'services/analytics/batchOverviewAnalytics.service.js').text;
+    const platFn = batchPlatService.slice(batchPlatService.indexOf('const getPlatformBatchAnalyticsSummary = async'));
+    assert.ok(platFn.includes('requirePlatformBatchAnalyticsAccess(access)'));
+    assert.equal(uses.filter((u) => u.rel === 'services/analytics/batchOverviewAnalytics.service.js').length, 2);
     // the plan service only asks "is this plan in use?" (a count / distinct of plan ids) and only for platform callers
     const planUses = uses.filter((u) => u.rel === 'services/plan.service.js');
     assert.equal(planUses.length, 2);
