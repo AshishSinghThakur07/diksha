@@ -26,6 +26,7 @@ const { PERMISSIONS, roleHasPermission } = require('../../authorization/permissi
 const AppError = require('../../utils/AppError');
 const { roundMarks } = require('../mcq/mcqContracts');
 const resultAccess = require('./resultAccess.service');
+const resultPolicy = require('./resultPolicy.service');
 
 const COMPLETED_EVAL_STATUSES = new Set([EVALUATION_STATUSES.EVALUATED, EVALUATION_STATUSES.RE_EVALUATED]);
 
@@ -34,15 +35,31 @@ const resolveActorLabel = async (instituteId, access) => {
   return u?.fullName || u?.email || String(access.userId);
 };
 
-const computeBasicMetrics = ({ obtainedMarks, maximumMarks, passPercentage = 40, passingMarks = null }) => {
-  const max = Math.max(0, Number(maximumMarks || 0));
-  const rawPct = max > 0 ? roundMarks((Number(obtainedMarks || 0) / max) * 100, 2) : 0;
-  const pct = Math.max(-100, Math.min(100, rawPct));
-  const passed =
-    passingMarks !== null && passingMarks !== undefined && Number(passingMarks) > 0
-      ? Number(obtainedMarks || 0) >= Number(passingMarks)
-      : pct >= Number(passPercentage ?? 40);
-  return { percentage: pct, passed };
+const buildPolicySnapshot = ({ options = {}, passingMarks = null }) => ({
+  gradeScaleName: options.gradeScaleName || 'Standard Scale',
+  gradeScale:
+    Array.isArray(options.gradeScale) && options.gradeScale.length > 0
+      ? resultPolicy.normalizeGradeScale(options.gradeScale)
+      : DEFAULT_GRADE_SCALE.map((g) => ({ ...g })),
+  passPercentage: options.passPercentage !== undefined ? Number(options.passPercentage) : 40,
+  passingMarks,
+  roundingMode: options.roundingMode || 'half_up',
+  roundDecimals: options.roundDecimals ?? 2,
+  rankEnabled: Boolean(options.rankEnabled),
+  allowProvisional: Boolean(options.allowProvisional),
+});
+
+const applyResultOutcomePolicy = ({ obtainedMarks, maximumMarks, breakdowns, policySnapshot }) => {
+  const overall = resultPolicy.computeResultOutcomeMetrics({
+    obtainedMarks,
+    maximumMarks,
+    policySnapshot,
+  });
+  const styledBreakdowns = resultPolicy.applyPolicyToSubjectBreakdowns({
+    subjectBreakdowns: breakdowns,
+    policySnapshot,
+  });
+  return { overall, styledBreakdowns };
 };
 
 const buildMetricsSnapshot = (doc) => ({
@@ -150,10 +167,11 @@ const consolidateAssessmentResults = async ({ access, assessmentId, options = {}
   if (!assessment) throw AppError.notFound('Assessment not found.');
   resultAccess.assertStaffCanAccessSource({ access, ctx, sourceDoc: assessment });
 
-  const allowProvisional = Boolean(options.allowProvisional);
-  const passPercentage = options.passPercentage !== undefined ? Number(options.passPercentage) : 40;
-  const passingMarks =
-    options.passingMarks !== undefined ? Number(options.passingMarks) : assessment.passingMarks || null;
+  const policySnapshot = buildPolicySnapshot({
+    options,
+    passingMarks: options.passingMarks !== undefined ? Number(options.passingMarks) : assessment.passingMarks || null,
+  });
+  const allowProvisional = Boolean(policySnapshot.allowProvisional);
 
   const subjectDoc = assessment.subjectId
     ? await Subject.findOne({ _id: assessment.subjectId }).byTenant(instituteId).select('_id name subjectCode').lean()
@@ -207,11 +225,7 @@ const consolidateAssessmentResults = async ({ access, assessmentId, options = {}
     }
 
     const scope = stuBatchMap.get(stuId) || {};
-    const obtainedMarks = Number(ev.totalMarks || 0);
-    const maximumMarks = Number(ev.maximumMarks || assessment.totalMarks || 0);
-    const { percentage, passed } = computeBasicMetrics({ obtainedMarks, maximumMarks, passPercentage, passingMarks });
-
-    const subjectBreakdowns = [
+    const rawBreakdowns = [
       {
         subjectId: subjectDoc?._id || assessment.subjectId || null,
         subjectName: subjectDoc?.name || assessment.title,
@@ -221,16 +235,20 @@ const consolidateAssessmentResults = async ({ access, assessmentId, options = {}
         sourceTitle: assessment.title,
         evaluationId: ev._id,
         attemptId: ev.attemptId,
-        obtainedMarks,
-        maximumMarks,
+        obtainedMarks: Number(ev.totalMarks || 0),
+        maximumMarks: Number(ev.maximumMarks || assessment.totalMarks || 0),
         negativeMarksDeducted: Number(ev.negativeMarksDeducted || 0),
-        percentage,
-        passed,
         isPendingEvaluation: hasPendingManual,
         evaluationStatus: ev.evaluationStatus,
         feedback: ev.overallFeedback || '',
       },
     ];
+    const { overall, styledBreakdowns } = applyResultOutcomePolicy({
+      obtainedMarks: Number(ev.totalMarks || 0),
+      maximumMarks: Number(ev.maximumMarks || assessment.totalMarks || 0),
+      breakdowns: rawBreakdowns,
+      policySnapshot,
+    });
 
     const outcome = await upsertDraftResultAndAudit({
       instituteId,
@@ -250,30 +268,21 @@ const consolidateAssessmentResults = async ({ access, assessmentId, options = {}
         assessmentId: assessment._id,
         evaluationId: ev._id,
         attemptId: ev.attemptId,
-        subjectBreakdowns,
-        obtainedMarks,
-        maximumMarks,
-        negativeMarksDeducted: Number(ev.negativeMarksDeducted || 0),
-        percentage,
-        passed,
+        subjectBreakdowns: styledBreakdowns,
+        obtainedMarks: overall.obtainedMarks,
+        maximumMarks: overall.maximumMarks,
+        negativeMarksDeducted: roundMarks(ev.negativeMarksDeducted || 0, 2),
+        percentage: overall.percentage,
+        passed: overall.passed,
+        grade: overall.grade,
+        gradePoint: overall.gradePoint,
         isProvisional: hasPendingManual,
         completionState: hasPendingManual
           ? RESULT_COMPLETION_STATES.PENDING_EVALUATION
           : RESULT_COMPLETION_STATES.COMPLETE,
         missingEvaluationCount: ev.pendingManualCount || 0,
         teacherFeedback: ev.overallFeedback || '',
-        policySnapshot: {
-          gradeScaleName: options.gradeScaleName || 'Standard Scale',
-          gradeScale: Array.isArray(options.gradeScale) && options.gradeScale.length > 0
-            ? options.gradeScale
-            : DEFAULT_GRADE_SCALE.map((g) => ({ ...g })),
-          passPercentage,
-          passingMarks,
-          roundingMode: options.roundingMode || 'half_up',
-          roundDecimals: options.roundDecimals ?? 2,
-          rankEnabled: Boolean(options.rankEnabled),
-          allowProvisional,
-        },
+        policySnapshot,
       },
     });
 
@@ -281,6 +290,8 @@ const consolidateAssessmentResults = async ({ access, assessmentId, options = {}
     else if (outcome.action === 'updated') updatedIds.push(String(outcome.result._id));
     else skippedLockedIds.push(String(outcome.result._id));
   }
+
+  await resultPolicy.recalculateCohortRanks({ instituteId, cohortFilter: { assessmentId: assessment._id } });
 
   return {
     sourceType: RESULT_SOURCE_TYPES.ASSESSMENT,
@@ -309,8 +320,10 @@ const consolidateQuizResults = async ({ access, quizId, options = {} }) => {
   }
   resultAccess.assertStaffCanAccessSource({ access, ctx, sourceDoc: quiz });
 
-  const passPercentage = options.passPercentage !== undefined ? Number(options.passPercentage) : 40;
-  const passingMarks = options.passingMarks !== undefined ? Number(options.passingMarks) : quiz.passingMarks || null;
+  const policySnapshot = buildPolicySnapshot({
+    options,
+    passingMarks: options.passingMarks !== undefined ? Number(options.passingMarks) : quiz.passingMarks || null,
+  });
 
   const subjectDoc = quiz.subjectId
     ? await Subject.findOne({ _id: quiz.subjectId }).byTenant(instituteId).select('_id name subjectCode').lean()
@@ -346,11 +359,7 @@ const consolidateQuizResults = async ({ access, quizId, options = {} }) => {
 
   for (const [stuId, att] of byStudent.entries()) {
     const scope = stuBatchMap.get(stuId) || {};
-    const obtainedMarks = Number(att.scoreSummary?.awardedMarks || 0);
-    const maximumMarks = Number(att.scoreSummary?.maximumMarks || quiz.totalMarks || 0);
-    const { percentage, passed } = computeBasicMetrics({ obtainedMarks, maximumMarks, passPercentage, passingMarks });
-
-    const subjectBreakdowns = [
+    const rawBreakdowns = [
       {
         subjectId: subjectDoc?._id || quiz.subjectId || null,
         subjectName: subjectDoc?.name || quiz.title,
@@ -359,16 +368,20 @@ const consolidateQuizResults = async ({ access, quizId, options = {} }) => {
         sourceId: quiz._id,
         sourceTitle: quiz.title,
         attemptId: att._id,
-        obtainedMarks,
-        maximumMarks,
+        obtainedMarks: Number(att.scoreSummary?.awardedMarks || 0),
+        maximumMarks: Number(att.scoreSummary?.maximumMarks || quiz.totalMarks || 0),
         negativeMarksDeducted: Number(att.scoreSummary?.negativeMarksDeducted || 0),
-        percentage,
-        passed,
         isPendingEvaluation: false,
         evaluationStatus: 'evaluated',
         feedback: '',
       },
     ];
+    const { overall, styledBreakdowns } = applyResultOutcomePolicy({
+      obtainedMarks: Number(att.scoreSummary?.awardedMarks || 0),
+      maximumMarks: Number(att.scoreSummary?.maximumMarks || quiz.totalMarks || 0),
+      breakdowns: rawBreakdowns,
+      policySnapshot,
+    });
 
     const outcome = await upsertDraftResultAndAudit({
       instituteId,
@@ -387,27 +400,18 @@ const consolidateQuizResults = async ({ access, quizId, options = {} }) => {
         title: quiz.title,
         quizId: quiz._id,
         attemptId: att._id,
-        subjectBreakdowns,
-        obtainedMarks,
-        maximumMarks,
-        negativeMarksDeducted: Number(att.scoreSummary?.negativeMarksDeducted || 0),
-        percentage,
-        passed,
+        subjectBreakdowns: styledBreakdowns,
+        obtainedMarks: overall.obtainedMarks,
+        maximumMarks: overall.maximumMarks,
+        negativeMarksDeducted: roundMarks(att.scoreSummary?.negativeMarksDeducted || 0, 2),
+        percentage: overall.percentage,
+        passed: overall.passed,
+        grade: overall.grade,
+        gradePoint: overall.gradePoint,
         isProvisional: false,
         completionState: RESULT_COMPLETION_STATES.COMPLETE,
         missingEvaluationCount: 0,
-        policySnapshot: {
-          gradeScaleName: options.gradeScaleName || 'Standard Scale',
-          gradeScale: Array.isArray(options.gradeScale) && options.gradeScale.length > 0
-            ? options.gradeScale
-            : DEFAULT_GRADE_SCALE.map((g) => ({ ...g })),
-          passPercentage,
-          passingMarks,
-          roundingMode: options.roundingMode || 'half_up',
-          roundDecimals: options.roundDecimals ?? 2,
-          rankEnabled: Boolean(options.rankEnabled),
-          allowProvisional: false,
-        },
+        policySnapshot,
       },
     });
 
@@ -415,6 +419,8 @@ const consolidateQuizResults = async ({ access, quizId, options = {} }) => {
     else if (outcome.action === 'updated') updatedIds.push(String(outcome.result._id));
     else skippedLockedIds.push(String(outcome.result._id));
   }
+
+  await resultPolicy.recalculateCohortRanks({ instituteId, cohortFilter: { quizId: quiz._id } });
 
   return {
     sourceType: RESULT_SOURCE_TYPES.QUIZ,
@@ -498,8 +504,8 @@ const consolidateTermResults = async ({ access, payload }) => {
     if (!prev || (qa.attemptNumber || 1) > (prev.attemptNumber || 1)) quizByKey.set(key, qa);
   }
 
-  const allowProvisional = Boolean(payload.allowProvisional);
-  const passPercentage = payload.passPercentage !== undefined ? Number(payload.passPercentage) : 40;
+  const policySnapshot = buildPolicySnapshot({ options: payload, passingMarks: null });
+  const allowProvisional = Boolean(policySnapshot.allowProvisional);
   const actorName = await resolveActorLabel(instituteId, access);
   const termCode = payload.termCode || `TERM_${batch.batchCode || String(batch._id).slice(-6)}`;
 
@@ -532,8 +538,6 @@ const consolidateTermResults = async ({ access, payload }) => {
           obtainedMarks: 0,
           maximumMarks: Number(a.totalMarks || 0),
           negativeMarksDeducted: 0,
-          percentage: 0,
-          passed: false,
           isPendingEvaluation: true,
           evaluationStatus: 'missing',
         });
@@ -545,7 +549,6 @@ const consolidateTermResults = async ({ access, payload }) => {
         obtainedTotal += ob;
         maxTotal += mx;
         negTotal += Number(ev.negativeMarksDeducted || 0);
-        const comp = computeBasicMetrics({ obtainedMarks: ob, maximumMarks: mx, passPercentage });
         breakdowns.push({
           subjectId: subj?._id || a.subjectId || null,
           subjectName: subj?.name || a.title,
@@ -558,8 +561,6 @@ const consolidateTermResults = async ({ access, payload }) => {
           obtainedMarks: ob,
           maximumMarks: mx,
           negativeMarksDeducted: Number(ev.negativeMarksDeducted || 0),
-          percentage: comp.percentage,
-          passed: comp.passed,
           isPendingEvaluation: pendingItem,
           evaluationStatus: ev.evaluationStatus,
           feedback: ev.overallFeedback || '',
@@ -582,8 +583,6 @@ const consolidateTermResults = async ({ access, payload }) => {
           sourceTitle: q.title,
           obtainedMarks: 0,
           maximumMarks: Number(q.totalMarks || 0),
-          percentage: 0,
-          passed: false,
           isPendingEvaluation: true,
           evaluationStatus: 'missing',
         });
@@ -593,7 +592,6 @@ const consolidateTermResults = async ({ access, payload }) => {
         obtainedTotal += ob;
         maxTotal += mx;
         negTotal += Number(qa.scoreSummary?.negativeMarksDeducted || 0);
-        const comp = computeBasicMetrics({ obtainedMarks: ob, maximumMarks: mx, passPercentage });
         breakdowns.push({
           subjectId: subj?._id || q.subjectId || null,
           subjectName: subj?.name || q.title,
@@ -605,8 +603,6 @@ const consolidateTermResults = async ({ access, payload }) => {
           obtainedMarks: ob,
           maximumMarks: mx,
           negativeMarksDeducted: Number(qa.scoreSummary?.negativeMarksDeducted || 0),
-          percentage: comp.percentage,
-          passed: comp.passed,
           isPendingEvaluation: false,
           evaluationStatus: 'evaluated',
         });
@@ -619,7 +615,12 @@ const consolidateTermResults = async ({ access, payload }) => {
       continue;
     }
 
-    const overall = computeBasicMetrics({ obtainedMarks: obtainedTotal, maximumMarks: maxTotal, passPercentage });
+    const { overall, styledBreakdowns } = applyResultOutcomePolicy({
+      obtainedMarks: obtainedTotal,
+      maximumMarks: maxTotal,
+      breakdowns,
+      policySnapshot,
+    });
     const completionState = hasPending
       ? RESULT_COMPLETION_STATES.PENDING_EVALUATION
       : missingCount > 0
@@ -641,27 +642,18 @@ const consolidateTermResults = async ({ access, payload }) => {
         sourceType: RESULT_SOURCE_TYPES.CONSOLIDATED_TERM,
         title: payload.title || `${batch.name} — ${termCode}`,
         termCode,
-        subjectBreakdowns: breakdowns,
-        obtainedMarks: roundMarks(obtainedTotal, 2),
-        maximumMarks: roundMarks(maxTotal, 2),
+        subjectBreakdowns: styledBreakdowns,
+        obtainedMarks: overall.obtainedMarks,
+        maximumMarks: overall.maximumMarks,
         negativeMarksDeducted: roundMarks(negTotal, 2),
         percentage: overall.percentage,
         passed: overall.passed,
+        grade: overall.grade,
+        gradePoint: overall.gradePoint,
         isProvisional: incomplete,
         completionState,
         missingEvaluationCount: missingCount,
-        policySnapshot: {
-          gradeScaleName: payload.gradeScaleName || 'Standard Scale',
-          gradeScale: Array.isArray(payload.gradeScale) && payload.gradeScale.length > 0
-            ? payload.gradeScale
-            : DEFAULT_GRADE_SCALE.map((g) => ({ ...g })),
-          passPercentage,
-          passingMarks: null,
-          roundingMode: payload.roundingMode || 'half_up',
-          roundDecimals: payload.roundDecimals ?? 2,
-          rankEnabled: Boolean(payload.rankEnabled),
-          allowProvisional,
-        },
+        policySnapshot,
       },
     });
 
@@ -669,6 +661,11 @@ const consolidateTermResults = async ({ access, payload }) => {
     else if (outcome.action === 'updated') updatedIds.push(String(outcome.result._id));
     else skippedLockedIds.push(String(outcome.result._id));
   }
+
+  await resultPolicy.recalculateCohortRanks({
+    instituteId,
+    cohortFilter: { batchId: batch._id, termCode, sourceType: RESULT_SOURCE_TYPES.CONSOLIDATED_TERM },
+  });
 
   return {
     sourceType: RESULT_SOURCE_TYPES.CONSOLIDATED_TERM,
