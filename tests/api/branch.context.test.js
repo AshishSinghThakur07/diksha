@@ -66,6 +66,7 @@ describe('GET /api/branches/context', () => {
       'file.delete', 'file.manage', 'file.read', 'file.upload', 'file.view_usage',
       'notification.manage', 'notification.read', 'notification.send',
       'parent.create', 'parent.manage_relationships', 'parent.read', 'parent.update', 'parent.view_sensitive_fields',
+      'payment.correct_request', 'payment.export', 'payment.read', 'payment.reconcile', 'payment.record', 'payment.refund_request', 'payment.verify',
       'question.archive', 'question.create', 'question.export', 'question.import', 'question.read', 'question.update',
       'question_bank.archive', 'question_bank.create', 'question_bank.manage_items', 'question_bank.read', 'question_bank.update',
       'quiz.archive', 'quiz.create', 'quiz.publish', 'quiz.read', 'quiz.update',

@@ -323,6 +323,23 @@ const FEE = Object.freeze({
   FEE_READ_OWN:            'fee.read_own',
 });
 
+// Payment Records System (Module 37). Owner holds full collection, verification, reversal, correction & refund approvals;
+// Branch Admin records/verifies/requests within granted branches; Student & Parent hold read_own; Tutor & Super Admin hold NONE.
+const PAYMENT = Object.freeze({
+  PAYMENT_RECORD:          'payment.record',
+  PAYMENT_READ:            'payment.read',
+  PAYMENT_VERIFY:          'payment.verify',
+  PAYMENT_REVERSE:         'payment.reverse',
+  PAYMENT_CORRECT_REQUEST: 'payment.correct_request',
+  PAYMENT_CORRECT_APPROVE: 'payment.correct_approve',
+  PAYMENT_REFUND_REQUEST:  'payment.refund_request',
+  PAYMENT_REFUND_APPROVE:  'payment.refund_approve',
+  PAYMENT_REFUND_PROCESS:  'payment.refund_process',
+  PAYMENT_EXPORT:          'payment.export',
+  PAYMENT_RECONCILE:       'payment.reconcile',
+  PAYMENT_READ_OWN:        'payment.read_own',
+});
+
 const PERMISSIONS = Object.freeze({
   ...BRANCH,
   ...SAAS,
@@ -354,6 +371,7 @@ const PERMISSIONS = Object.freeze({
   ...STUDENT_ANALYTICS,
   ...BATCH_ANALYTICS,
   ...FEE,
+  ...PAYMENT,
 });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
@@ -385,6 +403,7 @@ const RESULT_PERMISSIONS = Object.freeze(Object.values(RESULT));
 const STUDENT_ANALYTICS_PERMISSIONS = Object.freeze(Object.values(STUDENT_ANALYTICS));
 const BATCH_ANALYTICS_PERMISSIONS = Object.freeze(Object.values(BATCH_ANALYTICS));
 const FEE_PERMISSIONS = Object.freeze(Object.values(FEE));
+const PAYMENT_PERMISSIONS = Object.freeze(Object.values(PAYMENT));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ASSESSMENT_ATTEMPT_STAFF_PERMISSIONS = Object.freeze([
@@ -443,6 +462,24 @@ const FEE_BRANCH_ADMIN_PERMISSIONS = Object.freeze([
 const FEE_OWNER_PERMISSIONS = Object.freeze([
   ...FEE_BRANCH_ADMIN_PERMISSIONS,
   FEE.FEE_CONCESSION_APPROVE,
+]);
+
+const PAYMENT_BRANCH_ADMIN_PERMISSIONS = Object.freeze([
+  PAYMENT.PAYMENT_RECORD,
+  PAYMENT.PAYMENT_READ,
+  PAYMENT.PAYMENT_VERIFY,
+  PAYMENT.PAYMENT_CORRECT_REQUEST,
+  PAYMENT.PAYMENT_REFUND_REQUEST,
+  PAYMENT.PAYMENT_EXPORT,
+  PAYMENT.PAYMENT_RECONCILE,
+]);
+
+const PAYMENT_OWNER_PERMISSIONS = Object.freeze([
+  ...PAYMENT_BRANCH_ADMIN_PERMISSIONS,
+  PAYMENT.PAYMENT_REVERSE,
+  PAYMENT.PAYMENT_CORRECT_APPROVE,
+  PAYMENT.PAYMENT_REFUND_APPROVE,
+  PAYMENT.PAYMENT_REFUND_PROCESS,
 ]);
 
 const ASSIGNMENT_STAFF_PERMISSIONS = Object.freeze(
@@ -513,6 +550,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     STUDENT_ANALYTICS.STUDENT_ANALYTICS_READ,
     ...BATCH_ANALYTICS_STAFF_PERMISSIONS,
     ...FEE_OWNER_PERMISSIONS,
+    ...PAYMENT_OWNER_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -581,6 +619,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     STUDENT_ANALYTICS.STUDENT_ANALYTICS_READ,
     ...BATCH_ANALYTICS_STAFF_PERMISSIONS,
     ...FEE_BRANCH_ADMIN_PERMISSIONS,
+    ...PAYMENT_BRANCH_ADMIN_PERMISSIONS,
   ]),
   // Tutor marks/inspects attendance, manages scoped announcements, and curates assigned batch study materials.
   [ROLES.TUTOR]:   new Set([
@@ -649,6 +688,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     RESULT.RESULT_READ_OWN,
     STUDENT_ANALYTICS.STUDENT_ANALYTICS_READ_OWN,
     FEE.FEE_READ_OWN,
+    PAYMENT.PAYMENT_READ_OWN,
     NOTIFICATION.NOTIFICATION_READ,
     NOTIFICATION.NOTIFICATION_MANAGE,
   ]),
@@ -670,6 +710,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     RESULT.RESULT_READ_OWN,
     STUDENT_ANALYTICS.STUDENT_ANALYTICS_READ_OWN,
     FEE.FEE_READ_OWN,
+    PAYMENT.PAYMENT_READ_OWN,
     NOTIFICATION.NOTIFICATION_READ,
     NOTIFICATION.NOTIFICATION_MANAGE,
   ]),
@@ -753,6 +794,10 @@ module.exports = {
   FEE_PERMISSIONS,
   FEE_OWNER_PERMISSIONS,
   FEE_BRANCH_ADMIN_PERMISSIONS,
+  PAYMENT,
+  PAYMENT_PERMISSIONS,
+  PAYMENT_OWNER_PERMISSIONS,
+  PAYMENT_BRANCH_ADMIN_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,
