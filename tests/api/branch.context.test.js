@@ -66,6 +66,7 @@ describe('GET /api/branches/context', () => {
       'question.archive', 'question.create', 'question.export', 'question.import', 'question.read', 'question.update',
       'question_bank.archive', 'question_bank.create', 'question_bank.manage_items', 'question_bank.read', 'question_bank.update',
       'quiz.archive', 'quiz.create', 'quiz.publish', 'quiz.read', 'quiz.update',
+      'result.archive', 'result.correct', 'result.create', 'result.export', 'result.finalize', 'result.publish', 'result.read',
       'session.read',
       'student.create', 'student.manage_status', 'student.read', 'student.update', 'student.view_sensitive_fields',
       'study_material.archive', 'study_material.create', 'study_material.delete', 'study_material.publish', 'study_material.read', 'study_material.update',
@@ -90,6 +91,7 @@ describe('GET /api/branches/context', () => {
       'question.archive', 'question.create', 'question.export', 'question.import', 'question.read', 'question.update',
       'question_bank.archive', 'question_bank.create', 'question_bank.manage_items', 'question_bank.read', 'question_bank.update',
       'quiz.archive', 'quiz.create', 'quiz.publish', 'quiz.read', 'quiz.update',
+      'result.correct', 'result.create', 'result.export', 'result.finalize', 'result.read',
       'study_material.archive', 'study_material.create', 'study_material.delete', 'study_material.publish', 'study_material.read', 'study_material.update',
       'timetable.read_own',
     ]);

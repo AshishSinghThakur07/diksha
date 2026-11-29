@@ -280,6 +280,19 @@ const QUIZ = Object.freeze({
   QUIZ_CREATE_PRACTICE: 'quiz.create_practice',
 });
 
+// Result Management System (Module 33). Owner/Branch Admin hold full publication/archive controls;
+// Tutor holds draft consolidation, finalization, correction & export in scope; Student & Parent hold read_own strictly on published results.
+const RESULT = Object.freeze({
+  RESULT_READ_OWN: 'result.read_own',
+  RESULT_READ:     'result.read',
+  RESULT_CREATE:   'result.create',
+  RESULT_FINALIZE: 'result.finalize',
+  RESULT_PUBLISH:  'result.publish',
+  RESULT_CORRECT:  'result.correct',
+  RESULT_ARCHIVE:  'result.archive',
+  RESULT_EXPORT:   'result.export',
+});
+
 const PERMISSIONS = Object.freeze({
   ...BRANCH,
   ...SAAS,
@@ -307,6 +320,7 @@ const PERMISSIONS = Object.freeze({
   ...ASSESSMENT_ATTEMPT,
   ...EVALUATION,
   ...QUIZ,
+  ...RESULT,
 });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
@@ -334,6 +348,7 @@ const ASSESSMENT_PERMISSIONS = Object.freeze(Object.values(ASSESSMENT));
 const ASSESSMENT_ATTEMPT_PERMISSIONS = Object.freeze(Object.values(ASSESSMENT_ATTEMPT));
 const EVALUATION_PERMISSIONS = Object.freeze(Object.values(EVALUATION));
 const QUIZ_PERMISSIONS = Object.freeze(Object.values(QUIZ));
+const RESULT_PERMISSIONS = Object.freeze(Object.values(RESULT));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ASSESSMENT_ATTEMPT_STAFF_PERMISSIONS = Object.freeze([
@@ -354,6 +369,24 @@ const QUIZ_STAFF_PERMISSIONS = Object.freeze([
   QUIZ.QUIZ_UPDATE,
   QUIZ.QUIZ_PUBLISH,
   QUIZ.QUIZ_ARCHIVE,
+]);
+
+const RESULT_ADMIN_PERMISSIONS = Object.freeze([
+  RESULT.RESULT_READ,
+  RESULT.RESULT_CREATE,
+  RESULT.RESULT_FINALIZE,
+  RESULT.RESULT_PUBLISH,
+  RESULT.RESULT_CORRECT,
+  RESULT.RESULT_ARCHIVE,
+  RESULT.RESULT_EXPORT,
+]);
+
+const RESULT_TUTOR_PERMISSIONS = Object.freeze([
+  RESULT.RESULT_READ,
+  RESULT.RESULT_CREATE,
+  RESULT.RESULT_FINALIZE,
+  RESULT.RESULT_CORRECT,
+  RESULT.RESULT_EXPORT,
 ]);
 
 const ASSIGNMENT_STAFF_PERMISSIONS = Object.freeze(
@@ -419,6 +452,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...ASSESSMENT_ATTEMPT_STAFF_PERMISSIONS,
     ...EVALUATION_STAFF_PERMISSIONS,
     ...QUIZ_STAFF_PERMISSIONS,
+    ...RESULT_ADMIN_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -483,6 +517,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...ASSESSMENT_ATTEMPT_STAFF_PERMISSIONS,
     ...EVALUATION_STAFF_PERMISSIONS,
     ...QUIZ_STAFF_PERMISSIONS,
+    ...RESULT_ADMIN_PERMISSIONS,
   ]),
   // Tutor marks/inspects attendance, manages scoped announcements, and curates assigned batch study materials.
   [ROLES.TUTOR]:   new Set([
@@ -518,6 +553,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...ASSESSMENT_ATTEMPT_STAFF_PERMISSIONS,
     ...EVALUATION_STAFF_PERMISSIONS,
     ...QUIZ_STAFF_PERMISSIONS,
+    ...RESULT_TUTOR_PERMISSIONS,
   ]),
   [ROLES.STUDENT]: new Set([
     BRANCH.BRANCH_READ,
@@ -545,6 +581,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     QUIZ.QUIZ_READ,
     QUIZ.QUIZ_ATTEMPT,
     QUIZ.QUIZ_CREATE_PRACTICE,
+    RESULT.RESULT_READ_OWN,
     NOTIFICATION.NOTIFICATION_READ,
     NOTIFICATION.NOTIFICATION_MANAGE,
   ]),
@@ -563,6 +600,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ASSESSMENT_ATTEMPT.ASSESSMENT_ATTEMPT_READ_OWN,
     EVALUATION.EVALUATION_READ_OWN,
     QUIZ.QUIZ_READ,
+    RESULT.RESULT_READ_OWN,
     NOTIFICATION.NOTIFICATION_READ,
     NOTIFICATION.NOTIFICATION_MANAGE,
   ]),
@@ -633,6 +671,10 @@ module.exports = {
   QUIZ,
   QUIZ_PERMISSIONS,
   QUIZ_STAFF_PERMISSIONS,
+  RESULT,
+  RESULT_PERMISSIONS,
+  RESULT_ADMIN_PERMISSIONS,
+  RESULT_TUTOR_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,
