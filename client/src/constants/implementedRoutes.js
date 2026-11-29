@@ -33,6 +33,7 @@ export const IMPLEMENTED_NAV_PATHS = Object.freeze([
   '/dashboard/quizzes',
   '/dashboard/results',
   '/dashboard/question-bank',
+  '/dashboard/fees',
   '/dashboard/notifications',
   '/dashboard/learn',
   '/dashboard/subscription',
