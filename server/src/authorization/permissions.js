@@ -293,6 +293,13 @@ const RESULT = Object.freeze({
   RESULT_EXPORT:   'result.export',
 });
 
+// Student Performance Analytics (Module 34). Student & Parent hold read_own for personal/child views;
+// Staff holds read scoped by branch/batch assignment; Super Admin holds none.
+const STUDENT_ANALYTICS = Object.freeze({
+  STUDENT_ANALYTICS_READ_OWN: 'student_analytics.read_own',
+  STUDENT_ANALYTICS_READ:     'student_analytics.read',
+});
+
 const PERMISSIONS = Object.freeze({
   ...BRANCH,
   ...SAAS,
@@ -321,6 +328,7 @@ const PERMISSIONS = Object.freeze({
   ...EVALUATION,
   ...QUIZ,
   ...RESULT,
+  ...STUDENT_ANALYTICS,
 });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
@@ -349,6 +357,7 @@ const ASSESSMENT_ATTEMPT_PERMISSIONS = Object.freeze(Object.values(ASSESSMENT_AT
 const EVALUATION_PERMISSIONS = Object.freeze(Object.values(EVALUATION));
 const QUIZ_PERMISSIONS = Object.freeze(Object.values(QUIZ));
 const RESULT_PERMISSIONS = Object.freeze(Object.values(RESULT));
+const STUDENT_ANALYTICS_PERMISSIONS = Object.freeze(Object.values(STUDENT_ANALYTICS));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ASSESSMENT_ATTEMPT_STAFF_PERMISSIONS = Object.freeze([
@@ -453,6 +462,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...EVALUATION_STAFF_PERMISSIONS,
     ...QUIZ_STAFF_PERMISSIONS,
     ...RESULT_ADMIN_PERMISSIONS,
+    STUDENT_ANALYTICS.STUDENT_ANALYTICS_READ,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -518,6 +528,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...EVALUATION_STAFF_PERMISSIONS,
     ...QUIZ_STAFF_PERMISSIONS,
     ...RESULT_ADMIN_PERMISSIONS,
+    STUDENT_ANALYTICS.STUDENT_ANALYTICS_READ,
   ]),
   // Tutor marks/inspects attendance, manages scoped announcements, and curates assigned batch study materials.
   [ROLES.TUTOR]:   new Set([
@@ -554,6 +565,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...EVALUATION_STAFF_PERMISSIONS,
     ...QUIZ_STAFF_PERMISSIONS,
     ...RESULT_TUTOR_PERMISSIONS,
+    STUDENT_ANALYTICS.STUDENT_ANALYTICS_READ,
   ]),
   [ROLES.STUDENT]: new Set([
     BRANCH.BRANCH_READ,
@@ -582,6 +594,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     QUIZ.QUIZ_ATTEMPT,
     QUIZ.QUIZ_CREATE_PRACTICE,
     RESULT.RESULT_READ_OWN,
+    STUDENT_ANALYTICS.STUDENT_ANALYTICS_READ_OWN,
     NOTIFICATION.NOTIFICATION_READ,
     NOTIFICATION.NOTIFICATION_MANAGE,
   ]),
@@ -601,6 +614,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     EVALUATION.EVALUATION_READ_OWN,
     QUIZ.QUIZ_READ,
     RESULT.RESULT_READ_OWN,
+    STUDENT_ANALYTICS.STUDENT_ANALYTICS_READ_OWN,
     NOTIFICATION.NOTIFICATION_READ,
     NOTIFICATION.NOTIFICATION_MANAGE,
   ]),
@@ -675,6 +689,8 @@ module.exports = {
   RESULT_PERMISSIONS,
   RESULT_ADMIN_PERMISSIONS,
   RESULT_TUTOR_PERMISSIONS,
+  STUDENT_ANALYTICS,
+  STUDENT_ANALYTICS_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,
