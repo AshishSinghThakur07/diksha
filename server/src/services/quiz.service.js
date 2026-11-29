@@ -14,6 +14,7 @@ const { ROLES } = require('../authorization/roles');
 const AppError = require('../utils/AppError');
 const { roundMarks } = require('./mcq/mcqContracts');
 const quizAccess = require('./quizAccess.service');
+const { onQuizPublished, onQuizClosed } = require('./quizHooks.service');
 
 const resolveInitialQuizStatus = ({ startsAt, endsAt, now = new Date() }) => {
   if (endsAt && new Date(endsAt) <= now) return QUIZ_STATUSES.CLOSED;
@@ -328,6 +329,8 @@ const publishQuiz = async ({ access, quizId }) => {
   quiz.updatedBy = access.userId;
   await quiz.save();
 
+  await onQuizPublished(quiz);
+
   return quiz.toSafeJSON({ includeAnswerKey: false });
 };
 
@@ -345,6 +348,8 @@ const closeQuiz = async ({ access, quizId }) => {
   quiz.closedAt = new Date();
   quiz.updatedBy = access.userId;
   await quiz.save();
+
+  await onQuizClosed(quiz);
 
   return quiz.toSafeJSON({ includeAnswerKey: false });
 };

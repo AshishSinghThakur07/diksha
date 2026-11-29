@@ -89,6 +89,7 @@ app.use('/api/assignments', noStore);
 app.use('/api/submissions', noStore);
 app.use('/api/notifications', noStore);
 app.use('/api/questions', noStore);
+app.use('/api/quizzes', noStore);
 
 // ─── BODY PARSING ──────────────────────────────────────────────────────────────
 // Dedicated 1 MB ceiling for validated bulk question bank imports (max 200 items); all other JSON routes enforce 10 KB.

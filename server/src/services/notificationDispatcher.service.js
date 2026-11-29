@@ -12,6 +12,7 @@ const { registerAnnouncementHook } = require('./announcementHooks.service');
 const { registerStudyMaterialHook } = require('./studyMaterialHooks.service');
 const { registerAssignmentHook } = require('./assignmentHooks.service');
 const { registerAssessmentHook } = require('./assessmentHooks.service');
+const { registerQuizHook } = require('./quizHooks.service');
 
 /**
  * Resolves student User IDs and linked parent User IDs for given batch IDs.
@@ -305,6 +306,45 @@ const handleAssessmentPublished = async (payload) => {
 };
 
 /**
+ * Handles Quiz publication domain event (Module 32).
+ */
+const handleQuizPublished = async (payload) => {
+  const { instituteId, quizId, title, quizType, durationMinutes, totalMarks, visibility, batchIds = [] } = payload;
+
+  let recipientUserIds = [];
+  if (batchIds.length > 0) {
+    const { studentUserIds } = await resolveRecipientsForBatches(instituteId, batchIds, {
+      includeStudents: true,
+      includeParents: false,
+    });
+    recipientUserIds = [...new Set(studentUserIds)];
+  } else if (visibility === 'institute_wide') {
+    const users = await User.find({
+      instituteId,
+      role: 'student',
+      status: 'active',
+    })
+      .select('_id')
+      .lean();
+    recipientUserIds = users.map((u) => String(u._id));
+  }
+
+  const timeLabel = durationMinutes ? `${durationMinutes} min` : 'Untimed';
+  for (const uid of recipientUserIds) {
+    await notificationService.createNotification(instituteId, {
+      recipientUserId: uid,
+      category: Notification.NOTIFICATION_CATEGORY.ASSESSMENT,
+      title: `New Quiz Published: ${title}`,
+      message: `${quizType || 'Quiz'} (${timeLabel}, ${totalMarks} marks) is now ready.`,
+      priority: Notification.NOTIFICATION_PRIORITY.NORMAL,
+      link: '/dashboard/quizzes',
+      metadata: { quizId: String(quizId) },
+      clientRequestId: `quiz-${quizId}-${uid}`,
+    });
+  }
+};
+
+/**
  * Registers all domain event hook listeners.
  */
 const initNotificationHooks = () => {
@@ -316,6 +356,7 @@ const initNotificationHooks = () => {
     registerAssignmentHook('evaluated', handleAssignmentEvaluated),
     registerAssignmentHook('resubmission_requested', handleAssignmentResubmissionRequested),
     registerAssessmentHook('published', handleAssessmentPublished),
+    registerQuizHook('published', handleQuizPublished),
   ];
 
   return () => {
@@ -332,5 +373,6 @@ module.exports = {
   handleAssignmentEvaluated,
   handleAssignmentResubmissionRequested,
   handleAssessmentPublished,
+  handleQuizPublished,
   initNotificationHooks,
 };
