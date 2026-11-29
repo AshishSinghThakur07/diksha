@@ -51,6 +51,7 @@ import AssessmentsPage from './pages/assessments/AssessmentsPage';
 import ExamWorkspacePage from './pages/assessments/ExamWorkspacePage';
 import QuizzesPage from './pages/quizzes/QuizzesPage';
 import QuizPlayPage from './pages/quizzes/QuizPlayPage';
+import ResultsPage from './pages/results/ResultsPage';
 import QuestionBankPage from './pages/questionBank/QuestionBankPage';
 import NotificationsPage from './pages/notifications/NotificationsPage';
 import LearningDashboardPage from './pages/learning/LearningDashboardPage';
@@ -220,6 +221,7 @@ const AppRoutes = () => (
       <Route path="/dashboard/assessments/:assessmentId/attempt" element={<ProtectedRoute><ExamWorkspacePage /></ProtectedRoute>} />
       <Route path="/dashboard/quizzes" element={<ProtectedRoute><QuizzesPage /></ProtectedRoute>} />
       <Route path="/dashboard/quizzes/:quizId/play" element={<ProtectedRoute><QuizPlayPage /></ProtectedRoute>} />
+      <Route path="/dashboard/results" element={<ProtectedRoute><ResultsPage /></ProtectedRoute>} />
       <Route path="/dashboard/question-bank" element={<ProtectedRoute><QuestionBankPage /></ProtectedRoute>} />
       <Route path="/dashboard/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
 
