@@ -49,6 +49,14 @@ const {
   recordAttendanceEvent,
   hydrateSessionDTOs,
 } = require('./attendance.scope');
+const { invalidateBatchAnalyticsCache } = require('./analytics/batchDashboardAnalytics.service');
+
+const recordAttendanceEventAndInvalidate = async (access, session, event) => {
+  await recordAttendanceEvent(access, session, event);
+  if (access?.instituteId && session?.batchId) {
+    await invalidateBatchAnalyticsCache({ instituteId: access.instituteId, batchId: session.batchId });
+  }
+};
 
 const assertExpectedUpdatedAt = (existing, expectedUpdatedAt) => {
   if (!expectedUpdatedAt) return;
@@ -283,7 +291,7 @@ const createSession = async (access, rawBody) => {
     throw err;
   }
 
-  await recordAttendanceEvent(access, doc, {
+  await recordAttendanceEventAndInvalidate(access, doc, {
     type: 'SESSION_CREATED',
     changedStudentIds: markedIds,
     changedCount: markedIds.length,
@@ -403,7 +411,7 @@ const updateSession = async (access, sessionId, rawBody) => {
     });
   }
 
-  await recordAttendanceEvent(access, updated, {
+  await recordAttendanceEventAndInvalidate(access, updated, {
     type: nextStatus === SESSION_STATUS.FINALIZED ? 'SESSION_FINALIZED' : 'SESSION_UPDATED',
     fromStatus: session.sessionStatus,
     toStatus: updated.sessionStatus,
@@ -432,7 +440,7 @@ const deleteSession = async (access, sessionId) => {
 
   if (!updated) throw AppError.notFound('Attendance session not found.');
 
-  await recordAttendanceEvent(access, updated, {
+  await recordAttendanceEventAndInvalidate(access, updated, {
     type: 'SESSION_DELETED',
     fromStatus: session.sessionStatus,
   });
@@ -520,7 +528,7 @@ const bulkMarkRecords = async (access, sessionId, rawBody) => {
     });
   }
 
-  await recordAttendanceEvent(access, updated, {
+  await recordAttendanceEventAndInvalidate(access, updated, {
     type: 'BULK_MARKED',
     changedStudentIds: changedIds,
     changedCount: changedIds.length,
@@ -600,7 +608,7 @@ const updateSingleRecord = async (access, sessionId, recordId, rawBody) => {
     });
   }
 
-  await recordAttendanceEvent(access, updated, {
+  await recordAttendanceEventAndInvalidate(access, updated, {
     type: 'RECORD_UPDATED',
     changedStudentIds: [current.studentId],
     changedCount: 1,

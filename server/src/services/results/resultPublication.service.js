@@ -11,6 +11,7 @@ const resultPolicy = require('./resultPolicy.service');
 const resultLifecycle = require('./resultLifecycle.service');
 const { onResultPublished, onResultCorrected } = require('./resultHooks.service');
 const { invalidateStudentAnalyticsCache } = require('../analytics/studentDashboardAnalytics.service');
+const { invalidateBatchAnalyticsCache } = require('../analytics/batchDashboardAnalytics.service');
 
 const publishResult = async ({ access, resultId, reason = '' }) => {
   const { instituteId, result } = await resultLifecycle.loadScopedResultForMutation({
@@ -46,6 +47,7 @@ const publishResult = async ({ access, resultId, reason = '' }) => {
 
   const finalDoc = await Result.findOne({ _id: saved._id }).byTenant(instituteId);
   await invalidateStudentAnalyticsCache({ instituteId, studentId: finalDoc.studentId });
+  await invalidateBatchAnalyticsCache({ instituteId, batchId: finalDoc.batchId || null });
   await onResultPublished(finalDoc);
   return finalDoc;
 };
@@ -76,6 +78,7 @@ const unpublishResult = async ({ access, resultId, reason }) => {
     },
   });
   await invalidateStudentAnalyticsCache({ instituteId, studentId: saved.studentId });
+  await invalidateBatchAnalyticsCache({ instituteId, batchId: saved.batchId || null });
   return saved;
 };
 
@@ -175,6 +178,7 @@ const correctResult = async ({ access, resultId, payload = {} }) => {
 
   const finalDoc = await Result.findOne({ _id: saved._id }).byTenant(instituteId);
   await invalidateStudentAnalyticsCache({ instituteId, studentId: finalDoc.studentId });
+  await invalidateBatchAnalyticsCache({ instituteId, batchId: finalDoc.batchId || null });
   await onResultCorrected(finalDoc);
   return finalDoc;
 };

@@ -6,10 +6,12 @@ const {
   batchIdParamSchema,
   batchListQuerySchema,
   batchAnalyticsQuerySchema,
+  batchExportQuerySchema,
 } = require('../validators/batchAnalytics.validator');
 const accessSvc = require('../services/analytics/batchAnalyticsAccess.service');
 const overviewSvc = require('../services/analytics/batchOverviewAnalytics.service');
 const dashboardSvc = require('../services/analytics/batchDashboardAnalytics.service');
+const exportSvc = require('../services/analytics/batchExport.service');
 
 const getBatches = async (req, res, next) => {
   try {
@@ -105,6 +107,23 @@ const getBatchStudentComparison = async (req, res, next) => {
   }
 };
 
+const exportBatchReport = async (req, res, next) => {
+  try {
+    const { batchId } = parse(batchIdParamSchema, req.params);
+    const query = parse(batchExportQuerySchema, req.query || {});
+    const exported = await exportSvc.exportBatchAnalytics({
+      access: req.access,
+      batchId,
+      rawQuery: query,
+    });
+    res.setHeader('Content-Type', exported.contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${exported.filename}"`);
+    res.status(200).send(exported.body);
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getBatches,
   getPlatformSummary,
@@ -113,4 +132,5 @@ module.exports = {
   getBatchAcademic,
   getBatchAttendance,
   getBatchStudentComparison,
+  exportBatchReport,
 };

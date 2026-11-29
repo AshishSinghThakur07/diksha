@@ -131,22 +131,20 @@ const getBatchDashboardAnalytics = async ({ access, batchId, rawQuery = {} }) =>
     generatedAt: new Date().toISOString(),
   };
 
-  await BatchAnalyticsSnapshot.updateOne(
-    { instituteId, batchId: batch._id, scopeKey },
+  await BatchAnalyticsSnapshot.findOneAndUpdate(
+    { batchId: batch._id, scopeKey },
     {
       $set: {
+        instituteId,
+        batchId: batch._id,
+        scopeKey,
         payload,
         computedAt: new Date(),
         expiresAt: new Date(Date.now() + SNAPSHOT_TTL_MS),
       },
-      $setOnInsert: {
-        instituteId,
-        batchId: batch._id,
-        scopeKey,
-      },
     },
-    { upsert: true }
-  );
+    { upsert: true, new: true }
+  ).byTenant(instituteId);
 
   return { ...payload, cacheHit: false };
 };

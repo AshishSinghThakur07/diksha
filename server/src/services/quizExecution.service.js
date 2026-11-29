@@ -24,6 +24,7 @@ const { computeAggregateTotalsFromQuestionEvals } = require('./evaluation/assess
 const quizAccess = require('./quizAccess.service');
 const { evaluateStudentQuizEligibility, isAttemptResultReleased } = require('./quiz.service');
 const { invalidateStudentAnalyticsCache } = require('./analytics/studentDashboardAnalytics.service');
+const { invalidateBatchAnalyticsCache } = require('./analytics/batchDashboardAnalytics.service');
 
 const EXECUTION_GRACE_MS = 5000;
 const FINALIZED_QUIZ_ATTEMPT_STATUSES = new Set([QUIZ_ATTEMPT_STATUSES.SUBMITTED, QUIZ_ATTEMPT_STATUSES.AUTO_SUBMITTED]);
@@ -266,6 +267,12 @@ const finalizeAttemptAtomically = async ({
   const finalDoc = claimed || (await QuizAttempt.findById(attempt._id).byTenant(instituteId));
   if (finalDoc?.studentId) {
     await invalidateStudentAnalyticsCache({ instituteId, studentId: finalDoc.studentId });
+    const quizBatchIds = Array.isArray(quiz?.batchIds) ? quiz.batchIds : [];
+    if (quizBatchIds.length === 1) {
+      await invalidateBatchAnalyticsCache({ instituteId, batchId: quizBatchIds[0] });
+    } else if (quizBatchIds.length > 1) {
+      await invalidateBatchAnalyticsCache({ instituteId });
+    }
   }
   return finalDoc;
 };

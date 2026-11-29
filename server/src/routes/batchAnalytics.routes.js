@@ -22,5 +22,6 @@ router.get('/:batchId/overview', requirePermission(PERMISSIONS.BATCH_ANALYTICS_R
 router.get('/:batchId/academic', requirePermission(PERMISSIONS.BATCH_ANALYTICS_READ), ctrl.getBatchAcademic);
 router.get('/:batchId/attendance', requirePermission(PERMISSIONS.BATCH_ANALYTICS_READ), ctrl.getBatchAttendance);
 router.get('/:batchId/students', requirePermission(PERMISSIONS.BATCH_ANALYTICS_READ), ctrl.getBatchStudentComparison);
+router.get('/:batchId/export', requirePermission(PERMISSIONS.BATCH_ANALYTICS_EXPORT), ctrl.exportBatchReport);
 
 module.exports = router;

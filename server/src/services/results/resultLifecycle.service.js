@@ -11,6 +11,7 @@ const resultAccess = require('./resultAccess.service');
 const resultPolicy = require('./resultPolicy.service');
 const { buildMetricsSnapshot, resolveActorLabel } = require('./resultAggregation.service');
 const { invalidateStudentAnalyticsCache } = require('../analytics/studentDashboardAnalytics.service');
+const { invalidateBatchAnalyticsCache } = require('../analytics/batchDashboardAnalytics.service');
 
 const ALLOWED_TRANSITIONS = Object.freeze({
   [RESULT_STATUSES.DRAFT]: new Set([
@@ -185,6 +186,7 @@ const finalizeResult = async ({ access, resultId, reason = '' }) => {
     cohortFilter: cohortFilterForResult(saved),
   });
   await invalidateStudentAnalyticsCache({ instituteId, studentId: saved.studentId });
+  await invalidateBatchAnalyticsCache({ instituteId, batchId: saved.batchId || null });
 
   return Result.findOne({ _id: saved._id }).byTenant(instituteId);
 };
@@ -216,6 +218,7 @@ const archiveResult = async ({ access, resultId, reason = '' }) => {
     cohortFilter: cohortFilterForResult(saved),
   });
   await invalidateStudentAnalyticsCache({ instituteId, studentId: saved.studentId });
+  await invalidateBatchAnalyticsCache({ instituteId, batchId: saved.batchId || null });
 
   return saved;
 };
