@@ -300,6 +300,14 @@ const STUDENT_ANALYTICS = Object.freeze({
   STUDENT_ANALYTICS_READ:     'student_analytics.read',
 });
 
+// Batch Analytics (Module 35). Staff holds read & export scoped by branch/assigned batches;
+// Student & Parent hold none (no peer comparison); Super Admin holds only anonymized platform totals.
+const BATCH_ANALYTICS = Object.freeze({
+  BATCH_ANALYTICS_READ:     'batch_analytics.read',
+  BATCH_ANALYTICS_EXPORT:   'batch_analytics.export',
+  BATCH_ANALYTICS_PLATFORM: 'batch_analytics.platform',
+});
+
 const PERMISSIONS = Object.freeze({
   ...BRANCH,
   ...SAAS,
@@ -329,6 +337,7 @@ const PERMISSIONS = Object.freeze({
   ...QUIZ,
   ...RESULT,
   ...STUDENT_ANALYTICS,
+  ...BATCH_ANALYTICS,
 });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
@@ -358,6 +367,7 @@ const EVALUATION_PERMISSIONS = Object.freeze(Object.values(EVALUATION));
 const QUIZ_PERMISSIONS = Object.freeze(Object.values(QUIZ));
 const RESULT_PERMISSIONS = Object.freeze(Object.values(RESULT));
 const STUDENT_ANALYTICS_PERMISSIONS = Object.freeze(Object.values(STUDENT_ANALYTICS));
+const BATCH_ANALYTICS_PERMISSIONS = Object.freeze(Object.values(BATCH_ANALYTICS));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ASSESSMENT_ATTEMPT_STAFF_PERMISSIONS = Object.freeze([
@@ -398,6 +408,11 @@ const RESULT_TUTOR_PERMISSIONS = Object.freeze([
   RESULT.RESULT_EXPORT,
 ]);
 
+const BATCH_ANALYTICS_STAFF_PERMISSIONS = Object.freeze([
+  BATCH_ANALYTICS.BATCH_ANALYTICS_READ,
+  BATCH_ANALYTICS.BATCH_ANALYTICS_EXPORT,
+]);
+
 const ASSIGNMENT_STAFF_PERMISSIONS = Object.freeze(
   ASSIGNMENT_PERMISSIONS.filter((p) => p !== ASSIGNMENT.ASSIGNMENT_SUBMIT)
 );
@@ -419,6 +434,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     DASHBOARD.DASHBOARD_PLATFORM,
     FILE.FILE_VIEW_USAGE,
     ...NOTIFICATION_PERMISSIONS,
+    BATCH_ANALYTICS.BATCH_ANALYTICS_PLATFORM,
   ]),
   [ROLES.INSTITUTE_ADMIN]: new Set([
     ...BRANCH_PERMISSIONS,
@@ -463,6 +479,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...QUIZ_STAFF_PERMISSIONS,
     ...RESULT_ADMIN_PERMISSIONS,
     STUDENT_ANALYTICS.STUDENT_ANALYTICS_READ,
+    ...BATCH_ANALYTICS_STAFF_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -529,6 +546,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...QUIZ_STAFF_PERMISSIONS,
     ...RESULT_ADMIN_PERMISSIONS,
     STUDENT_ANALYTICS.STUDENT_ANALYTICS_READ,
+    ...BATCH_ANALYTICS_STAFF_PERMISSIONS,
   ]),
   // Tutor marks/inspects attendance, manages scoped announcements, and curates assigned batch study materials.
   [ROLES.TUTOR]:   new Set([
@@ -566,6 +584,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...QUIZ_STAFF_PERMISSIONS,
     ...RESULT_TUTOR_PERMISSIONS,
     STUDENT_ANALYTICS.STUDENT_ANALYTICS_READ,
+    ...BATCH_ANALYTICS_STAFF_PERMISSIONS,
   ]),
   [ROLES.STUDENT]: new Set([
     BRANCH.BRANCH_READ,
@@ -691,6 +710,9 @@ module.exports = {
   RESULT_TUTOR_PERMISSIONS,
   STUDENT_ANALYTICS,
   STUDENT_ANALYTICS_PERMISSIONS,
+  BATCH_ANALYTICS,
+  BATCH_ANALYTICS_PERMISSIONS,
+  BATCH_ANALYTICS_STAFF_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,
