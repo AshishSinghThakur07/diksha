@@ -212,6 +212,7 @@ const RAW_NAVIGATION = {
     { label: 'Tests & Scores',path: '/dashboard/assessments', icon: Icons.Assessments },
     { label: 'Quizzes',       path: '/dashboard/quizzes',     icon: Icons.Assessments },
     { label: 'Results',       path: '/dashboard/results',     icon: Icons.Analytics },
+    { label: 'Performance',   path: '/dashboard/student-analytics', icon: Icons.Analytics },
     { label: 'Study Material',path: '/dashboard/material',    icon: Icons.StudyMaterial },
     { label: 'Assignments',   path: '/dashboard/assignments',  icon: Icons.Assessments },
     { label: 'Notifications', path: '/dashboard/notifications', icon: Icons.Notifications },
@@ -232,6 +233,7 @@ const RAW_NAVIGATION = {
     { label: 'Test Reports',  path: '/dashboard/assessments', icon: Icons.Assessments },
     { label: 'Quizzes',       path: '/dashboard/quizzes',     icon: Icons.Assessments },
     { label: 'Results',       path: '/dashboard/results',     icon: Icons.Analytics },
+    { label: 'Child Analytics', path: '/dashboard/student-analytics', icon: Icons.Analytics },
     { label: 'Fee Payments',  path: '/dashboard/fees',        icon: Icons.Fees },
   ],
 };

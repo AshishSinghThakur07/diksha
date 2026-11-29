@@ -42,6 +42,7 @@ import UserListPage from './pages/users/UserListPage';
 import TimetablePage from './pages/timetables/TimetablePage';
 import AttendancePage from './pages/attendance/AttendancePage';
 import AttendanceAnalyticsPage from './pages/attendance/AttendanceAnalyticsPage';
+import StudentPerformanceAnalyticsPage from './pages/analytics/StudentPerformanceAnalyticsPage';
 import AnnouncementsPage from './pages/announcements/AnnouncementsPage';
 import CommunityPage from './pages/community/CommunityPage';
 import FilesPage from './pages/files/FilesPage';
@@ -206,6 +207,7 @@ const AppRoutes = () => (
       {/* Attendance Management (Module 17): marking, analytics, calendars, and reporting */}
       <Route path="/dashboard/attendance" element={<ProtectedRoute><AttendancePage /></ProtectedRoute>} />
       <Route path="/dashboard/analytics" element={<ProtectedRoute><AttendanceAnalyticsPage /></ProtectedRoute>} />
+      <Route path="/dashboard/student-analytics" element={<ProtectedRoute><StudentPerformanceAnalyticsPage /></ProtectedRoute>} />
       <Route path="/dashboard/announcements" element={<ProtectedRoute><AnnouncementsPage /></ProtectedRoute>} />
       {/* Batch Community & Discussion (Module 20) */}
       <Route path="/dashboard/communities" element={<ProtectedRoute><CommunityPage /></ProtectedRoute>} />

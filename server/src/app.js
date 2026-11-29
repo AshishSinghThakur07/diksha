@@ -42,6 +42,7 @@ const assessmentAttemptRoutes = require('./routes/assessmentAttempt.routes');
 const evaluationRoutes = require('./routes/evaluation.routes');
 const quizRoutes = require('./routes/quiz.routes');
 const resultRoutes = require('./routes/result.routes');
+const studentAnalyticsRoutes = require('./routes/studentAnalytics.routes');
 const noStore = require('./middleware/noStore');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 const AppError = require('./utils/AppError');
@@ -92,6 +93,7 @@ app.use('/api/notifications', noStore);
 app.use('/api/questions', noStore);
 app.use('/api/quizzes', noStore);
 app.use('/api/results', noStore);
+app.use('/api/student-analytics', noStore);
 
 // ─── BODY PARSING ──────────────────────────────────────────────────────────────
 // Dedicated 1 MB ceiling for validated bulk question bank imports (max 200 items); all other JSON routes enforce 10 KB.
@@ -151,6 +153,7 @@ app.use('/api/assessment-attempts', assessmentAttemptRoutes);
 app.use('/api/evaluations', evaluationRoutes);
 app.use('/api/quizzes', quizRoutes);
 app.use('/api/results', resultRoutes);
+app.use('/api/student-analytics', studentAnalyticsRoutes);
 
 // ─── ERROR HANDLING ────────────────────────────────────────────────────────────
 app.use(notFound);
