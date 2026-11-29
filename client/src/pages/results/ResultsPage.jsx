@@ -1,7 +1,7 @@
 // client/src/pages/results/ResultsPage.jsx
-// /dashboard/results — Admin & Teacher Result Management Dashboard (Module 33 Sprint 7; Student/Parent enriched in Sprint 8).
+// /dashboard/results — Admin/Teacher Result Management Dashboard + Student & Parent Published Result Portals (Module 33).
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, CheckCircle2, Eye, FileCheck, Plus, Send, Undo2 } from 'lucide-react';
 import { DashboardLayout } from '../../layouts';
@@ -13,11 +13,13 @@ import { useAuth } from '../../context/AuthContext';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { getAssessmentMeta, listAssessments } from '../../services/assessmentService';
 import { listQuizzes } from '../../services/quizService';
+import { getMyChildren } from '../../services/parentPortalService';
 import {
   archiveResult,
   bulkTransitionResults,
   describeError,
   finalizeResult,
+  getChildResults,
   getMyResults,
   getResultSummary,
   listResults,
@@ -43,6 +45,8 @@ export const ResultsPage = () => {
   const queryClient = useQueryClient();
 
   const isStaff = STAFF_ROLES.has(user?.role);
+  const isParent = user?.role === 'parent';
+  const isStudent = user?.role === 'student';
   const canPublish = PUBLISH_ROLES.has(user?.role);
 
   const [searchText, setSearchText] = useState('');
@@ -50,6 +54,7 @@ export const ResultsPage = () => {
   const [statusFilter, setStatusFilter] = useState('');
   const [sourceFilter, setSourceFilter] = useState('');
   const [batchFilter, setBatchFilter] = useState('');
+  const [selectedChildId, setSelectedChildId] = useState('');
   const [selectedIds, setSelectedIds] = useState([]);
   const [consolidateOpen, setConsolidateOpen] = useState(false);
   const [activeResult, setActiveResult] = useState(null);
@@ -59,6 +64,20 @@ export const ResultsPage = () => {
     queryFn: getAssessmentMeta,
     enabled: Boolean(user && isStaff),
   });
+
+  const childrenQuery = useQuery({
+    queryKey: ['parent-result-children'],
+    queryFn: getMyChildren,
+    enabled: Boolean(user && isParent),
+  });
+
+  const childrenList = useMemo(() => childrenQuery.data?.children || [], [childrenQuery.data?.children]);
+
+  useEffect(() => {
+    if (isParent && childrenList.length > 0 && !selectedChildId) {
+      setSelectedChildId(childrenList[0].id);
+    }
+  }, [isParent, childrenList, selectedChildId]);
 
   const sourcesQuery = useQuery({
     queryKey: ['result-sources'],
@@ -93,9 +112,13 @@ export const ResultsPage = () => {
   );
 
   const listQuery = useQuery({
-    queryKey: ['results', isStaff ? 'staff' : 'own', filterParams],
-    queryFn: () => (isStaff ? listResults(filterParams) : getMyResults(filterParams)),
-    enabled: Boolean(user),
+    queryKey: ['results', user?.role, selectedChildId, filterParams],
+    queryFn: () => {
+      if (isStaff) return listResults(filterParams);
+      if (isParent) return getChildResults(selectedChildId, { sourceType: sourceFilter });
+      return getMyResults({ sourceType: sourceFilter });
+    },
+    enabled: Boolean(user && (isStaff || isStudent || (isParent && selectedChildId))),
   });
 
   const invalidateAll = () => {
@@ -124,14 +147,36 @@ export const ResultsPage = () => {
     mutationFn: ({ action }) =>
       bulkTransitionResults({ resultIds: selectedIds, action, reason: `Bulk ${action} from results dashboard` }),
     onSuccess: (res) => {
-      toast.success(`Processed ${res.succeededIds.length} result(s)${res.failed.length ? `, ${res.failed.length} skipped` : ''}.`);
+      toast.success(
+        `Processed ${res.succeededIds.length} result(s)${res.failed.length ? `, ${res.failed.length} skipped` : ''}.`
+      );
       setSelectedIds([]);
       invalidateAll();
     },
     onError: (err) => toast.error(describeError(err).message),
   });
 
-  const items = listQuery.data?.items || [];
+  const rawItems = useMemo(() => listQuery.data?.items || [], [listQuery.data?.items]);
+  const items = useMemo(() => {
+    if (isStaff || !debouncedSearch) return rawItems;
+    const term = debouncedSearch.toLowerCase();
+    return rawItems.filter(
+      (r) =>
+        String(r.title || '').toLowerCase().includes(term) ||
+        String(r.teacherFeedback || '').toLowerCase().includes(term) ||
+        (r.subjectBreakdowns || []).some((b) => String(b.subjectName || '').toLowerCase().includes(term))
+    );
+  }, [rawItems, isStaff, debouncedSearch]);
+
+  const ownStats = useMemo(() => {
+    if (isStaff) return null;
+    const total = rawItems.length;
+    const passedCount = rawItems.filter((r) => r.passed).length;
+    const avgPct = total > 0 ? rawItems.reduce((acc, r) => acc + Number(r.percentage || 0), 0) / total : 0;
+    const bestPct = total > 0 ? Math.max(...rawItems.map((r) => Number(r.percentage || 0))) : 0;
+    return { total, passedCount, avgPct, bestPct };
+  }, [isStaff, rawItems]);
+
   const summary = summaryQuery.data || {};
   const batches = metaQuery.data?.batches || [];
 
@@ -143,11 +188,13 @@ export const ResultsPage = () => {
     <DashboardLayout>
       <div className="space-y-6">
         <PageTitle
-          title="Results & Marksheets"
+          title={isParent ? 'Child Published Results' : isStudent ? 'My Academic Results' : 'Results & Marksheets'}
           subtitle={
             isStaff
               ? 'Consolidate verified evaluations, enforce finalization policies, publish official scorecards, and audit corrections.'
-              : 'View your published official assessment and quiz results.'
+              : isParent
+                ? 'Inspect official published assessment and quiz scorecards for your linked children.'
+                : 'Review your published academic scorecards, subject breakdowns, and teacher feedback.'
           }
           onRefresh={invalidateAll}
           refreshing={listQuery.isFetching}
@@ -161,14 +208,27 @@ export const ResultsPage = () => {
           }
         />
 
-        {isStaff && (
+        {isStaff ? (
           <section aria-label="Result overview">
             <h2 className="sr-only">Result Overview</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <StatCard label="Total Results" value={summary.totalResults ?? 0} />
               <StatCard label="Awaiting Publication" value={summary.pendingPublicationCount ?? 0} />
-              <StatCard label="Published" value={(summary.byStatus?.published ?? 0) + (summary.byStatus?.corrected ?? 0)} />
+              <StatCard
+                label="Published"
+                value={(summary.byStatus?.published ?? 0) + (summary.byStatus?.corrected ?? 0)}
+              />
               <StatCard label="Pass Rate" value={formatPercentage(summary.passRate ?? 0)} />
+            </div>
+          </section>
+        ) : (
+          <section aria-label="Personal result summary">
+            <h2 className="sr-only">Published Result Summary</h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <StatCard label="Published Scorecards" value={ownStats?.total ?? 0} />
+              <StatCard label="Average Score" value={formatPercentage(ownStats?.avgPct ?? 0)} />
+              <StatCard label="Best Score" value={formatPercentage(ownStats?.bestPct ?? 0)} />
+              <StatCard label="Passed" value={ownStats?.passedCount ?? 0} />
             </div>
           </section>
         )}
@@ -177,10 +237,21 @@ export const ResultsPage = () => {
           <Card.Body className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
+                {isParent && (
+                  <Select
+                    value={selectedChildId}
+                    onChange={(e) => setSelectedChildId(e.target.value)}
+                    options={
+                      childrenList.length > 0
+                        ? childrenList.map((c) => ({ value: c.id, label: `${c.fullName} (${c.admissionNumber})` }))
+                        : [{ value: '', label: 'No linked students' }]
+                    }
+                  />
+                )}
                 <SearchInput
                   value={searchText}
                   onChange={(e) => setSearchText(e.target.value)}
-                  placeholder="Search title, student, or term..."
+                  placeholder={isStaff ? 'Search title, student, or term...' : 'Search subject or scorecard...'}
                   className="w-64"
                 />
                 <Select
@@ -252,7 +323,9 @@ export const ResultsPage = () => {
                 description={
                   isStaff
                     ? 'Consolidate evaluated assessments, quizzes, or term records to populate results.'
-                    : 'No published results are available yet.'
+                    : isParent && !selectedChildId
+                      ? 'No linked student profile is associated with your parent account yet.'
+                      : 'No official published results are available yet.'
                 }
               />
             ) : (
@@ -295,10 +368,13 @@ export const ResultsPage = () => {
                         )}
                         <TableCell>
                           <p className="font-medium text-slate-900">{row.title}</p>
-                          <div className="mt-0.5 flex items-center gap-1.5">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                             <Badge variant={srcMeta.variant}>{srcMeta.label}</Badge>
                             {row.isProvisional && <Badge variant="warning">Provisional</Badge>}
                           </div>
+                          {!isStaff && row.teacherFeedback && (
+                            <p className="mt-1 line-clamp-1 text-xs text-slate-500">Note: {row.teacherFeedback}</p>
+                          )}
                         </TableCell>
                         <TableCell>{formatScorePair(row.obtainedMarks, row.maximumMarks)}</TableCell>
                         <TableCell>

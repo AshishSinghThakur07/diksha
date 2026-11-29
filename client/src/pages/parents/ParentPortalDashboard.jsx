@@ -27,7 +27,6 @@ const RELATIONSHIP_LABELS = {
 };
 
 const UPCOMING_MODULE_CARDS = [
-  { key: 'assessments', label: 'Test & Exam Reports', note: 'Published test scores and progress remarks arrive with Assessments.' },
   { key: 'fees', label: 'Fee Invoices & Payments', note: 'Installments, receipts, and fee history arrive with Fee Management.' },
 ];
 
@@ -357,9 +356,23 @@ export const ParentPortalDashboard = () => {
       )}
 
       {/* Honest Layer 2 Module Boundaries */}
-      <section aria-label="Upcoming modules" className="space-y-3">
-        <h2 className="text-base font-semibold text-slate-900">Upcoming Parent Features</h2>
+      <section aria-label="Academic results & upcoming modules" className="space-y-3">
+        <h2 className="text-base font-semibold text-slate-900">Published Results &amp; Portal Modules</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Card>
+            <Card.Body className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-slate-900">Published Test Results</h3>
+                <Badge variant="success">Active</Badge>
+              </div>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                View finalized assessment &amp; quiz report cards, grades, and teacher feedback for linked children.
+              </p>
+              <Link to="/dashboard/results" className="inline-block text-xs font-semibold text-primary-700 hover:underline">
+                View Official Results →
+              </Link>
+            </Card.Body>
+          </Card>
           {UPCOMING_MODULE_CARDS.map((item) => (
             <Card key={item.key}>
               <Card.Body className="space-y-2">
