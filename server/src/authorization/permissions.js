@@ -308,6 +308,21 @@ const BATCH_ANALYTICS = Object.freeze({
   BATCH_ANALYTICS_PLATFORM: 'batch_analytics.platform',
 });
 
+// Fee Management (Module 36). Owner holds full institute fee operations + approval;
+// Branch Admin holds branch-scoped operations (requests concessions without approving own/institute approvals);
+// Student & Parent hold read_own; Tutor & Super Admin hold NO student fee permissions.
+const FEE = Object.freeze({
+  FEE_STRUCTURE_MANAGE:    'fee_structure.manage',
+  FEE_STRUCTURE_READ:      'fee_structure.read',
+  FEE_ASSIGN:              'fee.assign',
+  FEE_READ:                'fee.read',
+  FEE_MANAGE_INSTALLMENTS: 'fee.manage_installments',
+  FEE_CONCESSION_REQUEST:  'fee.concession_request',
+  FEE_CONCESSION_APPROVE:  'fee.concession_approve',
+  FEE_LATE_FEE_MANAGE:     'fee.late_fee_manage',
+  FEE_READ_OWN:            'fee.read_own',
+});
+
 const PERMISSIONS = Object.freeze({
   ...BRANCH,
   ...SAAS,
@@ -338,6 +353,7 @@ const PERMISSIONS = Object.freeze({
   ...RESULT,
   ...STUDENT_ANALYTICS,
   ...BATCH_ANALYTICS,
+  ...FEE,
 });
 
 const BRANCH_PERMISSIONS = Object.freeze(Object.values(BRANCH));
@@ -368,6 +384,7 @@ const QUIZ_PERMISSIONS = Object.freeze(Object.values(QUIZ));
 const RESULT_PERMISSIONS = Object.freeze(Object.values(RESULT));
 const STUDENT_ANALYTICS_PERMISSIONS = Object.freeze(Object.values(STUDENT_ANALYTICS));
 const BATCH_ANALYTICS_PERMISSIONS = Object.freeze(Object.values(BATCH_ANALYTICS));
+const FEE_PERMISSIONS = Object.freeze(Object.values(FEE));
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
 const ASSESSMENT_ATTEMPT_STAFF_PERMISSIONS = Object.freeze([
@@ -411,6 +428,21 @@ const RESULT_TUTOR_PERMISSIONS = Object.freeze([
 const BATCH_ANALYTICS_STAFF_PERMISSIONS = Object.freeze([
   BATCH_ANALYTICS.BATCH_ANALYTICS_READ,
   BATCH_ANALYTICS.BATCH_ANALYTICS_EXPORT,
+]);
+
+const FEE_BRANCH_ADMIN_PERMISSIONS = Object.freeze([
+  FEE.FEE_STRUCTURE_MANAGE,
+  FEE.FEE_STRUCTURE_READ,
+  FEE.FEE_ASSIGN,
+  FEE.FEE_READ,
+  FEE.FEE_MANAGE_INSTALLMENTS,
+  FEE.FEE_CONCESSION_REQUEST,
+  FEE.FEE_LATE_FEE_MANAGE,
+]);
+
+const FEE_OWNER_PERMISSIONS = Object.freeze([
+  ...FEE_BRANCH_ADMIN_PERMISSIONS,
+  FEE.FEE_CONCESSION_APPROVE,
 ]);
 
 const ASSIGNMENT_STAFF_PERMISSIONS = Object.freeze(
@@ -480,6 +512,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...RESULT_ADMIN_PERMISSIONS,
     STUDENT_ANALYTICS.STUDENT_ANALYTICS_READ,
     ...BATCH_ANALYTICS_STAFF_PERMISSIONS,
+    ...FEE_OWNER_PERMISSIONS,
   ]),
   [ROLES.BRANCH_ADMIN]: new Set([
     BRANCH.BRANCH_READ,
@@ -547,6 +580,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     ...RESULT_ADMIN_PERMISSIONS,
     STUDENT_ANALYTICS.STUDENT_ANALYTICS_READ,
     ...BATCH_ANALYTICS_STAFF_PERMISSIONS,
+    ...FEE_BRANCH_ADMIN_PERMISSIONS,
   ]),
   // Tutor marks/inspects attendance, manages scoped announcements, and curates assigned batch study materials.
   [ROLES.TUTOR]:   new Set([
@@ -614,6 +648,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     QUIZ.QUIZ_CREATE_PRACTICE,
     RESULT.RESULT_READ_OWN,
     STUDENT_ANALYTICS.STUDENT_ANALYTICS_READ_OWN,
+    FEE.FEE_READ_OWN,
     NOTIFICATION.NOTIFICATION_READ,
     NOTIFICATION.NOTIFICATION_MANAGE,
   ]),
@@ -634,6 +669,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     QUIZ.QUIZ_READ,
     RESULT.RESULT_READ_OWN,
     STUDENT_ANALYTICS.STUDENT_ANALYTICS_READ_OWN,
+    FEE.FEE_READ_OWN,
     NOTIFICATION.NOTIFICATION_READ,
     NOTIFICATION.NOTIFICATION_MANAGE,
   ]),
@@ -713,6 +749,10 @@ module.exports = {
   BATCH_ANALYTICS,
   BATCH_ANALYTICS_PERMISSIONS,
   BATCH_ANALYTICS_STAFF_PERMISSIONS,
+  FEE,
+  FEE_PERMISSIONS,
+  FEE_OWNER_PERMISSIONS,
+  FEE_BRANCH_ADMIN_PERMISSIONS,
   ALL_PERMISSIONS,
   ROLE_PERMISSIONS,
   roleHasPermission,

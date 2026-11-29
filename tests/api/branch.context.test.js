@@ -61,6 +61,8 @@ describe('GET /api/branches/context', () => {
       'community.comment', 'community.manage', 'community.moderate', 'community.pin', 'community.post', 'community.react', 'community.read', 'community.report',
       'course.read', 'dashboard.branch', 'entitlement.read',
       'evaluation.finalize', 'evaluation.grade', 'evaluation.re_evaluate', 'evaluation.read',
+      'fee.assign', 'fee.concession_request', 'fee.late_fee_manage', 'fee.manage_installments', 'fee.read',
+      'fee_structure.manage', 'fee_structure.read',
       'file.delete', 'file.manage', 'file.read', 'file.upload', 'file.view_usage',
       'notification.manage', 'notification.read', 'notification.send',
       'parent.create', 'parent.manage_relationships', 'parent.read', 'parent.update', 'parent.view_sensitive_fields',
