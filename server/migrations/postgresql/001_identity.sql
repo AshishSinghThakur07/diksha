@@ -1,5 +1,13 @@
+CREATE DOMAIN diksha_id AS text CHECK (VALUE ~ '^[0-9a-f]{24}$');
+
+CREATE FUNCTION new_diksha_id() RETURNS diksha_id
+LANGUAGE sql VOLATILE AS $$
+    SELECT lpad(to_hex(floor(extract(epoch FROM clock_timestamp()))::bigint), 8, '0')
+        || right(replace(gen_random_uuid()::text, '-', ''), 16);
+$$;
+
 CREATE TABLE institutes (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    id diksha_id PRIMARY KEY DEFAULT new_diksha_id(),
     name varchar(200) NOT NULL CHECK (char_length(trim(name)) >= 2),
     legal_name varchar(300) NOT NULL DEFAULT '',
     slug text NOT NULL UNIQUE CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
@@ -12,8 +20,8 @@ CREATE TABLE institutes (
     address jsonb NOT NULL DEFAULT '{}',
     branding jsonb NOT NULL DEFAULT '{}',
     settings jsonb NOT NULL DEFAULT '{}',
-    created_by uuid,
-    updated_by uuid,
+    created_by diksha_id,
+    updated_by diksha_id,
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -22,8 +30,8 @@ CREATE INDEX institutes_status_idx ON institutes (status);
 CREATE INDEX institutes_created_idx ON institutes (created_at DESC);
 
 CREATE TABLE users (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    institute_id uuid NOT NULL REFERENCES institutes (id),
+    id diksha_id PRIMARY KEY DEFAULT new_diksha_id(),
+    institute_id diksha_id NOT NULL REFERENCES institutes (id),
     role text NOT NULL CHECK (role IN ('super_admin', 'owner', 'admin', 'teacher', 'student', 'parent')),
     full_name varchar(100) NOT NULL CHECK (char_length(trim(full_name)) >= 2),
     phone text NOT NULL DEFAULT '' CHECK (phone = '' OR phone ~ '^[6-9][0-9]{9}$'),
@@ -37,9 +45,9 @@ CREATE TABLE users (
     status text NOT NULL DEFAULT 'active'
         CHECK (status IN ('active', 'inactive', 'suspended', 'archived', 'pending')),
     profile jsonb NOT NULL DEFAULT '{}',
-    parent_id uuid,
-    created_by uuid,
-    updated_by uuid,
+    parent_id diksha_id,
+    created_by diksha_id,
+    updated_by diksha_id,
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now(),
     UNIQUE (institute_id, id),
