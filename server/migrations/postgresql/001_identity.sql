@@ -1,0 +1,60 @@
+CREATE TABLE institutes (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    name varchar(200) NOT NULL CHECK (char_length(trim(name)) >= 2),
+    legal_name varchar(300) NOT NULL DEFAULT '',
+    slug text NOT NULL UNIQUE CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+    status text NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'inactive', 'suspended', 'archived', 'pending')),
+    subscription_plan text NOT NULL DEFAULT 'trial'
+        CHECK (subscription_plan IN ('trial', 'basic', 'professional', 'enterprise')),
+    subscription_expires_at timestamptz,
+    contact jsonb NOT NULL DEFAULT '{}',
+    address jsonb NOT NULL DEFAULT '{}',
+    branding jsonb NOT NULL DEFAULT '{}',
+    settings jsonb NOT NULL DEFAULT '{}',
+    created_by uuid,
+    updated_by uuid,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX institutes_status_idx ON institutes (status);
+CREATE INDEX institutes_created_idx ON institutes (created_at DESC);
+
+CREATE TABLE users (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    institute_id uuid NOT NULL REFERENCES institutes (id),
+    role text NOT NULL CHECK (role IN ('super_admin', 'owner', 'admin', 'teacher', 'student', 'parent')),
+    full_name varchar(100) NOT NULL CHECK (char_length(trim(full_name)) >= 2),
+    phone text NOT NULL DEFAULT '' CHECK (phone = '' OR phone ~ '^[6-9][0-9]{9}$'),
+    email varchar(254) NOT NULL DEFAULT '' CHECK (email = lower(trim(email))),
+    password_hash text,
+    is_email_verified boolean NOT NULL DEFAULT false,
+    is_phone_verified boolean NOT NULL DEFAULT false,
+    password_reset_token text,
+    password_reset_expires timestamptz,
+    last_login_at timestamptz,
+    status text NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'inactive', 'suspended', 'archived', 'pending')),
+    profile jsonb NOT NULL DEFAULT '{}',
+    parent_id uuid,
+    created_by uuid,
+    updated_by uuid,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (institute_id, id),
+    FOREIGN KEY (institute_id, parent_id) REFERENCES users (institute_id, id),
+    FOREIGN KEY (institute_id, created_by) REFERENCES users (institute_id, id),
+    FOREIGN KEY (institute_id, updated_by) REFERENCES users (institute_id, id)
+);
+
+ALTER TABLE institutes
+    ADD FOREIGN KEY (id, created_by) REFERENCES users (institute_id, id),
+    ADD FOREIGN KEY (id, updated_by) REFERENCES users (institute_id, id);
+
+CREATE UNIQUE INDEX users_institute_phone_idx ON users (institute_id, phone) WHERE phone <> '';
+CREATE UNIQUE INDEX users_institute_email_idx ON users (institute_id, email) WHERE email <> '';
+CREATE INDEX users_email_lookup_idx ON users (email) WHERE email <> '';
+CREATE INDEX users_reset_token_idx ON users (password_reset_token) WHERE password_reset_token IS NOT NULL;
+CREATE INDEX users_institute_role_idx ON users (institute_id, role);
+CREATE INDEX users_institute_status_idx ON users (institute_id, status);
