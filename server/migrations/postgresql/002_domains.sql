@@ -1755,7 +1755,7 @@ ALTER TABLE "announcement_attachments" ADD FOREIGN KEY (institute_id, "uploaded_
 
 ALTER TABLE "announcement_events" ADD FOREIGN KEY ("institute_id") REFERENCES "institutes" (id);
 
-ALTER TABLE "announcement_events" ADD FOREIGN KEY (institute_id, "announcement_id") REFERENCES "announcements" (institute_id, id);
+-- The append-only event retains the original ID after a draft announcement is hard-deleted.
 
 ALTER TABLE "announcement_events" ADD FOREIGN KEY (institute_id, "actor_id") REFERENCES "users" (institute_id, id);
 

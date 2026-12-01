@@ -57,11 +57,14 @@ CREATE TABLE users (
 );
 
 ALTER TABLE institutes
-    ADD FOREIGN KEY (id, created_by) REFERENCES users (institute_id, id),
+    ADD FOREIGN KEY (id, created_by) REFERENCES users (institute_id, id) DEFERRABLE INITIALLY DEFERRED,
     ADD FOREIGN KEY (id, updated_by) REFERENCES users (institute_id, id);
 
 CREATE UNIQUE INDEX users_institute_phone_idx ON users (institute_id, phone) WHERE phone <> '';
 CREATE UNIQUE INDEX users_institute_email_idx ON users (institute_id, email) WHERE email <> '';
+ALTER TABLE users ADD COLUMN __v integer NOT NULL DEFAULT 0;
+ALTER TABLE institutes ADD COLUMN __v integer NOT NULL DEFAULT 0;
+
 CREATE INDEX users_email_lookup_idx ON users (email) WHERE email <> '';
 CREATE INDEX users_reset_token_idx ON users (password_reset_token) WHERE password_reset_token IS NOT NULL;
 CREATE INDEX users_institute_role_idx ON users (institute_id, role);

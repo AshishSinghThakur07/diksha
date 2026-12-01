@@ -1,56 +1,36 @@
-// tests/helpers/db.js
-// Per-file throw-away database on the MongoDB started by server/scripts/run-tests.js
-// (or on TEST_MONGODB_URI). Falls back to its own in-memory server when run standalone:
-//   node --test tests/integration/branch.model.test.js
-
-const path = require('path');
-const { serverRequire, serverDir } = require('./server');
-const { useLocalMongodIfAvailable } = require(path.join(serverDir, 'scripts', 'locate-mongod'));
-
+const crypto = require('node:crypto');
+const { serverRequire, src } = require('./server');
+const { connectDB, disconnectDB } = src('config/database');
 const mongoose = serverRequire('mongoose');
 
-// Deterministic indexes: nothing is built behind the test's back. Tests that depend on unique
-// constraints call syncIndexes() explicitly; the migration test starts from a truly legacy collection.
-mongoose.set('autoIndex', false);
+let schema;
 
-let memory = null;
-
-const connect = async () => {
-  process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-secret-not-for-production';
-  process.env.NODE_ENV = process.env.NODE_ENV || 'test';
-
-  let uri = process.env.TEST_MONGODB_URI;
-  if (!uri) {
-    useLocalMongodIfAvailable();
-    const { MongoMemoryServer } = serverRequire('mongodb-memory-server');
-    memory = await MongoMemoryServer.create();
-    uri = memory.getUri();
-  }
-  const dbName = `diksha_test_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  await mongoose.connect(uri, { dbName });
+async function connect() {
+  process.env.JWT_SECRET ||= 'test-only-secret-not-for-production';
+  schema = 'diksha_test_' + crypto.randomBytes(12).toString('hex');
+  await connectDB(process.env.TEST_DATABASE_URL, schema);
   return mongoose;
-};
+}
 
-const disconnect = async () => {
-  if (mongoose.connection.readyState === 1) {
-    await mongoose.connection.dropDatabase();
+async function disconnect() {
+  if (mongoose.connection.readyState !== 1) return;
+  await mongoose.connection.pool.query('DROP SCHEMA "' + schema + '" CASCADE');
+  await disconnectDB();
+}
+
+async function clear() {
+  const pool = mongoose.connection.pool;
+  const { rows } = await pool.query(
+    "SELECT tablename FROM pg_tables WHERE schemaname = $1 AND tablename <> 'schema_migrations'", [schema]);
+  if (rows.length) await pool.query('TRUNCATE ' + rows.map(({tablename}) => '"'+tablename+'"').join(', '));
+}
+
+// The migration installs indexes before a test can connect. Verify that each requested table exists.
+async function syncIndexes(...models) {
+  for (const model of models) {
+    const {rows} = await mongoose.connection.pool.query('SELECT to_regclass($1) AS relation',[model.collection.name]);
+    if (!rows[0].relation) throw new Error('Missing PostgreSQL table '+model.collection.name);
   }
-  await mongoose.disconnect();
-  if (memory) {
-    await memory.stop();
-    memory = null;
-  }
-};
-
-/** Empty every collection (keeps indexes). */
-const clear = async () => {
-  const collections = await mongoose.connection.db.collections();
-  await Promise.all(collections.map((c) => c.deleteMany({})));
-};
-
-/** Make sure every model's declared indexes exist before asserting on unique constraints. */
-const syncIndexes = async (...models) => {
-  for (const model of models) await model.syncIndexes();
-};
+}
 
 module.exports = { mongoose, connect, disconnect, clear, syncIndexes };

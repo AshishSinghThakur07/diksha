@@ -239,23 +239,19 @@ describe('password reset', () => {
     });
 
     it('declares indexes for the reset-token lookup and the by-email lookup', async () => {
-      const indexes = await User.collection.indexes();
-      const resetIndex = indexes.find((i) => i.name === 'idx_user_password_reset_token');
-      const emailIndex = indexes.find((i) => i.name === 'idx_user_email_lookup');
-
-      assert.ok(resetIndex, 'password reset token index exists');
-      assert.equal(resetIndex.sparse, true);
-      assert.ok(emailIndex, 'email lookup index exists');
+      const { rows } = await db.mongoose.connection.pool.query(
+        "SELECT indexname, indexdef FROM pg_indexes WHERE schemaname = current_schema() AND tablename = 'users'"
+      );
+      assert.ok(rows.some(i => i.indexname === 'users_reset_token_idx' && i.indexdef.includes('IS NOT NULL')));
+      assert.ok(rows.some(i => i.indexname === 'users_email_lookup_idx'));
     });
 
     it('answers the reset-token query from the index, not a collection scan', async () => {
-      const plan = await User.collection
-        .find({ passwordResetToken: sha256('x'), passwordResetExpires: { $gt: new Date() } })
-        .explain('queryPlanner');
-      const winning = JSON.stringify(plan.queryPlanner.winningPlan);
-
-      assert.ok(winning.includes('IXSCAN'), `expected an index scan, got ${winning}`);
-      assert.ok(!winning.includes('COLLSCAN'));
+      const { rows } = await db.mongoose.connection.pool.query(
+        'EXPLAIN (FORMAT JSON) SELECT * FROM users WHERE password_reset_token = $1 AND password_reset_expires > now()',
+        [sha256('x')]
+      );
+      assert.match(JSON.stringify(rows), /users_reset_token_idx/);
     });
   });
 });

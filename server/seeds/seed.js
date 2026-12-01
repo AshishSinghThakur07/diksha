@@ -1,13 +1,13 @@
-﻿// server/seeds/seed.js
+// server/seeds/seed.js
 // Development seed script — creates 2 institutes + multiple users per role
 // Tests multi-tenant isolation: Institute A data is isolated from Institute B
 // 
 // Usage: node server/seeds/seed.js
-// NEVER run on production. Uses MONGODB_URI from .env
+// NEVER run on production. Uses DATABASE_URL from .env
 
 require('dotenv').config({ path: require('path').join(__dirname, '../.env') });
 
-const mongoose = require('mongoose');
+const { connectDB, disconnectDB } = require('../src/config/database');
 const Institute = require('../src/models/Institute');
 const User = require('../src/models/User');
 const Branch = require('../src/models/Branch');
@@ -95,14 +95,14 @@ const buildUsers = (instituteId, prefix) => [
 ];
 
 const seed = async () => {
-  const uri = process.env.MONGODB_URI;
+  const uri = process.env.DATABASE_URL;
   if (!uri) {
-    console.error('MONGODB_URI not set. Copy server/.env.example to server/.env');
+    console.error('DATABASE_URL not set. Copy server/.env.example to server/.env');
     process.exit(1);
   }
 
-  console.log('Connecting to MongoDB...');
-  await mongoose.connect(uri);
+  console.log('Connecting to PostgreSQL...');
+  await connectDB(uri);
   console.log('Connected.');
 
   // ── Clear existing seed data ───────────────────────────────────────────────
@@ -113,10 +113,10 @@ const seed = async () => {
   await Branch.deleteMany({ instituteId: { $in: staleIds } }).unscoped();
   await Membership.deleteMany({ instituteId: { $in: staleIds } }).unscoped();
   await clearDevSubscriptions(staleIds);
-  await Institute.deleteMany({ _id: { $in: staleIds } });
   const deletedUsers = await User.deleteMany({
-    email: { $regex: /\.example\.com$/ },
+    instituteId: { $in: staleIds },
   });
+  await Institute.deleteMany({ _id: { $in: staleIds } });
   console.log(`Removed ${deletedUsers.deletedCount} existing seed users.`);
 
   // ── Create institutes ──────────────────────────────────────────────────────
@@ -224,7 +224,7 @@ const seed = async () => {
   console.log(`  Cross-tenant leakage: 0 ✓ ISOLATED`);
 
   console.log('\n✅ Seed complete. All data isolated correctly.\n');
-  await mongoose.connection.close();
+  await disconnectDB();
 };
 
 module.exports = { seed };

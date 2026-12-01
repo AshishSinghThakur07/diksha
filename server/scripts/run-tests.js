@@ -1,17 +1,7 @@
-// server/scripts/run-tests.js
-// Test runner: starts ONE in-memory MongoDB for the whole run, then executes every
-// tests/**/*.test.js file with Node's built-in test runner (node:test).
-//
-//   npm test                    run everything
-//   npm test -- branch          only test files whose path contains "branch"
-//   TEST_MONGODB_URI=mongodb://… npm test     use an existing MongoDB instead of the in-memory one
-//
-// Each test file connects to its own throw-away database inside that server.
-
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
-const { useLocalMongodIfAvailable } = require('./locate-mongod');
+
 
 const TESTS_DIR = path.resolve(__dirname, '../../tests');
 const SKIP_DIRS = new Set(['e2e', 'fixtures', 'helpers', 'node_modules']);
@@ -39,28 +29,18 @@ const main = async () => {
     process.exit(1);
   }
 
-  let memory = null;
-  let uri = process.env.TEST_MONGODB_URI;
-  if (!uri) {
-    const local = useLocalMongodIfAvailable();
-    const { MongoMemoryServer } = require('mongodb-memory-server');
-    console.log(`[tests] Starting in-memory MongoDB (${local ? 'local binary: ' + local : 'downloading a binary on first run'})…`);
-    memory = await MongoMemoryServer.create();
-    uri = memory.getUri();
-  }
+  if (!process.env.TEST_DATABASE_URL) throw new Error('Set TEST_DATABASE_URL to a PostgreSQL test database.');
 
-  const child = spawn(process.execPath, ['--test', '--test-concurrency=1', ...files], {
+  const child = spawn(process.execPath, ['--test', '--test-concurrency=' + (process.env.TEST_CONCURRENCY || 2), ...files], {
     stdio: 'inherit',
     env: {
       ...process.env,
       NODE_ENV: 'test',
       JWT_SECRET: process.env.JWT_SECRET || 'test-only-secret-not-for-production',
-      TEST_MONGODB_URI: uri,
     },
   });
 
   const code = await new Promise((resolve) => child.on('close', resolve));
-  if (memory) await memory.stop();
   process.exit(code ?? 1);
 };
 

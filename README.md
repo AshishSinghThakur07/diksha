@@ -1,14 +1,14 @@
-﻿# DIKSHA — Coaching Management Platform
+# DIKSHA — Coaching Management Platform
 
 > A smart, scalable SaaS platform for coaching institutes in India.
 
-## Tech Stack (MERN)
+## Tech Stack
 
 | Layer | Technology |
 |---|---|
 | Frontend | React 18 + Vite + Tailwind CSS + PWA |
 | Backend | Node.js + Express.js |
-| Database | MongoDB + Mongoose |
+| Database | PostgreSQL 15+ (Mongoose schema validation) |
 | Auth | JWT (HTTP-only cookies) + bcryptjs |
 | Routing | React Router v6 |
 | HTTP Client | Axios |
@@ -44,7 +44,7 @@ diksha/
 
 ### Prerequisites
 - Node.js >= 18
-- MongoDB (local or MongoDB Atlas)
+- PostgreSQL 15+ with a fresh database for DIKSHA
 
 ### Installation
 
@@ -61,7 +61,7 @@ cd client && npm install && cd ..
 ```bash
 # Server
 cp server/.env.example server/.env
-# Edit server/.env with your MongoDB URI and JWT secret
+# Edit server/.env with DATABASE_URL and your JWT secret. For tests, set TEST_DATABASE_URL to a dedicated PostgreSQL database.
 ```
 
 ### Development
@@ -115,7 +115,7 @@ Request/response shapes, onboarding decision and known limitations: [`docs/modul
 ### Tests
 
 ```bash
-cd server && npm test            # node:test + in-memory MongoDB; tests live in the root tests/ folder
+cd server && npm test            # node:test + isolated PostgreSQL schemas; tests live in the root tests/ folder
 cd server && npm test -- auth    # only test files whose path contains "auth"
 ```
 
@@ -148,9 +148,9 @@ No payment gateway yet: a plan change is a *request* the platform applies. Limit
 ## Tests
 
 ```bash
-npm test          # server + tests/ against a real in-memory MongoDB
+npm test          # server + tests/ against TEST_DATABASE_URL
 npm run lint
-cd server && npm run dev:demo   # API on a seeded throw-away database (no Atlas needed), then: cd client && npm run dev
+cd server && npm run dev:demo   # API on a dedicated seeded DEMO_DATABASE_URL, then: cd client && npm run dev
 ```
 
 ## License

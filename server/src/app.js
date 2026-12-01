@@ -1,6 +1,7 @@
 // server/src/app.js
 // Express application setup
 
+require('./config/database');
 const express = require('express');
 const cors    = require('cors');
 const cookieParser = require('cookie-parser');

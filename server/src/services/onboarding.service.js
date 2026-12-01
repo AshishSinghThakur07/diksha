@@ -64,12 +64,8 @@ const createInstituteWithUniqueSlug = async ({ name, createdBy }) => {
   const base = slugify(name);
   for (let attempt = 0; attempt < MAX_SLUG_ATTEMPTS; attempt += 1) {
     const slug = attempt === 0 ? base : `${base}-${randomSuffix()}`;
-    try {
-      return await Institute.create({ name, slug, createdBy });
-    } catch (err) {
-      const slugTaken = err.code === 11000 && (err.keyPattern?.slug || /slug/.test(err.message));
-      if (!slugTaken) throw err;
-    }
+    if (await Institute.exists({ slug })) continue;
+    return Institute.create({ name, slug, createdBy });
   }
   throw new AppError(503, 'Could not reserve a unique institute address. Please try again.');
 };
@@ -156,4 +152,7 @@ const registerInstituteWithOwner = async ({
   }
 };
 
-module.exports = { registerInstituteWithOwner, slugify };
+module.exports = {
+  registerInstituteWithOwner: (input) => mongoose.connection.transactionForCollection('institutes', () => registerInstituteWithOwner(input)),
+  slugify,
+};

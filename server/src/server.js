@@ -1,4 +1,4 @@
-﻿// server/src/server.js
+// server/src/server.js
 // HTTP server entry point
 
 require('dotenv').config();
@@ -19,7 +19,7 @@ const NODE_ENV = process.env.NODE_ENV || 'development';
 
 const startServer = async () => {
   try {
-    // 1. Connect to MongoDB Atlas first
+    // 1. Connect to PostgreSQL and apply the schema
     await connectDB();
 
     // 2. Start idempotent scheduled announcement, study material, assignment, assessment, attempt-expiry & evaluation workers
