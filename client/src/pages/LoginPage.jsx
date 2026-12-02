@@ -9,11 +9,13 @@ import Button from '../components/common/Button';
 import Alert from '../components/common/Alert';
 import Card from '../components/common/Card';
 import { AuthBrand } from '../components/ui/AuthBrand';
+import { usePublicBrand } from '../services/platformOperationsService';
 
 const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
+  const { data: brand } = usePublicBrand();
 
   const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
@@ -117,14 +119,14 @@ const LoginPage = () => {
               </Button>
             </form>
           </Card.Body>
-          <Card.Footer>
+          {!brand && <Card.Footer>
             <p className="text-center text-sm text-gray-500">
               Don&apos;t have an account?{' '}
               <Link to="/auth/signup" className="text-primary-600 font-medium hover:underline">
                 Create account
               </Link>
             </p>
-          </Card.Footer>
+          </Card.Footer>}
         </Card>
       </div>
     </div>

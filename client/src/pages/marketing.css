@@ -1,9 +1,9 @@
-/* Only the public marketing route uses chromatic tokens. */
+/* Public marketing surfaces. */
 .marketing {
   --m-brand: #4d35cf;
   --m-brand-hover: #3925aa;
   --m-accent-ink: #4830bb;
-  --m-hero: #eeebff;
+  --m-hero: #faf8f4;
   --m-grid: rgb(75 54 155 / 0.08);
   --m-glow: rgb(150 131 255 / 0.28);
   --m-orchid: #e9e1ff;
@@ -29,7 +29,7 @@
 
 .marketing-hero {
   background-color: var(--m-hero);
-  background-image: radial-gradient(ellipse at 50% 12%, var(--m-glow), transparent 68%),
+  background-image: radial-gradient(ellipse at 80% 12%, var(--m-glow), transparent 63%),
     linear-gradient(90deg, var(--m-grid) 1px, transparent 1px),
     linear-gradient(var(--m-grid) 1px, transparent 1px);
   background-size: auto, 56px 56px, 56px 56px;
@@ -39,6 +39,7 @@
 .marketing-action { background: var(--m-brand); color: #fff; }
 .marketing-action:hover { background: var(--m-brand-hover); }
 .marketing-accent { color: var(--m-accent-ink); }
+.marketing-editorial { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; letter-spacing: -0.06em; }
 .marketing-tint { background: var(--m-orchid); }
 .marketing-feature { background: var(--tile); }
 .marketing-brand-block { background: #281e70; color: #fff; }

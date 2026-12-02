@@ -4,6 +4,8 @@ import { BadgeCheck, Bell, BookOpen, CalendarDays, ChevronDown, ClipboardCheck, 
   ListChecks, Menu, Receipt, ShieldCheck, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { AppearanceControl } from '../components/ui/AppearanceControl';
+import { WorkspaceMark } from '../components/ui/WorkspaceMark';
+import { usePublicBrand } from '../services/platformOperationsService';
 import { MotionEntrance } from '../components/ui/MotionEntrance';
 import { Tabs, tabId, tabPanelId } from '../components/ui/Tabs';
 import './marketing.css';
@@ -43,6 +45,7 @@ const FEATURES = [
 ];
 
 const featureColors = ['orchid', 'sky', 'mint', 'peach', 'pink', 'lemon'];
+const previewStatusTones = { Scheduled: 'blue', Published: 'violet', Paid: 'teal', Due: 'amber' };
 
 const ROLES = [
   ['Owners and administrators', 'Set up branches and batches, manage users and review academic and fee activity.'],
@@ -75,21 +78,14 @@ function ProductPreview() {
   return (
     <section id="workspace" aria-label="Interactive workspace preview" className="scroll-mt-24">
       <div className="overflow-hidden rounded-2xl border border-line bg-surface text-left shadow-elevated">
-        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-6">
-          <span className="flex items-center gap-2 text-sm font-semibold text-ink"><LayoutGrid size={15} aria-hidden="true" /> Workspace preview</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-6">
+          <span className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <span className="ops-signal tone-violet grid h-7 w-7 place-items-center rounded-lg"><LayoutGrid size={15} aria-hidden="true" /></span>
+            Workspace preview
+          </span>
           <span className="text-xs text-muted">Illustrative data</span>
         </div>
-        <div className="grid min-w-0 sm:grid-cols-[10.5rem_minmax(0,1fr)]">
-          <aside aria-label="Example workspace sections" className="hidden border-r border-line bg-canvas p-4 sm:block">
-            <p className="mb-3 text-xs font-semibold text-muted">Sample institute</p>
-            <ul className="space-y-1.5">
-              {Object.entries(previews).map(([id, { icon: Icon, label }]) => (
-                <li key={id} className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm ${mode === id ? 'marketing-tint marketing-accent font-semibold' : 'text-muted'}`}>
-                  <Icon size={16} aria-hidden="true" /> {label}
-                </li>
-              ))}
-            </ul>
-          </aside>
+        <div className="min-w-0">
           <div className="min-w-0 px-4 py-4 sm:px-6">
             <Tabs tabs={tabs} value={mode} onChange={setMode} idPrefix="product-preview" label="Workspace examples" />
             <div role="tabpanel" id={tabPanelId('product-preview', mode)} aria-labelledby={tabId('product-preview', mode)} tabIndex={0} className="rounded-md pt-5 focus-ring">
@@ -102,10 +98,10 @@ function ProductPreview() {
               </div>
               <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
                 {current.items.map(([title, description, meta, status]) => (
-                  <li key={title} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_7rem_6rem] sm:px-4">
+                  <li key={title} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_5rem_5.5rem] sm:px-4">
                     <div className="min-w-0"><p className="text-sm font-medium text-ink">{title}</p><p className="text-xs text-muted">{description}</p></div>
                     <span className="hidden text-xs text-muted sm:block"><span className="sr-only">{current.caption}: </span>{meta}</span>
-                    <span className="justify-self-start rounded-full border border-line bg-canvas px-2 py-1 text-xs font-medium text-ink">{status}</span>
+                    <span className={`ops-signal tone-${previewStatusTones[status]} justify-self-start rounded-full px-2 py-1 text-xs font-medium`}>{status}</span>
                   </li>
                 ))}
               </ul>
@@ -118,6 +114,24 @@ function ProductPreview() {
 }
 
 export default function HomePage() {
+  const { data: brand, isPending } = usePublicBrand();
+  const { user } = useAuth();
+  if (isPending) return <main className="grid min-h-screen place-items-center text-sm text-muted" aria-busy="true">Loading workspace…</main>;
+  if (!brand) return <MarketingHome />;
+  return (
+    <main className="grid min-h-screen place-items-center bg-canvas px-4">
+      <section className="ops-panel w-full max-w-lg p-8 sm:p-12">
+        <WorkspaceMark brand={brand} className="mb-6 h-14 w-14 text-xl" />
+        <p className="text-sm font-medium text-muted">Institute workspace</p>
+        <h1 className="mt-2 break-words text-4xl font-semibold tracking-tight">{brand.displayName}</h1>
+        <p className="mt-4 text-muted">Access your classes, assignments, and institute updates.</p>
+        <Link className="ops-link mt-7" to={user ? '/dashboard' : '/auth/login'}>{user ? 'Open dashboard' : 'Sign in to your workspace'}</Link>
+      </section>
+    </main>
+  );
+}
+
+function MarketingHome() {
   const { user, logout } = useAuth();
   const startPath = user ? '/dashboard' : '/auth/signup';
   const startText = user ? 'Open dashboard' : 'Set up your institute';
@@ -155,17 +169,17 @@ export default function HomePage() {
 
       <main id="home-main" tabIndex={-1}>
         <div className="marketing-hero border-b border-line">
-          <div className={`${wrapper} pb-12 pt-14 sm:pb-16 sm:pt-20 lg:pt-24`}>
-            <MotionEntrance className="mx-auto mb-10 max-w-[55rem] text-center sm:mb-12">
+          <div className="mx-auto grid w-full max-w-7xl items-center gap-9 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[0.92fr_1.08fr] lg:gap-12 lg:py-24">
+            <MotionEntrance className="min-w-0">
               <p className="marketing-accent mb-4 text-sm font-semibold">For coaching institutes in India</p>
-              <h1 className="mx-auto max-w-4xl text-balance text-[clamp(2.8rem,7vw,6rem)] font-semibold leading-[1.01] tracking-[-0.067em] text-ink">Run your coaching institute <span className="marketing-accent">in one place.</span></h1>
-              <p className="mx-auto mt-6 max-w-xl text-pretty text-base leading-relaxed text-muted sm:text-lg">From admissions and attendance to assessments and fees, bring your team, students and parents into one connected workspace.</p>
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5">
+              <h1 className="text-balance text-[clamp(2.65rem,5.1vw,4.7rem)] font-semibold leading-[1.02] tracking-[-0.06em] text-ink">Run your coaching institute <em className="marketing-editorial marketing-accent block">in one place.</em></h1>
+              <p className="mt-5 max-w-lg text-pretty text-base leading-relaxed text-muted sm:text-lg">From admissions and attendance to assessments and fees, bring your team, students and parents into one connected workspace.</p>
+              <div className="mt-7 flex flex-wrap items-center gap-2.5">
                 <Link to={startPath} className={solid}>{startText}</Link>
                 <a href="#workspace" className={outline}>Explore the workspace</a>
               </div>
             </MotionEntrance>
-            <MotionEntrance className="mx-auto max-w-4xl"><ProductPreview /></MotionEntrance>
+            <MotionEntrance className="min-w-0"><ProductPreview /></MotionEntrance>
           </div>
         </div>
 
@@ -201,11 +215,12 @@ export default function HomePage() {
         <section aria-labelledby="setup-title" className={`${wrapper} py-14 sm:py-20`}>
           <h2 id="setup-title" className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">From setup to the first class</h2>
           <ol className="mt-7 grid gap-4 sm:grid-cols-3">
-            {[[GraduationCap, 'Register your institute', 'Create an owner account and set up your institute.'],
-              [ListChecks, 'Organize your classes', 'Add branches, courses, batches and the people who need access.'],
-              [FileText, 'Start tracking daily work', 'Publish a timetable, share material and record attendance as classes begin.']].map(([Icon, title, copy]) => (
+            {[[GraduationCap, 'blue', 'Register your institute', 'Create an owner account and set up your institute.'],
+              [ListChecks, 'violet', 'Organize your classes', 'Add branches, courses, batches and the people who need access.'],
+              [FileText, 'teal', 'Start tracking daily work', 'Publish a timetable, share material and record attendance as classes begin.']].map(([Icon, tone, title, copy]) => (
               <li key={title} className="rounded-xl border border-line bg-surface p-5">
-                <Icon aria-hidden="true" size={20} /><h3 className="mt-4 font-semibold text-ink">{title}</h3><p className="mt-2 text-base leading-relaxed text-muted">{copy}</p>
+                <span className={`ops-signal tone-${tone} grid h-10 w-10 place-items-center rounded-xl`}><Icon aria-hidden="true" size={20} /></span>
+                <h3 className="mt-4 font-semibold text-ink">{title}</h3><p className="mt-2 text-base leading-relaxed text-muted">{copy}</p>
               </li>
             ))}
           </ol>

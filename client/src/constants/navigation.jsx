@@ -1,5 +1,6 @@
 ﻿// client/src/constants/navigation.jsx
 import React from 'react';
+import { ClipboardList, Palette } from 'lucide-react';
 import { isImplementedNavPath } from './implementedRoutes';
 
 // Common SVG Icons
@@ -143,14 +144,18 @@ const RAW_NAVIGATION = {
     { label: 'Batch Analytics', path: '/dashboard/batch-analytics', icon: Icons.Analytics },
     { label: 'Notifications', path: '/dashboard/notifications', icon: Icons.Notifications },
     { label: 'Subscription',  path: '/dashboard/subscription', icon: Icons.Subscription },
+    { label: 'Branding & domain', path: '/dashboard/branding', icon: <Palette className="h-5 w-5" /> },
     { label: 'Settings',      path: '/dashboard/settings',    icon: Icons.Settings },
   ],
 
   // ── 1b. PLATFORM (DIKSHA team) — plans and every institute's subscription; the server restricts these to platform administrators
   super_admin: [
     { label: 'Overview',      path: '/platform/dashboard',    icon: Icons.Dashboard },
+    { label: 'Institutes',     path: '/platform/institutes',   icon: Icons.Branches },
     { label: 'Plans',         path: '/platform/plans',         icon: Icons.Plans },
     { label: 'Subscriptions', path: '/platform/subscriptions', icon: Icons.Subscription },
+    { label: 'SaaS analytics', path: '/platform/analytics',   icon: Icons.Analytics },
+    { label: 'Audit log',     path: '/platform/audit',         icon: <ClipboardList className="h-5 w-5" /> },
   ],
 
   // ── 2. ADMIN ───────────────────────────────────────────────────

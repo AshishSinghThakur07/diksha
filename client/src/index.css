@@ -40,6 +40,16 @@
   --ui-gap: 1rem;
   --ui-fast: 150ms;
   --ui-transition: 240ms;
+  --signal-blue: #2c50b2;
+  --signal-blue-soft: #eaf0ff;
+  --signal-violet: #643cb2;
+  --signal-violet-soft: #f1ebfb;
+  --signal-teal: #076655;
+  --signal-teal-soft: #e2f5ef;
+  --signal-amber: #815019;
+  --signal-amber-soft: #fff2d9;
+  --signal-red: #933c49;
+  --signal-red-soft: #fbe9eb;
   /* Dynamic Institute / Tenant Branding CSS Variables (Default: DIKSHA Navy) */
   --brand-primary: #1e40af;
   --brand-primary-hover: #1d4ed8;
@@ -65,6 +75,51 @@
   --ui-shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.035), 0 2px 5px rgb(0 0 0 / 0.24), 0 7px 18px rgb(0 0 0 / 0.16);
   --ui-shadow-hover: 0 12px 32px rgb(0 0 0 / 0.3);
   --ui-shadow-overlay: 0 18px 56px rgb(0 0 0 / 0.56);
+  --signal-blue: #b0c3ff;
+  --signal-blue-soft: #242e4b;
+  --signal-violet: #d0baff;
+  --signal-violet-soft: #36294d;
+  --signal-teal: #8bdfc7;
+  --signal-teal-soft: #1e3933;
+  --signal-amber: #ffda98;
+  --signal-amber-soft: #413422;
+  --signal-red: #ffc0c8;
+  --signal-red-soft: #452a30;
+}
+
+.tone-blue { --signal: var(--signal-blue); --signal-soft: var(--signal-blue-soft); }
+.tone-violet { --signal: var(--signal-violet); --signal-soft: var(--signal-violet-soft); }
+.tone-teal { --signal: var(--signal-teal); --signal-soft: var(--signal-teal-soft); }
+.tone-amber { --signal: var(--signal-amber); --signal-soft: var(--signal-amber-soft); }
+.tone-red { --signal: var(--signal-red); --signal-soft: var(--signal-red-soft); }
+.tone-neutral { --signal: rgb(var(--ui-700)); --signal-soft: rgb(var(--ui-100)); }
+
+.ops-signal { color: var(--signal); background-color: var(--signal-soft); }
+.ops-selected { color: var(--signal-blue); background-color: var(--signal-blue-soft); }
+.ops-panel {
+  border: 1px solid rgb(var(--ui-200));
+  border-radius: 1rem;
+  background: rgb(var(--ui-surface));
+  box-shadow: var(--ui-shadow-card);
+}
+.ops-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  border-radius: 0.625rem;
+  padding: 0.5rem 0.875rem;
+  background: #3458bd;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.ops-link:hover { background: #28479e; }
+.ops-link:focus-visible { outline: 2px solid var(--signal-blue); outline-offset: 3px; }
+.workspace-mark {
+  border-bottom: 3px solid var(--workspace-accent, var(--signal-blue));
+  background-color: var(--signal-blue-soft);
+  color: var(--signal-blue);
 }
 
 @layer base {

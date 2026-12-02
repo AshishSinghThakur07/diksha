@@ -37,8 +37,12 @@ export const IMPLEMENTED_NAV_PATHS = Object.freeze([
   '/dashboard/notifications',
   '/dashboard/learn',
   '/dashboard/subscription',
+  '/dashboard/branding',
   '/platform/plans',
   '/platform/subscriptions',
+  '/platform/institutes',
+  '/platform/analytics',
+  '/platform/audit',
 ]);
 
 export const isImplementedNavPath = (path) => IMPLEMENTED_NAV_PATHS.includes(path);

@@ -12,11 +12,16 @@ import { InstallPWAButton } from '../components/feedback/InstallPWAButton';
 import { NetworkStatus } from '../components/feedback/NetworkStatus';
 import { NotificationBell } from '../components/notifications/NotificationBell';
 import { AppearanceControl } from '../components/ui/AppearanceControl';
+import { WorkspaceMark } from '../components/ui/WorkspaceMark';
+import { useOperations } from '../services/platformOperationsService';
 
 export const DashboardLayout = ({ children, role = 'owner', instituteName: instituteNameProp }) => {
   const { user, logout } = useAuth();
   const { institute } = useBranches();
-  const instituteName = instituteNameProp || (institute && institute.name) || 'DIKSHA';
+  const { data: brand } = useOperations('/workspace/branding', undefined, {
+    key: user?.instituteId, enabled: Boolean(user && user.role !== 'super_admin'), staleTime: 60_000,
+  });
+  const instituteName = instituteNameProp || brand?.displayName || institute?.name || 'DIKSHA';
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mainRef = useRef(null);
@@ -74,14 +79,10 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
         {/* Brand & Institute Header */}
         <div className="p-4 border-b border-slate-100 flex items-center justify-between">
           <Link to="/dashboard" className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-primary-600 flex items-center justify-center text-white font-bold text-sm shadow-sm">
-              D
-            </div>
-            <div>
-              <span className="font-bold text-slate-900 tracking-tight block text-sm">DIKSHA</span>
-              <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold block truncate max-w-[150px]">
-                {instituteName}
-              </span>
+            <WorkspaceMark brand={brand} className="h-9 w-9 text-sm" />
+            <div className="min-w-0">
+              <span title={instituteName} className="block max-w-[165px] truncate text-sm font-bold tracking-tight text-ink">{instituteName}</span>
+              <span className="block text-xs text-muted">{userRole === 'super_admin' ? 'Platform operations' : 'Institute workspace'}</span>
             </div>
           </Link>
         </div>

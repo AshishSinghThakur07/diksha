@@ -66,6 +66,8 @@ cp server/.env.example server/.env
 
 From the server directory, run `npm run migrate` to install the schema on a fresh PostgreSQL database. The API also checks for pending migrations at startup. Run `npm run seed` on a dedicated development database to create the demo institutes and accounts. Run `npm run verify:postgres` for an isolated schema check, or set `TEST_DATABASE_URL` and run `npm test` to exercise the backend against PostgreSQL.
 
+See [Modules 41–45](docs/modules/platform-41-45.md) for institute operations, workspace branding, custom-domain deployment, subscription analytics, and audit logs.
+
 ### Development
 
 ```bash

@@ -54,12 +54,12 @@ export const SidebarNav = ({ role = 'owner', onItemClick, className = '' }) => {
             aria-current={isActive ? 'page' : undefined}
             className={`relative flex min-h-10 items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-ring ${
               isActive
-                ? 'bg-slate-100 text-ink font-semibold before:absolute before:inset-y-2 before:left-0 before:w-[2px] before:rounded-full before:bg-ink'
+                ? 'ops-selected font-semibold before:absolute before:inset-y-2 before:left-0 before:w-[2px] before:rounded-full before:bg-current'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
             <div className="flex items-center gap-3">
-              <span className={isActive ? 'text-primary-600' : 'text-slate-400'}>
+              <span className={isActive ? 'text-current' : 'text-slate-400'}>
                 {item.icon}
               </span>
               <span>{item.label}</span>
