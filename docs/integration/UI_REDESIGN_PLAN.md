@@ -1,19 +1,19 @@
 # DIKSHA UI redesign implementation plan
 
-The plan covers the ten redesign packages on `ui/premium-redesign`. The baseline is `da5ecdc` on PostgreSQL, with 75 route declarations serving 70 page files. Preserve route destinations and order, layout hierarchy outside the homepage, data sources, validation, authorization, workflows, and tenant branding. All product changes belong under `client/`.
+The plan covers the ten redesign packages on `ui/premium-redesign`. The baseline is `da5ecdc` on PostgreSQL, with 75 route declarations serving 70 page files. The public homepage uses a colorful marketing palette. The internal app and account screens use monochrome Light, Dark and System modes, subtle surface elevation, and visible focus indicators. Route destinations, role filters, data sources, validation, authorization and tenant branding stay with their existing implementations.
 
 | Package | Existing scope and implementation sequence | Acceptance check | Status |
 | --- | --- | --- | --- |
-| 01 Design foundation | Module 05 and shared React primitives. Introduce semantic monochrome tokens, Light/Dark/System, keyboard focus, feedback and reduced motion. | First paint, persistence, OS sync, focus, contrast, responsive primitives. | Planned |
-| 02 Public landing | `/` and existing auth destinations. Build marketing navigation, hero, labelled product walkthrough, feature and role summaries, FAQ and footer. | Read-only preview with no private data, responsive links, real CTA destinations and accessible interactions. | Planned |
-| 03 Application shell | The existing dashboard, auth and public layouts, role-based sidebar, mobile drawer, header and menus. | Same item order, role visibility, destinations and workflow state. | Planned |
-| 04 Dashboards and analytics | Module 08 role dashboards and Modules 18, 34–35 charts, filters, activity and data states. | Existing values, queries and filters agree with baseline. Chart series remain distinguishable in both themes. | Planned |
-| 05 Institute and user setup | Modules 03, 06, 09–10. Apply shared styles to signup, branch setup, users and account flows. | Original form contracts, validation, actions and access restrictions. | Planned |
-| 06 Academics and people | Modules 09–16. Refine students, parents, teachers, batches, courses, subjects, sessions and timetable. | Original editing, assignment and scheduling behavior, accessible table and timetable overflow. | Planned |
-| 07 Attendance and communications | Modules 17–20 and 25. Refine attendance states, announcements, threads, moderation and notifications. | Existing marking, targeting, acknowledgment and notification actions. | Planned |
-| 08 Learning and assessment | Modules 21–35. Refine files, materials, offline content, assignments, questions, quizzes, exams, evaluation and results. | Original install and offline behavior, timers, autosave, scoring and publication. | Planned |
-| 09 Finance and subscriptions | Modules 07 and 36–40. Refine fee detail, payment and reconciliation views, plans and SaaS invoices. | Values and action states agree with baseline. Fee and SaaS flows remain separate. | Planned |
-| 10 Platform administration | Existing platform overview, plan and subscription screens. | Platform-only routes and real metrics. Record unavailable Modules 41–45 separately. | Planned |
+| 01 Design foundation | Semantic monochrome tokens, Light/Dark/System, shared controls and feedback. | First paint with JavaScript bundle blocked, persistence, OS changes, reduced motion and dialog focus restoration. | `66db470`, `980a145` |
+| 02 Public landing | Scoped colorful palette, marketing navigation, interactive read-only preview, feature and role summaries, FAQ and footer. | Mobile menu, real signup destination, keyboard-operated preview, zero reported axe A/AA violations on homepage in Light and Dark. | `768f375`, `980a145` |
+| 03 Application shell | Role-based sidebar, mobile drawer, account menu, existing navigation hierarchy. | Identical role URLs and navigation counts across all six seeded roles. Mobile drawer closes on Escape and restores focus. | `106165e` |
+| 04 Dashboards and analytics | Real metrics with stable number formatting, theme-aware chart axes, legends and tooltips. | 40 focused dashboard and analytics presentation tests. Existing data fields and query parameters are retained. | `eaae855` |
+| 05 Institute and user setup | Sign-in, signup and password recovery styling, accessible password controls and user directory. | Original auth destinations and API contract, visible leaf titles, browser check for the existing user search query. | `fc69909` |
+| 06 Academics and people | Native table styling, wrapping timetable entries, clearer profiles and batch filters. | Existing scheduling and assignment code, mobile table containment and keyboard focus. | `670fbbf` |
+| 07 Attendance and communications | Explicit selected marks, better focus in feeds and a steady unread indicator. | Existing actions, status labels, tenant checks and notification delivery rules. | `ad65b6d` |
+| 08 Learning and assessment | Monochrome learning surfaces, readable material cards, labelled autosave and timer states. | Existing state lifecycle and protected PWA, question, assessment and results code. | `5aade97` |
+| 09 Finance and subscriptions | Tabular currency, invoice status labels and correctly rendered fee metric icons. | Existing currency formatting, distinct fee and SaaS routes, current checkout and invoice workflows. | `8300e18`, `de59cdf` |
+| 10 Platform administration | Existing platform overview, subscription directory and plan screens. | Existing platform-only guard and recorded scope gaps for Modules 41–45. | `164394d` |
 
 ## Baseline and scope gaps
 
@@ -25,6 +25,11 @@ The plan covers the ten redesign packages on `ui/premium-redesign`. The baseline
 
 ## Verification and handoff
 
-Audit package diffs and run focused checks before continuing. Check layout at desktop, tablet and phone widths in both themes. Exercise keyboard focus, dialogs, light and dark switching, OS preference changes, reduced motion, loading, empty and error states. Capture representative screenshots with isolated data where browser access permits. Run frontend lint, the production build, PostgreSQL regression tests and a protected-path diff against the baseline before handoff. Record the outcome and commit for each package without creating empty commits.
+The Chromium runs captured baseline and redesigned views at 1440 px, 834 px and 390 px. Signed-in screenshots used a separate seeded PostgreSQL database. Managed interactive preview was blocked by a relay timeout. Browser coverage is representative. [Baseline homepage](ui-redesign/landing-before.webp) · [Colorful homepage](ui-redesign/landing-after.webp) · [Monochrome dashboard](ui-redesign/dashboard-dark.webp)
 
-Baseline checkout was clean. The preceding run on the same application code passed 2,150 PostgreSQL tests. The redesign baseline probe passed 84 client-contract tests.
+- Baseline lint and build passed. The baseline probe passed 84 client-contract tests.
+- `npm run lint`, `npm --prefix client run lint` and `npm --prefix client run build` passed. The build still reports its large-chunk warning. The main JS chunk changed from 362.44 kB to 443.26 kB gzip, with dedicated font assets and the added UI dependencies.
+- `npm --prefix server test` with isolated PostgreSQL passed **2,150 of 2,150 tests**. Chromium also passed the six-role shell and navigation checks, user search, and representative academic, communication, learning, finance and platform routes.
+- The protected-path diff passed with `git diff --exit-code da5ecdc -- server client/src/App.jsx client/src/services client/src/hooks client/src/store client/src/utils client/src/constants/navigation.jsx client/public client/vite.config.js`.
+
+The implemented scope passed these checks. Missing modules and the managed preview remain blocked.
