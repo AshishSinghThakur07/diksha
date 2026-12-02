@@ -1,5 +1,6 @@
 ﻿// client/src/components/feedback/Overlays.jsx
 import React, { useState, useRef, useEffect } from 'react';
+import * as Menu from '@radix-ui/react-dropdown-menu';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -20,6 +21,7 @@ export const Tooltip = ({ children, content, position = 'top', className = '' })
       onMouseLeave={() => setIsVisible(false)}
       onFocus={() => setIsVisible(true)}
       onBlur={() => setIsVisible(false)}
+      onKeyDown={(event) => { if (event.key === 'Escape') setIsVisible(false); }}
     >
       {children}
       {isVisible && content && (
@@ -72,61 +74,20 @@ export const Dropdown = ({
   align = 'left',
   className = '',
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
   return (
-    <div className="relative inline-block" ref={ref}>
-      <div onClick={() => setIsOpen((prev) => !prev)}>
-        {trigger}
-      </div>
-
-      {isOpen && (
-        <div
-          className={twMerge(clsx(
-            'absolute z-40 mt-1.5 w-48 rounded-xl border border-slate-200 bg-white py-1 shadow-lg animate-slideDown',
-            align === 'right' ? 'right-0' : 'left-0',
-            className
+    <Menu.Root modal={false}>
+      <Menu.Trigger asChild>{trigger}</Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content align={align === 'right' ? 'end' : 'start'} sideOffset={7} collisionPadding={12}
+          className={twMerge('z-[60] min-w-48 rounded-xl border border-line bg-white p-1 shadow-elevated motion-safe:animate-slideDown', className)}>
+          {items.map((item, index) => item.divider ? <Menu.Separator key={`divider-${index}`} className="my-1 h-px bg-line" /> : (
+            <Menu.Item key={item.label} disabled={item.disabled} onSelect={() => item.onClick?.()}
+              className={clsx('flex min-h-10 cursor-default items-center gap-2.5 rounded-lg px-3 text-sm outline-none data-[highlighted]:bg-canvas data-[highlighted]:text-ink data-[disabled]:opacity-50', item.danger ? 'font-semibold text-ink' : 'text-muted')}>
+              {item.icon && <span aria-hidden="true" className="h-4 w-4 shrink-0">{item.icon}</span>}{item.label}
+            </Menu.Item>
           ))}
-        >
-          {items.map((item, idx) => {
-            if (item.divider) {
-              return <hr key={idx} className="border-slate-100 my-1" />;
-            }
-            return (
-              <button
-                key={idx}
-                type="button"
-                disabled={item.disabled}
-                onClick={() => {
-                  item.onClick?.();
-                  setIsOpen(false);
-                }}
-                className={clsx(
-                  'w-full text-left px-4 py-2 text-xs sm:text-sm flex items-center gap-2.5 transition-colors',
-                  item.danger
-                    ? 'text-red-600 hover:bg-red-50'
-                    : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900',
-                  item.disabled && 'opacity-50 cursor-not-allowed'
-                )}
-              >
-                {item.icon && <span className="w-4 h-4 shrink-0 text-slate-400">{item.icon}</span>}
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
   );
 };

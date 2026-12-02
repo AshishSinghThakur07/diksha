@@ -11,6 +11,7 @@ import { useBranches } from '../context/BranchContext';
 import { InstallPWAButton } from '../components/feedback/InstallPWAButton';
 import { NetworkStatus } from '../components/feedback/NetworkStatus';
 import { NotificationBell } from '../components/notifications/NotificationBell';
+import { AppearanceControl } from '../components/ui/AppearanceControl';
 
 export const DashboardLayout = ({ children, role = 'owner', instituteName: instituteNameProp }) => {
   const { user, logout } = useAuth();
@@ -55,7 +56,7 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="flex min-h-screen bg-canvas">
       {/* First stop for keyboard users: jump past the sidebar and header (WCAG 2.4.1). It moves focus in code, so the URL stays clean. */}
       <a
         href="#main-content"
@@ -69,7 +70,7 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
       </a>
 
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 bg-white border-r border-slate-200/80 shrink-0 select-none">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 select-none flex-col border-r border-line bg-white lg:flex">
         {/* Brand & Institute Header */}
         <div className="p-4 border-b border-slate-100 flex items-center justify-between">
           <Link to="/dashboard" className="flex items-center gap-2.5">
@@ -86,12 +87,12 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
         </div>
 
         {/* Navigation List via Modular Component */}
-        <div className="flex-1 px-3 py-4 overflow-y-auto custom-scrollbar">
+        <div className="custom-scrollbar flex-1 overflow-y-auto overscroll-y-contain px-3 py-4">
           <SidebarNav role={userRole} />
         </div>
 
         {/* Sidebar Footer / User Profile summary */}
-        <div className="p-3 border-t border-slate-100">
+        <div className="space-y-3 border-t border-line p-3">
           <div className="flex items-center gap-3 p-2 rounded-lg bg-slate-50 border border-slate-200/60">
             <Avatar name={user?.fullName || 'User'} size="sm" />
             <div className="flex-1 min-w-0">
@@ -99,19 +100,22 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
               <p className="text-[10px] text-slate-500 uppercase tracking-wider truncate">{userRole}</p>
             </div>
           </div>
+          <AppearanceControl />
         </div>
       </aside>
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Navbar */}
-        <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 h-16 flex items-center justify-between px-4 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-line bg-white/95 px-3 backdrop-blur-sm sm:px-6 lg:px-8">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 focus:outline-none"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-canvas focus-ring lg:hidden"
               aria-label="Open sidebar menu"
+              aria-haspopup="dialog"
+              aria-expanded={mobileMenuOpen}
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
@@ -128,7 +132,7 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
             <NetworkStatus />
             <InstallPWAButton />
             <BranchSwitcher />
@@ -148,7 +152,7 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
               trigger={
                 <button
                   type="button"
-                  className="flex items-center gap-2 focus:outline-none p-1 rounded-full hover:ring-2 hover:ring-slate-200 transition-all"
+                  className="flex items-center gap-2 rounded-full p-1 hover:ring-2 hover:ring-slate-200 focus-ring"
                 >
                   <span className="sr-only">User menu</span>
                   <Avatar name={user?.fullName || 'User'} size="sm" status="online" />
@@ -160,7 +164,7 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
         </header>
 
         {/* Content Area */}
-        <main id="main-content" ref={mainRef} tabIndex={-1} className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto focus:outline-none">
+        <main id="main-content" ref={mainRef} tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto p-4 focus:outline-none motion-safe:animate-fadeIn sm:p-6 lg:p-8">
           {children}
         </main>
       </div>
@@ -178,7 +182,8 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
             <SidebarNav role={userRole} onItemClick={() => setMobileMenuOpen(false)} />
           </div>
 
-          <div className="pt-4 border-t border-slate-100">
+          <div className="space-y-3 border-t border-line pt-4">
+            <AppearanceControl />
             <button
               onClick={() => {
                 setMobileMenuOpen(false);

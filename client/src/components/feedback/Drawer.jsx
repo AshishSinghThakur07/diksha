@@ -1,73 +1,32 @@
-﻿// client/src/components/feedback/Drawer.jsx
-import React, { useEffect } from 'react';
-import { clsx } from 'clsx';
+import * as Dialog from '@radix-ui/react-dialog';
+import { X } from 'lucide-react';
 import { twMerge } from 'tailwind-merge';
+import { useDialogFocus } from './useDialogFocus';
 
-export const Drawer = ({
-  isOpen,
-  onClose,
-  title,
-  children,
-  position = 'right',
-  size = 'md',
-  className = '',
-}) => {
-  useEffect(() => {
-    if (!isOpen) return;
+const sizes = { sm: 'max-w-xs', md: 'max-w-md', lg: 'max-w-xl' };
 
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = 'unset';
-    };
-  }, [isOpen, onClose]);
-
+export function Drawer({ isOpen, onClose, title, children, position = 'right', size = 'md', className = '' }) {
+  const focus = useDialogFocus();
   if (!isOpen) return null;
 
-  const sizes = {
-    sm: 'max-w-xs',
-    md: 'max-w-md',
-    lg: 'max-w-xl',
-  };
-
-  const positions = {
-    right: 'inset-y-0 right-0 animate-slideLeft',
-    left:  'inset-y-0 left-0 animate-slideRight',
-  };
-
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden" role="dialog" aria-modal="true">
-      <div
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
-      <div className={twMerge(clsx('fixed flex max-w-full', positions[position]))}>
-        <div className={twMerge(clsx('w-screen bg-white shadow-2xl flex flex-col', sizes[size], className))}>
-          <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-            {title && <h3 className="text-lg font-semibold text-slate-900">{title}</h3>}
-            <button
-              onClick={onClose}
-              className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg focus:outline-none"
-              aria-label="Close drawer"
-            >
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
+    <Dialog.Root open onOpenChange={(next) => { if (!next) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 motion-safe:animate-fadeIn" />
+        <Dialog.Content {...focus} aria-describedby={undefined} className={twMerge(
+          'fixed inset-y-0 z-50 flex w-full flex-col border-line bg-white shadow-elevated focus:outline-none',
+          position === 'left' ? 'left-0 border-r motion-safe:animate-drawerLeft' : 'right-0 border-l motion-safe:animate-drawerRight',
+          sizes[size], className,
+        )}>
+          <div className="flex min-h-16 items-center justify-between gap-4 border-b border-line px-5 py-3 sm:px-6">
+            <Dialog.Title className={title ? 'min-w-0 text-lg font-semibold text-ink' : 'sr-only'}>{title || 'Panel'}</Dialog.Title>
+            <Dialog.Close type="button" aria-label="Close drawer" className="ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-canvas focus-ring">
+              <X aria-hidden="true" size={20} />
+            </Dialog.Close>
           </div>
-          <div className="p-6 overflow-y-auto flex-1 custom-scrollbar">
-            {children}
-          </div>
-        </div>
-      </div>
-    </div>
+          <div className="custom-scrollbar flex-1 overflow-y-auto overscroll-y-contain p-4 sm:p-6">{children}</div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
-};
+}
