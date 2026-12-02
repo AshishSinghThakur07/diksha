@@ -4,6 +4,12 @@ import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { Card } from '../ui/Containers';
 
+const renderIcon = (Icon) => {
+  if (React.isValidElement(Icon) || typeof Icon === 'string' || typeof Icon === 'number') return Icon;
+  if (typeof Icon === 'function' || typeof Icon?.render === 'function') return <Icon size={21} />;
+  return null;
+};
+
 export const StatCard = ({
   title,
   label,
@@ -32,7 +38,7 @@ export const StatCard = ({
     </div>
     {icon && (
       <div aria-hidden="true" className="shrink-0 rounded-xl border border-line bg-canvas p-2.5 text-xl text-ink">
-        {icon}
+        {renderIcon(icon)}
       </div>
     )}
   </Card>
