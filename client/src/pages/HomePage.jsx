@@ -4,6 +4,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Button from '../components/common/Button';
+import { AppearanceControl } from '../components/ui/AppearanceControl';
 
 const HomePage = () => {
   const { user, logout } = useAuth();
@@ -62,6 +63,7 @@ const HomePage = () => {
           </div>
         </div>
       </main>
+      <footer className="mx-auto flex max-w-7xl justify-end p-4"><AppearanceControl /></footer>
     </div>
   );
 };

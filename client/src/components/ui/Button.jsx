@@ -13,8 +13,8 @@ const variants = {
 };
 
 const sizes = {
-  sm: 'px-2.5 py-1.5 text-xs font-medium gap-1.5 rounded-md min-h-[32px]',
-  md: 'px-3.5 py-2 text-sm font-medium gap-2 rounded-lg min-h-[40px]',
+  sm: 'px-2.5 py-1.5 text-xs font-semibold gap-1.5 rounded-md min-h-[36px]',
+  md: 'px-3.5 py-2 text-sm font-semibold gap-2 rounded-[var(--ui-radius-control)] min-h-[40px]',
   lg: 'px-5 py-2.5 text-base font-medium gap-2.5 rounded-xl min-h-[44px]',
 };
 
@@ -35,10 +35,11 @@ export const Button = React.forwardRef(({
       ref={ref}
       type={type}
       disabled={disabled || isLoading}
+      aria-busy={isLoading || undefined}
       className={twMerge(clsx(
         'inline-flex items-center justify-center font-medium select-none',
-        'transition-all duration-150 ease-out',
-        'focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+        'transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out motion-safe:active:translate-y-px',
+        'focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
         'disabled:cursor-not-allowed disabled:opacity-60',
         variants[variant],
         sizes[size],

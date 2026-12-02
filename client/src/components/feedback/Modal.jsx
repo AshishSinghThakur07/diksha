@@ -1,7 +1,10 @@
 ﻿// client/src/components/feedback/Modal.jsx
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useId } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import { X } from 'lucide-react';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { useDialogFocus } from './useDialogFocus';
 
 export const Modal = ({
   isOpen,
@@ -15,61 +18,7 @@ export const Modal = ({
   closeOnBackdrop = true,
   describedBy,
 }) => {
-  const titleId = useId();
-  const surfaceRef = useRef(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-
-  // Escape to close, scroll lock, focus trap and focus restore (WAI-ARIA dialog pattern)
-  useEffect(() => {
-    if (!isOpen) return undefined;
-
-    const previouslyFocused = document.activeElement;
-    const focusable = () =>
-      Array.from(
-        surfaceRef.current?.querySelectorAll(
-          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        ) || []
-      );
-
-    // Start on the least destructive control: the first focusable element inside the dialog
-    const first = focusable()[0];
-    (first || surfaceRef.current)?.focus();
-
-    const handleKeyDown = (e) => {
-      if (closeOnEsc && e.key === 'Escape') {
-        onCloseRef.current();
-        return;
-      }
-      if (e.key !== 'Tab') return;
-      const items = focusable();
-      if (items.length === 0) {
-        e.preventDefault();
-        return;
-      }
-      const firstItem = items[0];
-      const lastItem = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === firstItem) {
-        e.preventDefault();
-        lastItem.focus();
-      } else if (!e.shiftKey && document.activeElement === lastItem) {
-        e.preventDefault();
-        firstItem.focus();
-      } else if (!surfaceRef.current?.contains(document.activeElement)) {
-        e.preventDefault();
-        firstItem.focus();
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = 'unset';
-      if (previouslyFocused && typeof previouslyFocused.focus === 'function') previouslyFocused.focus();
-    };
-  }, [isOpen, closeOnEsc]);
+  const focus = useDialogFocus();
 
   if (!isOpen) return null;
 
@@ -81,60 +30,28 @@ export const Modal = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto animate-fadeIn"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={title ? titleId : undefined}
-      aria-describedby={describedBy}
-    >
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"
-        onClick={() => closeOnBackdrop && onClose()}
-        aria-hidden="true"
-      />
-
-      {/* Modal Surface */}
-      <div
-        ref={surfaceRef}
-        tabIndex={-1}
-        className={twMerge(clsx(
-          'relative w-full rounded-2xl bg-white shadow-elevated border border-slate-200/80 focus:outline-none',
-          'transform transition-all animate-slideUp z-10 flex flex-col max-h-[90vh]',
-          sizes[size],
-          className
-        ))}
-      >
-        {/* Header */}
-        {title && (
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-            <h3 id={titleId} className="text-lg font-semibold text-slate-900 tracking-tight">{title}</h3>
-            <button
-              onClick={onClose}
-              className="text-slate-400 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded-lg p-1.5 transition-colors"
-              aria-label="Close dialog"
-            >
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-        )}
-
-        {/* Content */}
-        <div className="p-6 overflow-y-auto custom-scrollbar flex-1">
-          {children}
+    <Dialog.Root open onOpenChange={(next) => { if (!next) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 motion-safe:animate-fadeIn" />
+        <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center p-4 sm:p-6">
+          <Dialog.Content {...focus} aria-describedby={describedBy}
+            onEscapeKeyDown={(event) => { if (!closeOnEsc) event.preventDefault(); }}
+            onPointerDownOutside={(event) => { if (!closeOnBackdrop) event.preventDefault(); }}
+            className={twMerge(clsx('pointer-events-auto flex max-h-[90dvh] w-full min-w-0 flex-col rounded-2xl border border-line bg-white shadow-elevated focus:outline-none motion-safe:animate-slideUp', sizes[size], className))}>
+            {title ? (
+              <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 sm:px-6">
+                <Dialog.Title className="text-lg font-semibold text-ink">{title}</Dialog.Title>
+                <Dialog.Close type="button" aria-label="Close dialog" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-canvas focus-ring">
+                  <X aria-hidden="true" size={18} />
+                </Dialog.Close>
+              </div>
+            ) : <Dialog.Title className="sr-only">Dialog</Dialog.Title>}
+            <div className="custom-scrollbar flex-1 overflow-y-auto p-5 sm:p-6">{children}</div>
+            {footer && <div className="flex flex-wrap items-center justify-end gap-2.5 rounded-b-2xl border-t border-line bg-canvas px-5 py-3 sm:px-6">{footer}</div>}
+          </Dialog.Content>
         </div>
-
-        {/* Footer */}
-        {footer && (
-          <div className="px-6 py-4 bg-slate-50/70 border-t border-slate-100 rounded-b-2xl flex items-center justify-end gap-2.5">
-            {footer}
-          </div>
-        )}
-      </div>
-    </div>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 };
 

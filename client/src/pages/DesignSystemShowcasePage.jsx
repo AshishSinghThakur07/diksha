@@ -15,6 +15,7 @@ import { Modal, ConfirmationDialog } from '../components/feedback/Modal';
 import { Drawer } from '../components/feedback/Drawer';
 import { Tooltip, Dropdown } from '../components/feedback/Overlays';
 import { useToast } from '../components/feedback/Toast';
+import { AppearanceControl } from '../components/ui/AppearanceControl';
 
 export const DesignSystemShowcasePage = () => {
   const toast = useToast();
@@ -43,13 +44,14 @@ export const DesignSystemShowcasePage = () => {
       {/* Top Banner / Breadcrumb */}
       <div className="bg-white border-b border-slate-200 py-4 sticky top-0 z-20 shadow-sm backdrop-blur-md bg-white/90">
         <Container size="default">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <Link to="/" className="text-xl font-extrabold text-primary-700 tracking-tight">DIKSHA</Link>
               <span className="text-slate-300">/</span>
               <span className="text-sm font-semibold text-slate-800">Design System & Component Showcase</span>
             </div>
             <div className="flex items-center gap-2">
+              <AppearanceControl />
               <Link to="/dashboard">
                 <Button size="sm" variant="outline">Back to Dashboard</Button>
               </Link>
@@ -60,7 +62,7 @@ export const DesignSystemShowcasePage = () => {
 
       <Container size="default" className="mt-8">
         <PageTitle
-          subtitle="Reference implementation of all standardized MERN UI tokens, patterns, and components."
+          subtitle="Shared appearance, controls and feedback used throughout DIKSHA."
           actions={
             <Button
               size="sm"
@@ -76,23 +78,17 @@ export const DesignSystemShowcasePage = () => {
 
         {/* 1. COLOR TOKENS */}
         <Section>
-          <SectionTitle subtitle="Core DIKSHA navy platform palette and dynamic tenant brand variables.">
-            1. Colors & Branding
+          <SectionTitle subtitle="Global appearance follows Light, Dark or System. Institute branding uses its own tokens.">
+            Colors and branding
           </SectionTitle>
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
             {[
-              { name: 'Primary 50', bg: 'bg-primary-50', text: 'text-slate-900', hex: '#eff6ff' },
-              { name: 'Primary 100', bg: 'bg-primary-100', text: 'text-slate-900', hex: '#dbeafe' },
-              { name: 'Primary 500', bg: 'bg-primary-500', text: 'text-white', hex: '#3b82f6' },
-              { name: 'Primary 600', bg: 'bg-primary-600', text: 'text-white', hex: '#2563eb' },
-              { name: 'Primary 700', bg: 'bg-primary-700', text: 'text-white', hex: '#1d4ed8' },
-              { name: 'Primary 800', bg: 'bg-primary-800', text: 'text-white', hex: '#1e40af' },
-              { name: 'Success 500', bg: 'bg-green-500', text: 'text-white', hex: '#22c55e' },
-              { name: 'Warning 500', bg: 'bg-amber-500', text: 'text-white', hex: '#f59e0b' },
-              { name: 'Error 500', bg: 'bg-red-500', text: 'text-white', hex: '#ef4444' },
-              { name: 'Slate 100', bg: 'bg-slate-100', text: 'text-slate-900', hex: '#f1f5f9' },
-              { name: 'Slate 500', bg: 'bg-slate-500', text: 'text-white', hex: '#64748b' },
-              { name: 'Slate 900', bg: 'bg-slate-900', text: 'text-white', hex: '#0f172a' },
+              { name: 'Canvas', bg: 'bg-canvas', text: 'text-ink', hex: '--ui-50' },
+              { name: 'Surface', bg: 'bg-surface', text: 'text-ink', hex: '--ui-surface' },
+              { name: 'Border', bg: 'bg-line', text: 'text-ink', hex: '--ui-200' },
+              { name: 'Muted', bg: 'bg-muted', text: 'text-inverse', hex: '--ui-500' },
+              { name: 'Action', bg: 'bg-primary-600', text: 'text-inverse', hex: '--ui-action-600' },
+              { name: 'Ink', bg: 'bg-ink', text: 'text-inverse', hex: '--ui-900' },
             ].map((col) => (
               <div key={col.name} className="rounded-xl border border-slate-200 overflow-hidden bg-white shadow-card">
                 <div className={`h-16 ${col.bg} flex items-end p-2`}>

@@ -21,8 +21,8 @@ export const Card = ({ children, className = '', hover = false, ...props }) => {
   return (
     <div
       className={twMerge(clsx(
-        'bg-white rounded-xl border border-slate-200/80 shadow-card',
-        hover && 'transition-all duration-200 hover:shadow-card-hover hover:border-slate-300',
+        'bg-white rounded-xl border border-line shadow-card',
+        hover && 'transition-[border-color,box-shadow] duration-200 hover:shadow-card-hover hover:border-slate-300',
         className
       ))}
       {...props}
