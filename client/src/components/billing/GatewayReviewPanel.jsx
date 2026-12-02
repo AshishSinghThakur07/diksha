@@ -54,7 +54,7 @@ export function GatewayReviewPanel({ kind, instituteId }) {
               <ul className="mt-4 divide-y divide-slate-200">
                 {query.data.map((capture) => (
                   <li className="py-4" key={`${capture.checkoutId}-${capture.paymentReference}`}>
-                    <p className="font-medium text-slate-900">{formatCurrencyMinor(capture.amountMinor, capture.currency)} · {formatDateShort(capture.capturedAt)}</p>
+                    <p className="font-medium tabular-nums text-ink">{formatCurrencyMinor(capture.amountMinor, capture.currency)} · {formatDateShort(capture.capturedAt)}</p>
                     <p className="text-sm text-slate-600">{REASONS[capture.reason] || 'The ledger could not accept this capture.'}</p>
                     <p className="break-all text-xs text-slate-600">Payment {capture.paymentReference} · {capture.feeId ? `Fee ${capture.feeId}` : `Invoice ${capture.invoiceId}`}</p>
                     <RefundForm kind={kind} instituteId={instituteId} capture={capture} onRecorded={refresh} />

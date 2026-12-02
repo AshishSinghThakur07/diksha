@@ -214,7 +214,7 @@ export const StudentParentFeesView = ({ isParent = false }) => {
                           <TableCell>{formatCurrencyMinor(fee.originalAmountMinor, fee.currency)}</TableCell>
                           <TableCell>{formatCurrencyMinor(fee.concessionAmountMinor, fee.currency)}</TableCell>
                           <TableCell>{formatCurrencyMinor(fee.payableAmountMinor, fee.currency)}</TableCell>
-                          <TableCell className="font-semibold">{formatCurrencyMinor(fee.outstandingAmountMinor, fee.currency)}</TableCell>
+                          <TableCell className="whitespace-nowrap font-semibold tabular-nums">{formatCurrencyMinor(fee.outstandingAmountMinor, fee.currency)}</TableCell>
                           <TableCell>
                             <Badge variant={meta.variant}>{meta.label}</Badge>
                           </TableCell>

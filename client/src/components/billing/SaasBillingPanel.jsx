@@ -41,10 +41,13 @@ function InvoiceRow({ invoice, instituteId, canPay, refresh }) {
     ({ open: 'Awaiting payment', paid: 'Paid', void: 'Voided' })[invoice.status];
   return (
     <li className="flex flex-wrap items-start justify-between gap-4 py-4">
-      <div>
-        <p className="font-semibold text-slate-900">{invoice.planName} · {invoice.interval} renewal</p>
-        <p className="text-sm text-slate-600">{invoice.number || 'Renewal quote'} · {displayStatus} · {formatDateShort(invoice.paidAt || invoice.createdAt)}</p>
-        <p className="mt-1 text-sm text-slate-800">{formatCurrencyMinor(invoice.totalMinor, invoice.currency)} including GST</p>
+      <div className="min-w-0">
+        <p className="break-words font-semibold text-ink">{invoice.planName} · {invoice.interval} renewal</p>
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+          {invoice.number || 'Renewal quote'} · {formatDateShort(invoice.paidAt || invoice.createdAt)}
+          <span className="rounded-full border border-line bg-canvas px-2 py-0.5 text-xs font-medium text-ink">{displayStatus}</span>
+        </p>
+        <p className="mt-1.5 text-sm"><strong className="font-semibold tabular-nums text-ink">{formatCurrencyMinor(invoice.totalMinor, invoice.currency)}</strong> <span className="text-muted">including GST</span></p>
         {invoice.serviceEnd && <p className="text-xs text-slate-600">Renewed through {formatDateShort(invoice.serviceEnd)}</p>}
       </div>
       <div className="flex flex-wrap items-start gap-2">

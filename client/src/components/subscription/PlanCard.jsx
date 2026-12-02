@@ -27,7 +27,7 @@ export const PlanCard = ({ plan, current = false, showStatus = false, headingLev
       </div>
 
       <p className="mt-3 flex items-baseline gap-1.5">
-        <span className="text-2xl font-bold tracking-tight text-slate-900">{priceText(plan)}</span>
+        <span className="text-2xl font-semibold tabular-nums tracking-tight text-ink">{priceText(plan)}</span>
         {interval && <span className="text-sm text-slate-500">{interval}</span>}
       </p>
       {trial && <p className="mt-0.5 text-xs font-medium text-primary-700">{trial}</p>}
