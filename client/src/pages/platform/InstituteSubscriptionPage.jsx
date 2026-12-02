@@ -13,6 +13,8 @@ import { Button, Card, PageTitle } from '../../components/ui';
 import { Alert } from '../../components/feedback';
 import { EmptyState, Skeleton } from '../../components/data-display';
 import { SubscriptionActionBar, SubscriptionHistory, SubscriptionSummary, UsageMeter } from '../../components/subscription';
+import { SaasBillingPanel } from '../../components/billing/SaasBillingPanel';
+import { GatewayReviewPanel } from '../../components/billing/GatewayReviewPanel';
 import { describeError, getEntitlements, getSubscription } from '../../services/subscriptionService';
 import { listPlans } from '../../services/planService';
 
@@ -127,6 +129,9 @@ const InstituteSubscription = ({ instituteId }) => {
               </Card.Body>
             </Card>
           </section>
+
+          <SaasBillingPanel instituteId={instituteId} subscription={subscription} onRefresh={changed} />
+          <GatewayReviewPanel kind="saas" instituteId={instituteId} />
 
           {numeric.length > 0 && (
             <section aria-labelledby="usage-heading">

@@ -6,6 +6,7 @@ const AppError = require('../../utils/AppError');
 const resultAccess = require('../results/resultAccess.service');
 const { PERMISSIONS, requireFeeInstituteContext, toOid } = require('./feeAccess.service');
 const { computeSummaryTotalsForStudent } = require('./studentFeeAssignment.service');
+const { merchantFor } = require('../payments/razorpay.service');
 
 const sanitizeFeeForPortal = (fee) => ({
   _id: fee._id,
@@ -72,6 +73,7 @@ const getMyStudentFeeDashboard = async ({ access }) => {
     overdueInstallments: summary.overdueInstallments.map(sanitizeInstallmentForPortal),
     upcomingInstallments: summary.upcomingInstallments.map(sanitizeInstallmentForPortal),
     recentPayments: summary.recentPayments,
+    checkoutAvailable: Boolean(merchantFor('fees', String(instituteId))),
   };
 };
 
@@ -104,6 +106,7 @@ const getChildStudentFeeDashboard = async ({ access, studentId }) => {
     overdueInstallments: summary.overdueInstallments.map(sanitizeInstallmentForPortal),
     upcomingInstallments: summary.upcomingInstallments.map(sanitizeInstallmentForPortal),
     recentPayments: summary.recentPayments,
+    checkoutAvailable: Boolean(merchantFor('fees', String(instituteId))),
   };
 };
 

@@ -18,6 +18,7 @@ const AppError = require('../../utils/AppError');
 const {
   PERMISSIONS,
   toOid,
+  withFeeLedgerLock,
   requireFeeInstituteContext,
   assertStaffFeeRole,
   assertBranchReadable,
@@ -107,7 +108,7 @@ const computeInstallmentAllocationPlan = async ({
   return plan;
 };
 
-const recordPayment = async ({ access, rawBody }) => {
+const writePayment = async ({ access, rawBody }) => {
   assertStaffFeeRole(access, PERMISSIONS.PAYMENT_RECORD);
   const { instituteId, currency } = await requireFeeInstituteContext(access, PERMISSIONS.PAYMENT_RECORD);
 
@@ -118,8 +119,7 @@ const recordPayment = async ({ access, rawBody }) => {
       .lean();
     if (existing) {
       assertBranchReadable(access, existing.branchId, { allowInstituteWideNull: false });
-      const detail = await getPaymentById({ access, paymentId: existing._id });
-      return { ...detail, idempotentReplay: true };
+      return { paymentId: existing._id, idempotentReplay: true };
     }
   }
 
@@ -165,43 +165,31 @@ const recordPayment = async ({ access, rawBody }) => {
     ? PAYMENT_STATUSES.CONFIRMED
     : PAYMENT_STATUSES.PENDING_VERIFICATION;
 
-  let payment;
-  try {
-    payment = await Payment.create({
-      instituteId,
-      branchId: feeBranchId,
-      studentId: student._id,
-      studentFeeId: studentFee._id,
-      academicSessionId: studentFee.academicSessionId || null,
-      batchId: studentFee.batchId || null,
-      receiptNumber,
-      receiptPeriodKey: periodKey,
-      amountMinor: rawBody.amountMinor,
-      refundedAmountMinor: 0,
-      currency: studentFee.currency || currency,
-      paymentMethod: rawBody.paymentMethod,
-      receivedAt,
-      recordedAt: now,
-      referenceNumber: rawBody.referenceNumber || '',
-      remarks: rawBody.remarks || '',
-      internalNotes: rawBody.internalNotes || '',
-      status: initialStatus,
-      collectedBy: actorId,
-      ...(isImmediatelyConfirmed ? { verifiedBy: actorId, verifiedAt: now } : {}),
-      ...(rawBody.idempotencyKey ? { idempotencyKey: rawBody.idempotencyKey } : {}),
-      createdBy: actorId,
-      updatedBy: actorId,
-    });
-  } catch (err) {
-    if (err?.code === 11000 && rawBody.idempotencyKey) {
-      const raced = await Payment.findOne({ idempotencyKey: rawBody.idempotencyKey }).byTenant(instituteId).lean();
-      if (raced) {
-        const detail = await getPaymentById({ access, paymentId: raced._id });
-        return { ...detail, idempotentReplay: true };
-      }
-    }
-    throw err;
-  }
+  const payment = await Payment.create({
+    instituteId,
+    branchId: feeBranchId,
+    studentId: student._id,
+    studentFeeId: studentFee._id,
+    academicSessionId: studentFee.academicSessionId || null,
+    batchId: studentFee.batchId || null,
+    receiptNumber,
+    receiptPeriodKey: periodKey,
+    amountMinor: rawBody.amountMinor,
+    refundedAmountMinor: 0,
+    currency: studentFee.currency || currency,
+    paymentMethod: rawBody.paymentMethod,
+    receivedAt,
+    recordedAt: now,
+    referenceNumber: rawBody.referenceNumber || '',
+    remarks: rawBody.remarks || '',
+    internalNotes: rawBody.internalNotes || '',
+    status: initialStatus,
+    collectedBy: actorId,
+    ...(isImmediatelyConfirmed ? { verifiedBy: actorId, verifiedAt: now } : {}),
+    ...(rawBody.idempotencyKey ? { idempotencyKey: rawBody.idempotencyKey } : {}),
+    createdBy: actorId,
+    updatedBy: actorId,
+  });
 
   const allocStatus = isImmediatelyConfirmed ? ALLOCATION_STATUSES.APPLIED : ALLOCATION_STATUSES.PENDING;
   await PaymentAllocation.insertMany(
@@ -218,33 +206,13 @@ const recordPayment = async ({ access, rawBody }) => {
   );
 
   if (isImmediatelyConfirmed) {
-    try {
-      await applyVerifiedPaymentAllocationsToFee({
-        instituteId,
-        studentFeeId: studentFee._id,
-        allocations: allocationPlan,
-        actorUserId: actorId,
-        now,
-      });
-    } catch (err) {
-      // Safe rollback if concurrent modification invalidated outstanding balance between pre-check and write
-      await PaymentAllocation.updateMany(
-        { paymentId: payment._id },
-        { $set: { status: ALLOCATION_STATUSES.CANCELLED, updatedBy: actorId } }
-      ).byTenant(instituteId);
-      await Payment.updateOne(
-        { _id: payment._id },
-        {
-          $set: {
-            status: PAYMENT_STATUSES.REJECTED,
-            rejectedBy: actorId,
-            rejectedAt: now,
-            rejectionReason: 'Allocation conflict detected during confirmation.',
-          },
-        }
-      ).byTenant(instituteId);
-      throw err;
-    }
+    await applyVerifiedPaymentAllocationsToFee({
+      instituteId,
+      studentFeeId: studentFee._id,
+      allocations: allocationPlan,
+      actorUserId: actorId,
+      now,
+    });
   }
 
   await PaymentAuditLog.create({
@@ -258,8 +226,13 @@ const recordPayment = async ({ access, rawBody }) => {
     occurredAt: now,
   });
 
-  const result = await getPaymentById({ access, paymentId: payment._id });
-  return { ...result, idempotentReplay: false };
+  return { paymentId: payment._id, idempotentReplay: false };
+};
+
+const recordPayment = async (input) => {
+  const { paymentId, idempotentReplay } = await withFeeLedgerLock(() => writePayment(input));
+  const result = await getPaymentById({ access: input.access, paymentId });
+  return { ...result, idempotentReplay };
 };
 
 const buildPaymentFilter = async ({ access, instituteId, query = {} }) => {

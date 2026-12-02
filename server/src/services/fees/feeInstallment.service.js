@@ -10,6 +10,7 @@ const AppError = require('../../utils/AppError');
 const {
   PERMISSIONS,
   toOid,
+  withFeeLedgerLock,
   requireFeeInstituteContext,
   assertStaffFeeRole,
   assertBranchWritable,
@@ -53,16 +54,13 @@ const deriveInstallmentStatus = ({
  * Reused across Sprint 5, Sprint 6 concessions/late-fees, and future Module 37 payments.
  */
 const recomputeAndSaveStudentFeeBalances = async ({ instituteId, studentFeeId, actorUserId = null, now = new Date() }) => {
-  const [fee, installments] = await Promise.all([
-    StudentFee.findOne({ _id: toOid(studentFeeId), archivedAt: null }).byTenant(instituteId).lean(),
-    FeeInstallment.find({ studentFeeId: toOid(studentFeeId), archivedAt: null })
-      .byTenant(instituteId)
-      .sort({ installmentNumber: 1 })
-      .lean(),
-  ]);
-
+  const fee = await StudentFee.findOne({ _id: toOid(studentFeeId), archivedAt: null }).byTenant(instituteId).lean();
   if (!fee) return null;
   if (fee.status === STUDENT_FEE_STATUSES.CANCELLED) return fee;
+  const installments = await FeeInstallment.find({ studentFeeId: toOid(studentFeeId), archivedAt: null })
+    .byTenant(instituteId)
+    .sort({ installmentNumber: 1 })
+    .lean();
 
   let hasOverdueInstallment = false;
   let totalPenaltyMinor = 0;
@@ -299,7 +297,7 @@ const listInstallments = async ({ access, query = {}, mode = 'all' }) => {
 module.exports = {
   deriveInstallmentStatus,
   recomputeAndSaveStudentFeeBalances,
-  replaceStudentFeeInstallments,
-  updateInstallmentDueDate,
+  replaceStudentFeeInstallments: (input) => withFeeLedgerLock(() => replaceStudentFeeInstallments(input)),
+  updateInstallmentDueDate: (input) => withFeeLedgerLock(() => updateInstallmentDueDate(input)),
   listInstallments,
 };

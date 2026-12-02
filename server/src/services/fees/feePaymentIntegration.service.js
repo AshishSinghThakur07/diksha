@@ -8,7 +8,7 @@ const StudentFee = require('../../models/StudentFee');
 const { STUDENT_FEE_STATUSES } = StudentFee;
 const AppError = require('../../utils/AppError');
 const { assertSafeNonNegativeInt } = require('../../fees/calculations');
-const { toOid } = require('./feeAccess.service');
+const { toOid, withFeeLedgerLock } = require('./feeAccess.service');
 const { deriveInstallmentStatus, recomputeAndSaveStudentFeeBalances } = require('./feeInstallment.service');
 
 /**
@@ -242,7 +242,7 @@ const getFeeReconciliationState = async ({ instituteId, studentFeeId }) => {
 };
 
 module.exports = {
-  applyVerifiedPaymentAllocationsToFee,
-  reversePaymentAllocationsFromFee,
+  applyVerifiedPaymentAllocationsToFee: (input) => withFeeLedgerLock(() => applyVerifiedPaymentAllocationsToFee(input)),
+  reversePaymentAllocationsFromFee: (input) => withFeeLedgerLock(() => reversePaymentAllocationsFromFee(input)),
   getFeeReconciliationState,
 };

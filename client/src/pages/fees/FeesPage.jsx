@@ -25,6 +25,7 @@ import { FeeStructurePanel } from '../../components/fees/FeeStructurePanel';
 import { FeeAssignmentsPanel } from '../../components/fees/FeeAssignmentsPanel';
 import { ConcessionsAndInstallmentsPanel } from '../../components/fees/ConcessionsAndInstallmentsPanel';
 import { StudentParentFeesView } from '../../components/fees/StudentParentFeesView';
+import { GatewayReviewPanel } from '../../components/billing/GatewayReviewPanel';
 import { formatCurrencyMinor } from '../../utils/feePresentation';
 
 const ADMIN_FEE_ROLES = new Set(['owner', 'admin', 'institute_admin', 'branch_admin']);
@@ -195,7 +196,7 @@ export const FeesPage = () => {
         </section>
 
         <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
-          {ADMIN_TABS.map((tab) => (
+          {(isOwner ? [...ADMIN_TABS, { id: 'online-payments', label: 'Online Payments' }] : ADMIN_TABS).map((tab) => (
             <Button
               key={tab.id}
               size="sm"
@@ -206,6 +207,8 @@ export const FeesPage = () => {
             </Button>
           ))}
         </div>
+
+        {isOwner && activeTab === 'online-payments' && <GatewayReviewPanel kind="fees" />}
 
         {activeTab === 'structures' && (
           <FeeStructurePanel

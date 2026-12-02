@@ -16,6 +16,10 @@ const STAFF_FEE_ROLES = new Set([ROLES.INSTITUTE_ADMIN, ROLES.BRANCH_ADMIN]);
 const toOid = (id) =>
   id instanceof mongoose.Types.ObjectId ? id : mongoose.Types.ObjectId.createFromHexString(String(id));
 
+// Lock in the adapter's collection order before reading balances for a ledger mutation.
+const withFeeLedgerLock = (work) => mongoose.connection.transactionForCollection('fee_installments', () =>
+  mongoose.connection.transactionForCollection('student_fees', work));
+
 const requireFeeInstituteContext = async (access, permission, { requireEnabled = true } = {}) => {
   if (!access || !access.instituteId || !access.role) {
     throw AppError.forbidden('Institute context is required for fee operations.');
@@ -154,6 +158,7 @@ module.exports = {
   STAFF_FEE_ROLES,
   PERMISSIONS,
   toOid,
+  withFeeLedgerLock,
   requireFeeInstituteContext,
   assertStaffFeeRole,
   assertBranchWritable,

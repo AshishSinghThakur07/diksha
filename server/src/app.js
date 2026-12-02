@@ -47,6 +47,7 @@ const studentAnalyticsRoutes = require('./routes/studentAnalytics.routes');
 const batchAnalyticsRoutes = require('./routes/batchAnalytics.routes');
 const feeRoutes = require('./routes/fee.routes');
 const paymentRoutes = require('./routes/payment.routes');
+const billingRoutes = require('./routes/billing.routes');
 const noStore = require('./middleware/noStore');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 const AppError = require('./utils/AppError');
@@ -101,8 +102,12 @@ app.use('/api/student-analytics', noStore);
 app.use('/api/batch-analytics', noStore);
 app.use('/api/fees', noStore);
 app.use('/api/payments', noStore);
+app.use('/api/fee-checkouts', noStore);
+app.use('/api/saas-billing', noStore);
 
 // ─── BODY PARSING ──────────────────────────────────────────────────────────────
+// Razorpay signs the original bytes, so its webhook runs before the global JSON parser.
+app.use('/api/payment-webhooks/razorpay', billingRoutes.webhookRouter);
 // Dedicated 1 MB ceiling for validated bulk question bank imports (max 200 items); all other JSON routes enforce 10 KB.
 app.use('/api/questions/import', express.json({ limit: '1mb' }));
 app.use(express.json({ limit: '10kb' }));
@@ -128,6 +133,8 @@ app.use('/api/branches',   branchRoutes);
 app.use('/api/plans',      planRoutes);
 app.use('/api/subscription',  subscriptionRoutes);
 app.use('/api/subscriptions', subscriptionAdminRoutes);
+app.use('/api/saas-billing', billingRoutes.saasRouter);
+app.use('/api/fee-checkouts', billingRoutes.feeRouter);
 app.use('/api/dashboard', dashboardRoutes);
 // Mounted BEFORE studentRoutes: Express tries middleware in registration order
 app.use('/api/students/:studentId/guardians', guardianRoutes);

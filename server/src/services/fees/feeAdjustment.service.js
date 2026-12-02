@@ -12,6 +12,7 @@ const AppError = require('../../utils/AppError');
 const {
   PERMISSIONS,
   toOid,
+  withFeeLedgerLock,
   requireFeeInstituteContext,
   assertStaffFeeRole,
   assertBranchWritable,
@@ -156,6 +157,7 @@ const approveConcession = async ({ access, adjustmentId }) => {
     studentFeeId: existing.studentFeeId,
     forWrite: true,
   });
+  if (fee.status === STUDENT_FEE_STATUSES.CANCELLED) throw AppError.conflict('Cannot apply concession to a cancelled student fee.');
 
   const remainingPrincipal = Math.max(
     0,
@@ -273,7 +275,7 @@ const rejectConcession = async ({ access, adjustmentId, reason }) => {
   return claimed;
 };
 
-const evaluateSingleInstallmentLateFee = async ({
+const evaluateLockedLateFee = async ({
   instituteId,
   actorUserId,
   installment,
@@ -345,8 +347,7 @@ const evaluateSingleInstallmentLateFee = async ({
     now,
   });
 
-  try {
-    await FeeAdjustment.create({
+  await FeeAdjustment.create({
       instituteId,
       branchId: fee.branchId || null,
       studentFeeId: fee._id,
@@ -364,10 +365,7 @@ const evaluateSingleInstallmentLateFee = async ({
       approvedBy: toOid(actorUserId),
       approvedAt: now,
       createdBy: toOid(actorUserId),
-    });
-  } catch (err) {
-    if (err?.code !== 11000) throw err;
-  }
+  });
 
   return {
     applied: true,
@@ -376,6 +374,15 @@ const evaluateSingleInstallmentLateFee = async ({
     studentFee: updatedFee,
   };
 };
+
+const evaluateSingleInstallmentLateFee = ({ instituteId, actorUserId, installmentId, now }) => withFeeLedgerLock(async () => {
+  const installment = await FeeInstallment.findOne({ _id: installmentId, archivedAt: null }).byTenant(instituteId).lean();
+  if (!installment) return { applied: false, reason: 'installment_settled_or_cancelled' };
+  const fee = await StudentFee.findOne({ _id: installment.studentFeeId, archivedAt: null, status: { $ne: STUDENT_FEE_STATUSES.CANCELLED } })
+    .byTenant(instituteId).lean();
+  if (!fee) return { applied: false, reason: 'student_fee_unavailable' };
+  return evaluateLockedLateFee({ instituteId, actorUserId, installment, fee, now });
+});
 
 const triggerLateFeeEvaluationForInstallment = async ({ access, installmentId }) => {
   assertStaffFeeRole(access, PERMISSIONS.FEE_LATE_FEE_MANAGE);
@@ -389,18 +396,10 @@ const triggerLateFeeEvaluationForInstallment = async ({ access, installmentId })
   }
   assertBranchWritable(access, inst.branchId);
 
-  const fee = await StudentFee.findOne({ _id: inst.studentFeeId, archivedAt: null })
-    .byTenant(instituteId)
-    .lean();
-  if (!fee) {
-    throw AppError.notFound('Student fee not found.');
-  }
-
   return evaluateSingleInstallmentLateFee({
     instituteId,
     actorUserId: access.userId,
-    installment: inst,
-    fee,
+    installmentId: inst._id,
     now: new Date(),
   });
 };
@@ -423,27 +422,16 @@ const evaluateBatchLateFeesForInstitute = async ({ access }) => {
     .limit(500)
     .lean();
 
-  const feeIds = [...new Set(candidates.map((c) => String(c.studentFeeId)))].map(toOid);
-  const fees = feeIds.length > 0
-    ? await StudentFee.find({ _id: { $in: feeIds }, archivedAt: null, status: { $ne: STUDENT_FEE_STATUSES.CANCELLED } })
-      .byTenant(instituteId)
-      .lean()
-    : [];
-  const feeMap = new Map(fees.map((f) => [String(f._id), f]));
-
   let evaluatedCount = 0;
   let appliedCount = 0;
   let totalPenaltyMinor = 0;
 
   for (const inst of candidates) {
     evaluatedCount += 1;
-    const fee = feeMap.get(String(inst.studentFeeId));
-    if (!fee) continue;
     const outcome = await evaluateSingleInstallmentLateFee({
       instituteId,
       actorUserId: access.userId,
-      installment: inst,
-      fee,
+      installmentId: inst._id,
       now,
     });
     if (outcome.applied) {
@@ -478,6 +466,9 @@ const waiveInstallmentLateFee = async ({ access, installmentId, rawBody }) => {
       `Waiver amount (${waiveMinor}) cannot exceed net penalty balance (${remainingPenalty}).`,
       { code: 'WAIVER_EXCEEDS_PENALTY' }
     );
+  }
+  if (waiveMinor > inst.outstandingAmountMinor) {
+    throw AppError.conflict('This penalty has already been paid. Review the payment before waiving it.', { code: 'PENALTY_ALREADY_PAID' });
   }
 
   const feeBefore = await loadScopedStudentFee({
@@ -591,11 +582,11 @@ const listFeeAdjustments = async ({ access, query = {}, studentFeeId = null }) =
 
 module.exports = {
   requestConcession,
-  approveConcession,
+  approveConcession: (input) => withFeeLedgerLock(() => approveConcession(input)),
   rejectConcession,
   evaluateSingleInstallmentLateFee,
   triggerLateFeeEvaluationForInstallment,
   evaluateBatchLateFeesForInstitute,
-  waiveInstallmentLateFee,
+  waiveInstallmentLateFee: (input) => withFeeLedgerLock(() => waiveInstallmentLateFee(input)),
   listFeeAdjustments,
 };

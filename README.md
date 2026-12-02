@@ -145,7 +145,15 @@ cd server && npm test -- auth    # only test files whose path contains "auth"
 | POST | `/api/subscription/{assign,activate,pause,past-due,renew,expire,change-plan}` | `subscription.manage` (platform only) |
 | GET | `/api/subscriptions`, `/api/subscriptions/unsubscribed` | `subscription.manage` (platform overview) |
 
-No payment gateway yet: a plan change is a *request* the platform applies. Limits (`branches.max`) are enforced on the server.
+Plan changes are requests the platform applies. Limits (`branches.max`) are enforced on the server.
+
+### Payment and billing
+
+- [Module 38 · Online student fee collection](docs/modules/module-38/README.md)
+- [Module 39 · SaaS billing and invoices](docs/modules/module-39/README.md)
+- [Module 40 · SaaS checkout and subscription renewal](docs/modules/module-40/README.md)
+
+PostgreSQL migration `004_billing.sql` installs the invoice and gateway ledgers. Checkout remains unavailable until the matching Razorpay account and webhook are configured.
 
 ## Tests
 

@@ -19,6 +19,8 @@ import {
 } from '../data-display';
 import { Select } from '../forms';
 import { Alert } from '../feedback';
+import { CheckoutButton } from '../billing/CheckoutButton';
+import { startFeeCheckout } from '../../services/billingService';
 import { getMyChildren } from '../../services/parentPortalService';
 import { describeError, getChildStudentFees, getMyStudentFees } from '../../services/feeService';
 import {
@@ -162,6 +164,23 @@ export const StudentParentFeesView = ({ isParent = false }) => {
               )}
             </Card.Body>
           </Card>
+          <Card>
+            <Card.Body>
+              <h2 className="mb-3 text-base font-semibold text-slate-900">Recent confirmed payments</h2>
+              {data.recentPayments?.length ? (
+                <ul className="divide-y divide-slate-200">
+                  {data.recentPayments.map((payment) => (
+                    <li key={payment._id} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
+                      <span>{payment.receiptNumber} · {formatDateShort(payment.receivedAt)}</span>
+                      <span>{formatCurrencyMinor(payment.amountMinor, payment.currency)}
+                        {payment.refundedAmountMinor > 0 && ` (${formatCurrencyMinor(payment.refundedAmountMinor, payment.currency)} refunded)`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="text-sm text-slate-600">No confirmed payments yet.</p>}
+            </Card.Body>
+          </Card>
 
           <Card>
             <Card.Header>
@@ -182,6 +201,7 @@ export const StudentParentFeesView = ({ isParent = false }) => {
                       <TableHead>Net Payable</TableHead>
                       <TableHead>Outstanding</TableHead>
                       <TableHead>Status</TableHead>
+                      {data.checkoutAvailable && <TableHead>Payment</TableHead>}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -198,6 +218,11 @@ export const StudentParentFeesView = ({ isParent = false }) => {
                           <TableCell>
                             <Badge variant={meta.variant}>{meta.label}</Badge>
                           </TableCell>
+                          {data.checkoutAvailable && <TableCell>
+                            {fee.outstandingAmountMinor > 0 && fee.currency === 'INR' && (
+                              <CheckoutButton start={() => startFeeCheckout(fee._id, isParent ? selectedChildId : undefined)} />
+                            )}
+                          </TableCell>}
                         </TableRow>
                       );
                     })}

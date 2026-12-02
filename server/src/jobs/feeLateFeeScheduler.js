@@ -81,8 +81,7 @@ const runOverdueLateFeeSweep = async ({ now = new Date(), batchSize = 100 } = {}
       const res = await evaluateSingleInstallmentLateFee({
         instituteId,
         actorUserId: actorId,
-        installment: inst,
-        fee,
+        installmentId: inst._id,
         now,
       });
       if (res.applied) stats.lateFeesApplied += 1;

@@ -19,6 +19,7 @@ import {
 } from '../../components/subscription';
 import { useAuth } from '../../context/AuthContext';
 import { useSubscription } from '../../context/SubscriptionContext';
+import { SaasBillingPanel } from '../../components/billing/SaasBillingPanel';
 import { describeError, getSubscription, startTrial } from '../../services/subscriptionService';
 import { listPlans } from '../../services/planService';
 import { trialText } from '../../utils/subscriptionPresentation';
@@ -155,6 +156,8 @@ export const SubscriptionPage = () => {
               )}
             </section>
 
+            <SaasBillingPanel subscription={subscription} onRefresh={changed} />
+
             {/* ── usage ── */}
             {numeric.length > 0 && (
               <section aria-labelledby="usage-heading">
@@ -180,7 +183,7 @@ export const SubscriptionPage = () => {
 
             {/* ── plans ── */}
             <section aria-labelledby="plans-heading">
-              <SectionHeading id="plans-heading" subtitle="Online payment isn’t available yet. To change plan, send a request and the DIKSHA team will get in touch.">
+              <SectionHeading id="plans-heading" subtitle="To change plans, send a request to the DIKSHA team.">
                 Plans
               </SectionHeading>
               {plans.length === 0 ? (

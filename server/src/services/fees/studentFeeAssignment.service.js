@@ -7,6 +7,7 @@ const FeeAdjustment = require('../../models/FeeAdjustment');
 const FeeInstallment = require('../../models/FeeInstallment');
 const FeeStructure = require('../../models/FeeStructure');
 const { FEE_STRUCTURE_STATUSES } = FeeStructure;
+const Payment = require('../../models/Payment');
 const Student = require('../../models/Student');
 const StudentFee = require('../../models/StudentFee');
 const { STUDENT_FEE_STATUSES, ACTIVE_OBLIGATION_STATUSES } = StudentFee;
@@ -18,6 +19,7 @@ const AppError = require('../../utils/AppError');
 const {
   PERMISSIONS,
   toOid,
+  withFeeLedgerLock,
   requireFeeInstituteContext,
   assertStaffFeeRole,
   assertBranchReadable,
@@ -502,9 +504,9 @@ const listStudentFees = async ({ access, query = {} }) => {
 const loadScopedStudentFee = async ({ access, instituteId, studentFeeId, forWrite = false }) => {
   const fee = await StudentFee.findOne({ _id: toOid(studentFeeId), archivedAt: null })
     .byTenant(instituteId)
-    .populate({ path: 'studentId', select: '_id firstName lastName admissionNumber rollNumber branchId status', options: { tenantId: instituteId } })
-    .populate({ path: 'academicSessionId', select: '_id name sessionCode status', options: { tenantId: instituteId } })
-    .populate({ path: 'batchId', select: '_id name batchCode', options: { tenantId: instituteId } })
+    .populate({ path: 'studentId', select: '_id firstName lastName admissionNumber rollNumber branchId status', ordered: true, options: { tenantId: instituteId } })
+    .populate({ path: 'academicSessionId', select: '_id name sessionCode status', ordered: true, options: { tenantId: instituteId } })
+    .populate({ path: 'batchId', select: '_id name batchCode', ordered: true, options: { tenantId: instituteId } })
     .lean();
   if (!fee) {
     throw AppError.notFound('Student fee record not found.');
@@ -539,7 +541,7 @@ const getStudentFeeDetails = async ({ access, studentFeeId }) => {
 };
 
 const computeSummaryTotalsForStudent = async ({ instituteId, studentId }) => {
-  const [fees, installments] = await Promise.all([
+  const [fees, installments, recentPayments] = await Promise.all([
     StudentFee.find({
       studentId: toOid(studentId),
       archivedAt: null,
@@ -556,6 +558,12 @@ const computeSummaryTotalsForStudent = async ({ instituteId, studentId }) => {
     })
       .byTenant(instituteId)
       .sort({ dueDate: 1, installmentNumber: 1 })
+      .lean(),
+    Payment.find({ studentId: toOid(studentId), archivedAt: null, status: { $in: Payment.CONFIRMED_COLLECTION_STATUSES } })
+      .byTenant(instituteId)
+      .select('_id receiptNumber studentFeeId amountMinor refundedAmountMinor currency paymentMethod receivedAt status')
+      .sort({ receivedAt: -1, _id: -1 })
+      .limit(10)
       .lean(),
   ]);
 
@@ -601,8 +609,7 @@ const computeSummaryTotalsForStudent = async ({ instituteId, studentId }) => {
     fees,
     overdueInstallments,
     upcomingInstallments,
-    // Module 37 integration slot: returns [] until Module 37 payments are integrated cleanly
-    recentPayments: [],
+    recentPayments,
   };
 };
 
@@ -710,5 +717,5 @@ module.exports = {
   getStudentFeeDetails,
   getStudentFeeSummary,
   updateStudentFeeMetadata,
-  cancelStudentFee,
+  cancelStudentFee: (input) => withFeeLedgerLock(() => cancelStudentFee(input)),
 };
