@@ -337,7 +337,7 @@ export const ExamWorkspacePage = () => {
             <div className="flex flex-wrap items-center gap-2.5">
               {attempt.status === 'in_progress' && (
                 <>
-                  <span
+                  <span role="status"
                     className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
                       saveStatus === 'retrying' || saveStatus === 'error'
                         ? 'border-amber-300 bg-amber-50 text-amber-800'
@@ -358,14 +358,15 @@ export const ExamWorkspacePage = () => {
                       : 'All answers saved'}
                   </span>
 
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-mono font-bold ${
+                  <span role="timer" aria-label="Time remaining"
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-sm font-semibold tabular-nums ${
                       lowTime
-                        ? 'border-rose-300 bg-rose-50 text-rose-700 animate-pulse'
-                        : 'border-slate-300 bg-slate-900 text-white'
+                        ? 'border-slate-500 bg-canvas text-ink'
+                        : 'border-transparent bg-ink text-inverse'
                     }`}
                   >
-                    <Clock className="w-4 h-4" />
+                    <Clock aria-hidden="true" className="h-4 w-4" />
+                    {lowTime && <span className="text-xs">Ending soon</span>}
                     {formatCountdownClock(remainingSeconds)}
                   </span>
                 </>
@@ -555,7 +556,7 @@ export const ExamWorkspacePage = () => {
               )}
             </div>
 
-            <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-4">
+            <div className="space-y-4 lg:sticky lg:top-20 lg:col-span-4">
               <QuestionNavigation
                 questions={questions}
                 activeIndex={activeIndex}

@@ -21,7 +21,7 @@ export const LearningMaterialCard = ({ material, onDownload, offlineActionSlot =
   const chapter = formatChapterLabel(material);
 
   return (
-    <Card className="flex flex-col justify-between transition-shadow hover:shadow-md">
+    <Card hover className="flex min-w-0 flex-col justify-between">
       <Card.Body className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 border border-primary-100 px-2.5 py-0.5 text-xs font-medium text-primary-700">
@@ -39,7 +39,7 @@ export const LearningMaterialCard = ({ material, onDownload, offlineActionSlot =
         <div>
           <Link
             to={`/dashboard/learn/materials/${material._id}`}
-            className="text-base font-semibold text-slate-900 hover:text-primary-700 line-clamp-2"
+            className="line-clamp-2 rounded text-base font-semibold text-ink hover:underline focus-ring"
           >
             {material.title}
           </Link>

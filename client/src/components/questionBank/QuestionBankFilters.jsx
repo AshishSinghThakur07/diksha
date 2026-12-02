@@ -22,7 +22,7 @@ export const QuestionBankFilters = ({
   meta = {},
 }) => {
   return (
-    <Card className="p-4 space-y-3">
+    <Card className="min-w-0 space-y-4 p-4 sm:p-5">
       <div className="flex flex-col md:flex-row gap-3">
         <div className="flex-1">
           <SearchInput

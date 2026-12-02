@@ -92,14 +92,14 @@ export const LearningDashboardPage = () => {
     <DashboardLayout>
       <div className="mx-auto max-w-7xl space-y-6">
         {/* Welcome Hero */}
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-primary-700 to-indigo-700 p-6 text-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-6">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
-              <GraduationCap className="h-3.5 w-3.5" />
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1 text-xs font-semibold text-muted">
+              <GraduationCap aria-hidden="true" className="h-3.5 w-3.5" />
               DIKSHA Learning Hub
             </div>
-            <PageTitle className="text-white">Welcome back, {firstName}</PageTitle>
-            <p className="text-sm text-primary-100">
+            <PageTitle className="mb-1">Welcome back, {firstName}</PageTitle>
+            <p className="text-sm text-muted">
               Explore subject notes, resume recent lessons, bookmark key topics, and access saved offline resources.
             </p>
           </div>
