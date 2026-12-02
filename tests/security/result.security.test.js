@@ -13,6 +13,7 @@ const { src } = require('../helpers/server');
 const Batch = src('models/Batch');
 const Notification = src('models/Notification');
 const Parent = src('models/Parent');
+const Assessment = src('models/Assessment');
 const Result = src('models/Result');
 const ResultAuditHistory = src('models/ResultAuditHistory');
 const Student = src('models/Student');
@@ -85,7 +86,7 @@ describe('Module 33 Sprint 09 — Result Management Security, Export & Notificat
       createdBy: w.ownerA._id,
     });
 
-    const aId = new Result.base.Types.ObjectId();
+    const aId = (await Assessment.create({ instituteId: w.A._id, branchId: w.a1._id, title: 'Security test assessment', createdBy: w.ownerA._id }))._id;
     resFinalized = await Result.create({
       instituteId: w.A._id,
       branchId: w.a1._id,

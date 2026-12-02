@@ -1,3 +1,4 @@
+const records = require('../helpers/academicRecords');
 // tests/unit/assignment.model.test.js
 // Module 24 Sprint 02 — Assignment & AssignmentSubmission Model, Indexes, Validation & RBAC Tests.
 
@@ -30,10 +31,9 @@ describe('Module 24 Sprint 02 — Assignment Models & RBAC', () => {
     await assert.rejects(() => Assignment.find({}), /TenantScopeError|without a valid tenant/i);
     await assert.rejects(() => AssignmentSubmission.find({}), /TenantScopeError|without a valid tenant/i);
 
-    const instId = new mongoose.Types.ObjectId();
-    const userId = new mongoose.Types.ObjectId();
+    const { instituteId: instId, userId, branchId } = await records.tenantRecords();
     const batchId = new mongoose.Types.ObjectId();
-    const studentId = new mongoose.Types.ObjectId();
+    const { _id: studentId } = await records.student(instId,branchId);
 
     // Passing marks > maximumMarks rejected
     await assert.rejects(

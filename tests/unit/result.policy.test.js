@@ -1,3 +1,4 @@
+const records = require('../helpers/academicRecords');
 // tests/unit/result.policy.test.js
 // Module 33 Sprint 04 — Grade Scale, Rounding Modes, Pass/Fail & Competition Rank Policy Tests.
 
@@ -9,7 +10,6 @@ const { src } = require('../helpers/server');
 const Result = src('models/Result');
 const resultPolicy = src('services/results/resultPolicy.service');
 
-const oid = () => new Result.base.Types.ObjectId();
 
 describe('Module 33 Sprint 04 — Result Grading, Rounding & Rank Policy Engine', () => {
   before(async () => {
@@ -59,14 +59,13 @@ describe('Module 33 Sprint 04 — Result Grading, Rounding & Rank Policy Engine'
   });
 
   it('computes tie-aware competition ranks (1, 1, 3) when enabled and clears rank when disabled', async () => {
-    const instA = oid();
-    const assessId = oid();
-    const actor = oid();
+    const { instituteId: instA, branchId: branchA, userId: actor } = await records.tenantRecords();
+    const { _id: assessId } = await records.assessment(instA,actor);
 
     await Result.create([
       {
         instituteId: instA,
-        studentId: oid(),
+        studentId: (await records.student(instA,branchA))._id,
         assessmentId: assessId,
         sourceType: 'assessment',
         sourceKey: `a:${assessId}:1`,
@@ -81,7 +80,7 @@ describe('Module 33 Sprint 04 — Result Grading, Rounding & Rank Policy Engine'
       },
       {
         instituteId: instA,
-        studentId: oid(),
+        studentId: (await records.student(instA,branchA))._id,
         assessmentId: assessId,
         sourceType: 'assessment',
         sourceKey: `a:${assessId}:2`,
@@ -96,7 +95,7 @@ describe('Module 33 Sprint 04 — Result Grading, Rounding & Rank Policy Engine'
       },
       {
         instituteId: instA,
-        studentId: oid(),
+        studentId: (await records.student(instA,branchA))._id,
         assessmentId: assessId,
         sourceType: 'assessment',
         sourceKey: `a:${assessId}:3`,

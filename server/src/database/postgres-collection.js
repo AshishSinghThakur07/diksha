@@ -267,7 +267,10 @@ class PostgresCollection extends Collection {
   }
 
   find(filter = {}, settings) {
-    return cursor(() => this.select(filter, settings));
+    const options = { ...settings };
+    const result = cursor(() => this.select(filter, options));
+    result.sort = (sort) => { options.sort = sort; return result; };
+    return result;
   }
   async findOne(filter, settings) {
     return (await this.select(filter, { ...settings, limit: 1 }))[0] || null;
@@ -326,6 +329,7 @@ class PostgresCollection extends Collection {
       let rows = await this.candidates(pipeline[0]?.$match || {});
       let pending = [];
       for (const stage of pipeline) {
+        if (stage.$unionWith) throw new Error('Cross-collection union is unsupported.');
         if (!stage.$lookup) {
           pending.push(stage);
           continue;

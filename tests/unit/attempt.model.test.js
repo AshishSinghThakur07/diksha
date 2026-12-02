@@ -1,11 +1,11 @@
+const records = require('../helpers/academicRecords');
 // tests/unit/attempt.model.test.js
 // Module 30 Sprint 02 — AssessmentAttempt & AssessmentResponse Models, Single-Active Index & RBAC Tests.
 
 const { describe, it, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../helpers/db');
-const { src, serverRequire } = require('../helpers/server');
-const mongoose = serverRequire('mongoose');
+const { src } = require('../helpers/server');
 
 const AssessmentAttempt = src('models/AssessmentAttempt');
 const AssessmentResponse = src('models/AssessmentResponse');
@@ -30,12 +30,9 @@ describe('Module 30 Sprint 02 — AssessmentAttempt & AssessmentResponse Models 
     await assert.rejects(() => AssessmentAttempt.find({}), /TenantScopeError|without a valid tenant/i);
     await assert.rejects(() => AssessmentResponse.find({}), /TenantScopeError|without a valid tenant/i);
 
-    const instId = new mongoose.Types.ObjectId();
-    const asmId = new mongoose.Types.ObjectId();
-    const studentId = new mongoose.Types.ObjectId();
-    const userId = new mongoose.Types.ObjectId();
-    const qId = new mongoose.Types.ObjectId();
-    const aqId = new mongoose.Types.ObjectId();
+    const { instituteId: instId, userId, branchId } = await records.tenantRecords();
+    const { asmId, qId, aqId } = await records.assessmentItems(instId,userId);
+    const { _id: studentId } = await records.student(instId,branchId);
 
     const t0 = new Date();
     const baseSnapshot = {

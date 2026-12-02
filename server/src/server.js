@@ -4,6 +4,7 @@
 require('dotenv').config();
 
 const app = require('./app');
+const { startAnalyticsCacheExpiry } = require('./jobs/analyticsCacheExpiry');
 const { connectDB, disconnectDB } = require('./config/database');
 const { startAnnouncementScheduler, stopAnnouncementScheduler } = require('./jobs/announcementScheduler');
 const { startStudyMaterialScheduler, stopStudyMaterialScheduler } = require('./jobs/studyMaterialScheduler');
@@ -20,7 +21,8 @@ const NODE_ENV = process.env.NODE_ENV || 'development';
 const startServer = async () => {
   try {
     // 1. Connect to PostgreSQL and apply the schema
-    await connectDB();
+    const connection = await connectDB();
+    const stopAnalyticsCacheExpiry = startAnalyticsCacheExpiry(connection.pool);
 
     // 2. Start idempotent scheduled announcement, study material, assignment, assessment, attempt-expiry & evaluation workers
     startAnnouncementScheduler();
@@ -49,6 +51,7 @@ const startServer = async () => {
     // 4. Graceful shutdown handlers
     const shutdown = async (signal) => {
       console.log(`\n[Server] ${signal} received — shutting down gracefully...`);
+      stopAnalyticsCacheExpiry();
       stopAnnouncementScheduler();
       stopStudyMaterialScheduler();
       stopAssignmentScheduler();

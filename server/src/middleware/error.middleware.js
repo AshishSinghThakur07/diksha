@@ -38,6 +38,12 @@ const errorHandler = (err, req, res, next) => {
     message = 'Malformed JSON in request body.';
   }
 
+  // PostgreSQL text columns and JSONB cannot represent a zero byte.
+  else if (err.code === '22021' || err.code === '22P05') {
+    statusCode = 400;
+    message = 'Text contains an unsupported character.';
+  }
+
   // ── Mongoose ValidationError ──────────────────────────────────────────────
   else if (err.name === 'ValidationError') {
     statusCode = 400;

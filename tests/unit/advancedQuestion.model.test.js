@@ -1,3 +1,4 @@
+const records = require('../helpers/academicRecords');
 // tests/unit/advancedQuestion.model.test.js
 // Module 28 Sprint 02 — Extended Polymorphic Subdocuments, Invariants & Answer-Key Secrecy Unit Tests.
 
@@ -24,8 +25,7 @@ describe('Module 28 Sprint 02 — Extended Polymorphic Question Subdocuments & V
   });
 
   it('creates matching, ordering, numerical, passage, image_based, descriptive, and multi_part questions with protected nested keys', async () => {
-    const instId = new mongoose.Types.ObjectId();
-    const userId = new mongoose.Types.ObjectId();
+    const { instituteId: instId, userId } = await records.tenantRecords();
     const fileId = new mongoose.Types.ObjectId();
 
     const matchingQ = await Question.create({
@@ -176,8 +176,7 @@ describe('Module 28 Sprint 02 — Extended Polymorphic Question Subdocuments & V
   });
 
   it('rejects malformed ordering permutations, mismatched pairs, negative tolerance, and image questions without attachments', async () => {
-    const instId = new mongoose.Types.ObjectId();
-    const userId = new mongoose.Types.ObjectId();
+    const { instituteId: instId, userId } = await records.tenantRecords();
 
     await assert.rejects(
       () =>

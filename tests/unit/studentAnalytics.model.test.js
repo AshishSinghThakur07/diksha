@@ -1,3 +1,4 @@
+const records = require('../helpers/academicRecords');
 // tests/unit/studentAnalytics.model.test.js
 // Module 34 Sprint 02 — StudentAnalyticsSnapshot TTL Cache, Unique Scope & Tenant Isolation Tests.
 
@@ -8,7 +9,6 @@ const { src } = require('../helpers/server');
 
 const StudentAnalyticsSnapshot = src('models/StudentAnalyticsSnapshot');
 
-const oid = () => new StudentAnalyticsSnapshot.base.Types.ObjectId();
 
 describe('Module 34 Sprint 02 — StudentAnalyticsSnapshot Cache Model', () => {
   before(async () => {
@@ -25,8 +25,8 @@ describe('Module 34 Sprint 02 — StudentAnalyticsSnapshot Cache Model', () => {
   });
 
   it('enforces tenantScope, unique (instituteId, studentId, scopeKey), and TTL index', async () => {
-    const instA = oid();
-    const stuA = oid();
+    const { instituteId: instA, branchId: branchA } = await records.tenantRecords();
+    const { _id: stuA } = await records.student(instA,branchA);
 
     await assert.rejects(() => StudentAnalyticsSnapshot.find({}), /TenantScopeError/i);
 
@@ -55,6 +55,12 @@ describe('Module 34 Sprint 02 — StudentAnalyticsSnapshot Cache Model', () => {
     const indexes = await StudentAnalyticsSnapshot.collection.indexes();
     const ttlIdx = indexes.find((i) => i.name === 'idx_sanalytics_ttl');
     assert.ok(ttlIdx);
-    assert.equal(ttlIdx.expireAfterSeconds, 0);
+    assert.deepEqual(ttlIdx.key, { expiresAt: 1 });
+    const { expireAnalyticsCache } = src('jobs/analyticsCacheExpiry');
+    await expireAnalyticsCache(StudentAnalyticsSnapshot.db.pool);
+    assert.ok(await StudentAnalyticsSnapshot.findById(doc._id).byTenant(instA));
+    await StudentAnalyticsSnapshot.updateOne({ _id: doc._id }, {expiresAt: new Date(0)}).byTenant(instA);
+    await expireAnalyticsCache(StudentAnalyticsSnapshot.db.pool);
+    assert.equal(await StudentAnalyticsSnapshot.findById(doc._id).byTenant(instA), null);
   });
 });

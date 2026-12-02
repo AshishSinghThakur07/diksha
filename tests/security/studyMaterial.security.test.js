@@ -280,7 +280,7 @@ describe('Module 22 Sprint 05 — Academic Targeting, Audience Resolution & Secu
     assert.deepEqual(parentLib.body.data.materials.map((m) => m.title), ['Parent Shared Reference Guide']);
 
     // Guardian link deactivated -> parent sees 0 materials immediately
-    await StudentGuardian.updateOne({ _id: guardianLink._id }, { $set: { status: 'inactive' } }).byTenant(w.A._id);
+    await StudentGuardian.updateOne({ _id: guardianLink._id }, { $set: { status: 'unlinked', unlinkedAt: new Date() } }).byTenant(w.A._id);
     const parentAfterRevoke = await http.get('/api/study-materials/my-library', { as: w.parentA1 });
     assert.equal(parentAfterRevoke.status, 200);
     assert.equal(parentAfterRevoke.body.data.materials.length, 0);

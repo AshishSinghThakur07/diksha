@@ -1,3 +1,4 @@
+const records = require('../helpers/academicRecords');
 // tests/unit/quiz.model.test.js
 // Module 32 Sprint 02 — Quiz & QuizAttempt Models, Partial Unique Active Locks, Self-Practice & Key Secrecy Tests.
 
@@ -29,7 +30,7 @@ describe('Module 32 Sprint 02 — Quiz & QuizAttempt Schema Constraints & Indexe
 
   it('validates Quiz domain rules, strips snapshotAnswerKey/snapshotExplanation on toSafeJSON, and enforces active attempt uniqueness', async () => {
     const qId = new Quiz.base.Types.ObjectId();
-    const stuId = new Quiz.base.Types.ObjectId();
+    const { _id: stuId } = await records.student(w.A._id,w.a1._id);
 
     const quizDoc = await Quiz.create({
       instituteId: w.A._id,

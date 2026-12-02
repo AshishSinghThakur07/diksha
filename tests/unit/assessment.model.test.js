@@ -1,11 +1,11 @@
+const records = require('../helpers/academicRecords');
 // tests/unit/assessment.model.test.js
 // Module 29 Sprint 02 — Assessment & AssessmentQuestion Snapshot Models + RBAC Permission Matrix Unit Tests.
 
 const { describe, it, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../helpers/db');
-const { src, serverRequire } = require('../helpers/server');
-const mongoose = serverRequire('mongoose');
+const { src } = require('../helpers/server');
 
 const Assessment = src('models/Assessment');
 const AssessmentQuestion = src('models/AssessmentQuestion');
@@ -30,8 +30,7 @@ describe('Module 29 Sprint 02 — Assessment & AssessmentQuestion Models + RBAC'
     await assert.rejects(() => Assessment.find({}), /TenantScopeError|without a valid tenant/i);
     await assert.rejects(() => AssessmentQuestion.find({}), /TenantScopeError|without a valid tenant/i);
 
-    const instId = new mongoose.Types.ObjectId();
-    const userId = new mongoose.Types.ObjectId();
+    const { instituteId: instId, userId } = await records.tenantRecords();
 
     // Schedule window invariant: endsAt <= startsAt rejected
     const t0 = new Date('2026-12-01T10:00:00Z');
@@ -73,7 +72,7 @@ describe('Module 29 Sprint 02 — Assessment & AssessmentQuestion Models + RBAC'
       createdBy: userId,
     });
 
-    const qId = new mongoose.Types.ObjectId();
+    const { _id: qId } = await records.question(instId,userId);
     const aq = await AssessmentQuestion.create({
       instituteId: instId,
       assessmentId: asm._id,

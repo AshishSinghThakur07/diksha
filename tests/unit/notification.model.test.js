@@ -1,11 +1,11 @@
+const records = require('../helpers/academicRecords');
 // tests/unit/notification.model.test.js
 // Module 25 Sprint 02 — Notification, Preference & PushSubscription Models & RBAC.
 
 const { describe, it, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../helpers/db');
-const { src, serverRequire } = require('../helpers/server');
-const mongoose = serverRequire('mongoose');
+const { src } = require('../helpers/server');
 
 const Notification = src('models/Notification');
 const NotificationPreference = src('models/NotificationPreference');
@@ -33,8 +33,7 @@ describe('Module 25 Sprint 02 — Notification Models & RBAC', () => {
     await assert.rejects(() => NotificationPreference.find({}), /TenantScopeError|without a valid tenant/i);
     await assert.rejects(() => PushSubscription.find({}), /TenantScopeError|without a valid tenant/i);
 
-    const instId = new mongoose.Types.ObjectId();
-    const userId = new mongoose.Types.ObjectId();
+    const { instituteId: instId, userId } = await records.tenantRecords();
 
     // 2. Notification creation & defaults
     const notif = await Notification.create({

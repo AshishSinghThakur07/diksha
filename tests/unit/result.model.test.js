@@ -1,3 +1,4 @@
+const records = require('../helpers/academicRecords');
 // tests/unit/result.model.test.js
 // Module 33 Sprint 02 — Result & ResultAuditHistory Models, Indexes, Immutability & Tenant Scope Tests.
 
@@ -11,7 +12,6 @@ const ResultAuditHistory = src('models/ResultAuditHistory');
 const { RESULT_SOURCE_TYPES, RESULT_STATUSES, DEFAULT_GRADE_SCALE } = Result;
 const { RESULT_AUDIT_ACTIONS } = ResultAuditHistory;
 
-const oid = () => new Result.base.Types.ObjectId();
 
 describe('Module 33 Sprint 02 — Result & ResultAuditHistory Models', () => {
   before(async () => {
@@ -28,9 +28,10 @@ describe('Module 33 Sprint 02 — Result & ResultAuditHistory Models', () => {
   });
 
   it('enforces tenantScope plugin and unique (instituteId, sourceKey) deduplication', async () => {
-    const instA = oid();
-    const instB = oid();
-    const stuA = oid();
+    const { instituteId: instA, branchId: branchA, userId: actor } = await records.tenantRecords();
+    const { instituteId: instB, branchId: branchB, userId: actorB } = await records.tenantRecords();
+    const { _id: stuB } = await records.student(instB,branchB);
+    const { _id: stuA } = await records.student(instA,branchA);
 
     await assert.rejects(() => Result.find({}), /TenantScopeError/i);
 
@@ -46,8 +47,8 @@ describe('Module 33 Sprint 02 — Result & ResultAuditHistory Models', () => {
       passed: true,
       grade: 'A',
       gradePoint: 9,
-      createdBy: oid(),
-      updatedBy: oid(),
+      createdBy: actor,
+      updatedBy: actor,
     });
     assert.equal(created.status, RESULT_STATUSES.DRAFT);
     assert.equal(created.policySnapshot.gradeScale.length, DEFAULT_GRADE_SCALE.length);
@@ -63,8 +64,8 @@ describe('Module 33 Sprint 02 — Result & ResultAuditHistory Models', () => {
           title: 'Duplicate Result',
           obtainedMarks: 50,
           maximumMarks: 100,
-          createdBy: oid(),
-          updatedBy: oid(),
+          createdBy: actor,
+          updatedBy: actor,
         }),
       /duplicate key/i
     );
@@ -72,22 +73,22 @@ describe('Module 33 Sprint 02 — Result & ResultAuditHistory Models', () => {
     // Same sourceKey allowed in separate institute
     const instBRes = await Result.create({
       instituteId: instB,
-      studentId: stuA,
+      studentId: stuB,
       sourceType: RESULT_SOURCE_TYPES.ASSESSMENT,
       sourceKey: `assessment:att1:${stuA}`,
       title: 'Inst B Result',
       obtainedMarks: 70,
       maximumMarks: 100,
-      createdBy: oid(),
-      updatedBy: oid(),
+      createdBy: actorB,
+      updatedBy: actorB,
     });
     assert.ok(instBRes._id);
   });
 
   it('enforces strict append-only immutability on ResultAuditHistory', async () => {
-    const instA = oid();
-    const stuA = oid();
-    const resId = oid();
+    const { instituteId: instA, branchId: branchA, userId: actor } = await records.tenantRecords();
+    const { _id: stuA } = await records.student(instA,branchA);
+    const { _id: resId } = await Result.create({ instituteId:instA, studentId:stuA, sourceType:'assessment',sourceKey:'audit-test',title:'Test',obtainedMarks:1,maximumMarks:1,createdBy:actor,updatedBy:actor });
 
     const audit = await ResultAuditHistory.create({
       instituteId: instA,
@@ -99,7 +100,7 @@ describe('Module 33 Sprint 02 — Result & ResultAuditHistory Models', () => {
       nextStatus: RESULT_STATUSES.DRAFT,
       nextMetrics: { obtainedMarks: 40, maximumMarks: 50, percentage: 80, passed: true, grade: 'A' },
       reason: 'Initial consolidation',
-      actorId: oid(),
+      actorId: actor,
       actorRole: 'INSTITUTE_ADMIN',
       actorName: 'Principal',
     });

@@ -1,3 +1,4 @@
+const records = require('../helpers/academicRecords');
 // tests/unit/evaluation.model.test.js
 // Module 31 Sprint 02 — AssessmentEvaluation & QuestionEvaluation Models, Constraints, Indexes & History Tests.
 
@@ -28,10 +29,14 @@ describe('Module 31 Sprint 02 — AssessmentEvaluation & QuestionEvaluation Sche
   });
 
   it('enforces idempotent unique attempt evaluation and validates upper/lower marks bounds strictly', async () => {
-    const attemptId = new AssessmentEvaluation.base.Types.ObjectId();
-    const assessmentId = new AssessmentEvaluation.base.Types.ObjectId();
-    const studentId = new AssessmentEvaluation.base.Types.ObjectId();
-    const qId = new AssessmentEvaluation.base.Types.ObjectId();
+    const { asmId: assessmentId, qId, aqId } = await records.assessmentItems(w.A._id,w.ownerA._id);
+    const { _id: studentId } = await records.student(w.A._id,w.a1._id);
+    const { _id: attemptId } = await src('models/AssessmentAttempt').create({
+      instituteId:w.A._id, assessmentId, studentId, startedByUserId:w.ownerA._id,
+      attemptNumber:1, attemptSeed:'evaluation-test', startedAt:new Date(), expiresAt:new Date(Date.now()+60000), totalQuestions:1,
+      assessmentSnapshot:{title:'Exam', assessmentType:'class_test', durationMinutes:1,totalMarks:4,questionCount:1,
+      orderedItems:[{assessmentQuestionId:aqId,questionId:qId,questionVersion:1,order:1,questionType:'single_choice',marks:4}]},
+    });
 
     const evalDoc = await AssessmentEvaluation.create({
       instituteId: w.A._id,

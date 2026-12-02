@@ -132,8 +132,7 @@ describe('a scoped query sees only its own tenant, whatever the filter says', ()
     // a hostile first stage cannot undo the scope: it is prepended
     const sneaky = await Subscription.aggregate([{ $match: { instituteId: w.B._id } }]).option({ tenantId: w.A._id });
     assert.deepEqual(sneaky, []);
-    const union = await Subscription.aggregate([{ $unionWith: { coll: 'subscriptions' } }]).option({ tenantId: w.A._id });
-    assert.ok(union.length >= 1); // documented: $unionWith can read a collection wholesale — no service builds one from input
+    await assert.rejects(Subscription.aggregate([{ $unionWith: { coll: 'subscriptions' } }]).option({ tenantId: w.A._id }).exec(), /union is unsupported/);
   });
 });
 
@@ -143,7 +142,7 @@ describe('writes cannot cross tenants', () => {
     assert.equal(touched.modifiedCount, 1);
     assert.equal((await Subscription.findById(subA._id).byTenant(w.A._id).lean()).cancelAtPeriodEnd, false);
     assert.equal((await Subscription.updateOne({ _id: subA._id }, { $set: { status: 'paused', pausedAt: new Date() } }).byTenant(w.B._id)).matchedCount, 0);
-    assert.equal((await Subscription.deleteMany({}).byTenant(w.B._id)).deletedCount, 1);
+    await assert.rejects(Subscription.deleteMany({}).byTenant(w.B._id).exec(), {code:'23503'});
     assert.equal(await Subscription.countDocuments({}).byTenant(w.A._id), 1);
     assert.equal((await Subscription.deleteOne({ _id: subA._id }).byTenant(w.B._id)).deletedCount, 0);
   });
