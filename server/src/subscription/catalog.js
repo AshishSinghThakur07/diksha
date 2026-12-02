@@ -29,8 +29,15 @@ const ENTITLEMENT_CATALOG = Object.freeze({
     description: 'Institute and branch administrator accounts.',
   }),
   'storage.max': Object.freeze({
-    type: 'number', label: 'Storage', unit: 'MB', meter: null,
+    type: 'number', label: 'Storage', unit: 'MB', meter: 'storage', defaultLimit: null,
     description: 'File storage in megabytes.',
+  }),
+  'batches.max': Object.freeze({
+    type: 'number', label: 'Batches', unit: 'batches', meter: 'batches', defaultLimit: null,
+    description: 'Batches that have not been archived.',
+  }),
+  'white_label.enabled': Object.freeze({
+    type: 'boolean', label: 'White-label branding', description: 'Customize the institute workspace and its brand assets.',
   }),
   'online_classes.enabled': Object.freeze({
     type: 'boolean', label: 'Online classes', description: 'Run classes online.',

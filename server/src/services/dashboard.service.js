@@ -158,7 +158,7 @@ const getPlatformDashboard = async (access) => {
     quickActions: [
       { id: 'subscriptions', label: 'Review subscriptions', to: ROUTES.platformSubscriptions, enabled: true, reason: null },
       { id: 'plans', label: 'View plans', to: ROUTES.platformPlans, enabled: true, reason: null },
-      { id: 'institutes', label: 'View institutes', to: null, enabled: false, reason: 'The institutes screen is not available yet.' },
+      { id: 'institutes', label: 'View institutes', to: ROUTES.platformInstitutes, enabled: true, reason: null },
     ],
   };
 };

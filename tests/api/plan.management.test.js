@@ -146,7 +146,10 @@ describe('creating plans', () => {
     assert.equal(p.priceFormatted, '₹999.00');
     assert.equal(p.billingInterval, 'monthly');
     assert.equal(p.trialDays, 0);
-    assert.ok(p.entitlements.every((e) => (e.type === 'boolean' ? e.enabled === false : e.limit === 0)));
+    for (const entitlement of p.entitlements) {
+      if (entitlement.type === 'boolean') assert.equal(entitlement.enabled, false);
+      else assert.equal(entitlement.limit, ['batches.max', 'storage.max'].includes(entitlement.key) ? null : 0);
+    }
   });
 
   test('custom pricing: price may be null, free: 0', async () => {

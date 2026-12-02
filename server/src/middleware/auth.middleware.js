@@ -65,7 +65,14 @@ const requireSession = (allowLogout) => async (req, res, next) => {
       });
     }
 
-    if (!allowLogout) await checkInstituteAccess(req, user);
+    if (!allowLogout) {
+      await checkInstituteAccess(req, user);
+      const cutoff = req.authInstitute?.sessionsRevokedAt;
+      const issuedAt = decoded.issuedAtMs ?? decoded.iat * 1000;
+      if (cutoff && (!Number.isFinite(issuedAt) || issuedAt <= cutoff.getTime())) {
+        throw new AppError(401, 'This session was revoked. Please sign in again.', { code: 'SESSION_REVOKED' });
+      }
+    }
     req.user = user;
     next();
   } catch (error) {

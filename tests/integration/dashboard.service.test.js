@@ -149,7 +149,9 @@ describe('platform dashboard: aggregates only', () => {
     const d = await dashboard.getPlatformDashboard(access.superAdmin);
     assert.deepEqual(Object.keys(d).sort(), ['alerts', 'branches', 'generatedAt', 'institutes', 'quickActions', 'subscriptions']);
     assert.deepEqual(Object.keys(d.subscriptions).sort(), ['attention', 'byPlan', 'current', 'trialsEndingSoon', 'withoutSubscription']);
-    assert.deepEqual(d.quickActions.map((q) => [q.id, q.to, q.enabled]), [['subscriptions', '/platform/subscriptions', true], ['plans', '/platform/plans', true], ['institutes', null, false]]);
+    assert.deepEqual(d.quickActions.map((q) => [q.id, q.to, q.enabled]), [
+      ['subscriptions', '/platform/subscriptions', true], ['plans', '/platform/plans', true], ['institutes', '/platform/institutes', true],
+    ]);
   });
 
   test('refused for everyone but the platform administrator, before anything is read', async () => {
@@ -196,7 +198,8 @@ describe('institute dashboard', () => {
     const byKey = Object.fromEntries(d.usage.items.map((i) => [i.key, i]));
     assert.deepEqual(byKey['branches.max'], { key: 'branches.max', label: 'Branches', unit: 'branches', limit: 5, unlimited: false, used: 3, remaining: 2, atLimit: false, measured: true });
     assert.equal(byKey['admins.max'].used, 4); // owner + three branch admins
-    assert.equal(byKey['storage.max'].measured, false); // no meter yet → reported as not measured, not as zero
+    assert.equal(byKey['storage.max'].measured, true);
+    assert.equal(byKey['storage.max'].used, 0);
     assert.equal(d.usage.active, true);
     assert.equal(d.checklist.items[0].status, 'complete');
     assert.equal(d.checklist.items[0].evidence, 'Growth · Active');

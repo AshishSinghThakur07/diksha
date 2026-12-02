@@ -757,15 +757,17 @@ const assertNoActiveResourceReference = async (instituteId, file) => {
     });
   }
 
-  const [usedAsAvatar, usedAsBranding] = await Promise.all([
+  const [usedAsAvatar, usedAsBranding, managedBranding] = await Promise.all([
     User.exists({ instituteId, status: 'active', 'profile.avatarFileId': file._id }),
     Institute.exists({
       _id: instituteId,
       $or: [{ 'branding.logoFileId': file._id }, { 'branding.faviconFileId': file._id }],
     }),
+    File.db.pool.query('SELECT 1 FROM institute_brand_profiles WHERE institute_id = $1 AND $2 IN (logo_file_id, favicon_file_id)',
+      [String(instituteId), String(file._id)]),
   ]);
 
-  if (usedAsAvatar || usedAsBranding) {
+  if (usedAsAvatar || usedAsBranding || managedBranding.rowCount) {
     throw new AppError(409, 'File is currently referenced as an active profile avatar or branding asset.', {
       code: 'FILE_IN_USE',
     });

@@ -60,7 +60,8 @@ describe('institute access control', () => {
     ownerB = await User.create(member(instB._id, 'owner', 'Beta Owner'));
 
     // 'super_admin' is the platform role (canonical SUPER_ADMIN, see authorization/roles.js).
-    platformAdmin = await User.create(member(instA._id, 'super_admin', 'Platform Admin'));
+    const platform = await Institute.create({ name: 'DIKSHA Platform', slug: 'diksha-platform' });
+    platformAdmin = await User.create(member(platform._id, 'super_admin', 'Platform Admin'));
   });
 
   describe('unauthenticated', () => {
@@ -102,7 +103,7 @@ describe('institute access control', () => {
 
       const list = await call('GET', '/api/institutes', { cookie });
       assert.equal(list.status, 200);
-      assert.equal(list.body.data.total, 2);
+      assert.equal(list.body.data.total, 3);
 
       const created = await call('POST', '/api/institutes', {
         cookie,

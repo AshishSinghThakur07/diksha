@@ -146,6 +146,7 @@ const instituteSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    sessionsRevokedAt: { type: Date },
 
     // Contact, Address, Branding, Settings
     contact:  { type: contactSchema,  default: () => ({}) },

@@ -14,9 +14,11 @@
 const Branch = require('../models/Branch');
 const User = require('../models/User');
 const Student = require('../models/Student');
+const Batch = require('../models/Batch');
+const StorageQuota = require('../models/StorageQuota');
 const AppError = require('../utils/AppError');
 const { ENTITLEMENT_CATALOG, ENTITLEMENT_KEYS } = require('./catalog');
-const { resolveFromRows, loadPlanEntitlementRows } = require('./entitlements');
+const { resolveInstituteEntitlements, loadPlanEntitlementRows } = require('./entitlements');
 
 const METERS = new Map();
 
@@ -39,6 +41,11 @@ registerMeter('branches', (instituteId) => Branch.countDocuments({ status: { $ne
 registerMeter('students', (instituteId) => Student.countDocuments({ status: { $in: Student.OCCUPYING_STATUSES }, archivedAt: null }).byTenant(instituteId));
 registerMeter('tutors', (instituteId) => User.countDocuments({ instituteId, role: 'teacher', status: { $in: OCCUPYING_USER_STATUSES } }));
 registerMeter('admins', (instituteId) => User.countDocuments({ instituteId, role: { $in: ['owner', 'admin'] }, status: { $in: OCCUPYING_USER_STATUSES } }));
+registerMeter('batches', (instituteId) => Batch.countDocuments({ archivedAt: null }).byTenant(instituteId));
+registerMeter('storage', async (instituteId) => {
+  const quota = await StorageQuota.findOne({}).byTenant(instituteId).lean();
+  return Math.ceil((quota?.usedBytes || 0) / (1024 * 1024));
+});
 
 /** Current usage for a meter name, or null when no such meter exists. */
 const getUsage = async (instituteId, meterName) => {
@@ -58,6 +65,11 @@ const getUsageForEntitlement = async (instituteId, key) => {
 /** Usage of every metered numeric entitlement, in parallel: { 'branches.max': 3, 'storage.max': null, … }. */
 const getUsageSnapshot = async (instituteId) => {
   const keys = ENTITLEMENT_KEYS.filter((k) => ENTITLEMENT_CATALOG[k].type === 'number');
+  if (Branch.db.inTransaction) {
+    const snapshot = {};
+    for (const key of keys) snapshot[key] = await getUsageForEntitlement(instituteId, key);
+    return snapshot;
+  }
   const values = await Promise.all(keys.map((k) => getUsageForEntitlement(instituteId, k)));
   return Object.fromEntries(keys.map((k, i) => [k, values[i]]));
 };
@@ -69,7 +81,7 @@ const getUsageSnapshot = async (instituteId) => {
  */
 const assertUsageFitsPlan = async (instituteId, targetPlan, { force = false } = {}) => {
   if (force) return;
-  const resolved = resolveFromRows(await loadPlanEntitlementRows(targetPlan._id));
+  const resolved = await resolveInstituteEntitlements(instituteId, await loadPlanEntitlementRows(targetPlan._id));
   const usage = await getUsageSnapshot(instituteId);
   const conflicts = [];
   for (const [key, used] of Object.entries(usage)) {

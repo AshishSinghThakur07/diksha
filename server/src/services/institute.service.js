@@ -4,7 +4,7 @@
 
 const Institute = require('../models/Institute');
 const { STATUS } = require('../utils/schema/baseSchema');
-const { setInstituteAuditContext } = require('./platform/audit');
+const { instituteDetail, changeStatus } = require('./platform/institutes');
 
 /**
  * Create a new institute
@@ -65,15 +65,19 @@ const listInstitutes = async (filters = {}, pagination = {}) => {
  * @returns {Promise<Institute|null>}
  */
 const updateInstitute = async (id, data) => {
-  const update = () => Institute.findByIdAndUpdate(
+  const update = (fields) => Institute.findByIdAndUpdate(
     id,
-    { $set: data },
+    { $set: fields },
     { new: true, runValidators: true }
   );
-  if (data.status === undefined) return update();
-  return Institute.db.transactionForCollection('institutes', async (client) => {
-    await setInstituteAuditContext(client, data.updatedBy, 'Institute profile status updated');
-    return update();
+  const { status, ...profile } = data;
+  if (status === undefined) return update(profile);
+  return Institute.db.transactionForCollection('institutes', async () => {
+    const before = await instituteDetail(id);
+    if (before.status !== status) {
+      await changeStatus(id, { status, expectedStatus: before.status, reason: 'Institute profile status updated' }, String(data.updatedBy));
+    }
+    return update(profile);
   });
 };
 
@@ -83,13 +87,12 @@ const updateInstitute = async (id, data) => {
  * @returns {Promise<Institute|null>}
  */
 const archiveInstitute = async (id, actor) => {
-  return Institute.db.transactionForCollection('institutes', async (client) => {
-    await setInstituteAuditContext(client, actor, 'Institute archived');
-    return Institute.findByIdAndUpdate(
-    id,
-    { $set: { status: STATUS.ARCHIVED } },
-    { new: true }
-    );
+  return Institute.db.transactionForCollection('institutes', async () => {
+    const before = await instituteDetail(id);
+    if (before.status !== STATUS.ARCHIVED) {
+      await changeStatus(id, { status: STATUS.ARCHIVED, expectedStatus: before.status, reason: 'Institute archived' }, String(actor));
+    }
+    return Institute.findById(id);
   });
 };
 

@@ -21,4 +21,5 @@ module.exports = Object.freeze({
 
   platformPlans: '/platform/plans',
   platformSubscriptions: '/platform/subscriptions',
+  platformInstitutes: '/platform/institutes',
 });

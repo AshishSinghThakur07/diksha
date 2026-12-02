@@ -20,6 +20,7 @@ const DEV_PLANS = [
     billingInterval: 'monthly', priceMinor: 0, currency: 'INR', trialDays: 0,
     entitlements: {
       'branches.max': 1, 'students.max': 50, 'tutors.max': 5, 'admins.max': 2, 'storage.max': 512,
+      'batches.max': null, 'white_label.enabled': true,
       'online_classes.enabled': NONE, 'advanced_reports.enabled': NONE, 'ai_assistant.enabled': NONE,
     },
   },
@@ -29,6 +30,7 @@ const DEV_PLANS = [
     billingInterval: 'monthly', priceMinor: 99900, currency: 'INR', trialDays: 14,
     entitlements: {
       'branches.max': 3, 'students.max': 300, 'tutors.max': 25, 'admins.max': 5, 'storage.max': 5120,
+      'batches.max': null, 'white_label.enabled': true,
       'online_classes.enabled': true, 'advanced_reports.enabled': NONE, 'ai_assistant.enabled': NONE,
     },
   },
@@ -38,6 +40,7 @@ const DEV_PLANS = [
     billingInterval: 'monthly', priceMinor: 299900, currency: 'INR', trialDays: 14,
     entitlements: {
       'branches.max': 10, 'students.max': 2000, 'tutors.max': 100, 'admins.max': 20, 'storage.max': 51200,
+      'batches.max': null, 'white_label.enabled': true,
       'online_classes.enabled': true, 'advanced_reports.enabled': true, 'ai_assistant.enabled': NONE,
     },
   },
@@ -47,6 +50,7 @@ const DEV_PLANS = [
     billingInterval: 'yearly', priceMinor: null, currency: 'INR', trialDays: 0,
     entitlements: {
       'branches.max': null, 'students.max': null, 'tutors.max': null, 'admins.max': null, 'storage.max': null,
+      'batches.max': null, 'white_label.enabled': true,
       'online_classes.enabled': true, 'advanced_reports.enabled': true, 'ai_assistant.enabled': true,
     },
   },

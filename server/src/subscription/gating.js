@@ -17,10 +17,11 @@
 // by the entitlements endpoint. The client may mirror these answers for UX, but the server is the only enforcement.
 
 const Subscription = require('../models/Subscription');
+const Plan = require('../models/Plan');
 const AppError = require('../utils/AppError');
 const { decide } = require('../authorization/accessContext');
 const { catalogEntry } = require('./catalog');
-const { resolveFromRows } = require('./entitlements');
+const { resolveFromRows, applyOverrides } = require('./entitlements');
 const { computeState } = require('./state');
 const { getUsageForEntitlement } = require('./usage');
 const clock = require('./clock');
@@ -32,25 +33,24 @@ const clock = require('./clock');
  * just ended reports TRIAL_EXPIRED rather than a generic "no subscription".
  */
 const loadSubscriptionContext = async (instituteId, now = clock.now()) => {
-  const [row] = await Subscription.aggregate([
-    { $sort: { createdAt: -1, _id: -1 } },
-    { $limit: 1 },
-    { $lookup: { from: 'plans', localField: 'planId', foreignField: '_id', as: 'plan' } },
-    { $lookup: { from: 'plan_entitlements', localField: 'planId', foreignField: 'planId', as: 'rows' } },
-  ]).option({ tenantId: instituteId });
-
-  const subscription = row ? { ...row } : null;
-  if (subscription) {
-    delete subscription.plan;
-    delete subscription.rows;
-  }
+  const { rows: [row] } = await Subscription.db.pool.query(`SELECT s.*, to_jsonb(p) AS plan_record,
+    COALESCE((SELECT jsonb_agg(jsonb_build_object('key', key, 'enabled', enabled, 'limit', "limit", 'unlimited', unlimited))
+      FROM plan_entitlements WHERE plan_id = p.id), '[]') AS plan_rows,
+    COALESCE((SELECT jsonb_agg(jsonb_build_object('key', key, 'value', value))
+      FROM institute_entitlement_overrides WHERE institute_id = s.institute_id), '[]') AS overrides
+    FROM subscriptions s LEFT JOIN plans p ON p.id = s.plan_id WHERE s.institute_id = $1
+    ORDER BY s.created_at DESC NULLS LAST, s.id DESC LIMIT 1`, [String(instituteId)]);
+  const subscription = row ? Subscription.collection.decode(row) : null;
   const state = computeState(subscription, now);
-  const plan = row && row.plan && row.plan[0] ? row.plan[0] : null;
+  const plan = row?.plan_record ? Plan.collection.decode(row.plan_record) : null;
+  const entitlements = plan ? applyOverrides(row.plan_rows.map(({ key, enabled, limit, unlimited }) => ({
+    key, enabled, limit: unlimited ? null : (limit ?? undefined),
+  })), row.overrides) : resolveFromRows();
   return {
     instituteId: String(instituteId),
     subscription,
     plan,
-    entitlements: resolveFromRows(plan && row ? row.rows : []),
+    entitlements,
     state,
     active: state.isEntitled && !!plan, // nothing is granted without BOTH an entitled state and a plan
   };

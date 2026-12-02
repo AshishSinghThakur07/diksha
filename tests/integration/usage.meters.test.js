@@ -94,7 +94,7 @@ describe('meters count real documents, per tenant', () => {
   test('an institute with no data uses zero', async () => {
     const empty = await createInstitute();
     const snapshot = await usage.getUsageSnapshot(empty._id);
-    assert.deepEqual(snapshot, { 'branches.max': 0, 'students.max': 0, 'tutors.max': 0, 'admins.max': 0, 'storage.max': null });
+    assert.deepEqual(snapshot, { 'branches.max': 0, 'students.max': 0, 'tutors.max': 0, 'admins.max': 0, 'storage.max': 0, 'batches.max': 0 });
   });
 });
 
@@ -104,8 +104,9 @@ describe('looking usage up', () => {
     assert.equal(await usage.getUsage(w.A._id, '__proto__'), null);
   });
 
-  test('an entitlement without a meter (storage) or a boolean one is unmetered → null', async () => {
-    assert.equal(await usage.getUsageForEntitlement(w.A._id, 'storage.max'), null);
+  test('storage and batch usage are measured, while a boolean entitlement returns null', async () => {
+    assert.equal(await usage.getUsageForEntitlement(w.A._id, 'storage.max'), 0);
+    assert.equal(await usage.getUsageForEntitlement(w.A._id, 'batches.max'), 0);
     assert.equal(await usage.getUsageForEntitlement(w.A._id, 'ai_assistant.enabled'), null);
     assert.equal(await usage.getUsageForEntitlement(w.A._id, 'unknown.max'), null);
   });
@@ -119,19 +120,19 @@ describe('looking usage up', () => {
 
   test('the snapshot covers every numeric entitlement', async () => {
     assert.deepEqual(await usage.getUsageSnapshot(w.A._id), {
-      'branches.max': 3, 'students.max': 0, 'tutors.max': 1, 'admins.max': 4, 'storage.max': null,
+      'branches.max': 3, 'students.max': 0, 'tutors.max': 1, 'admins.max': 4, 'storage.max': 0, 'batches.max': 0,
     });
   });
 });
 
 describe('registering meters (the extension point for future modules)', () => {
   test('a new module registers its own meter; duplicates need an explicit replace', async () => {
-    usage.registerMeter('batches', async () => 7);
-    assert.equal(usage.hasMeter('batches'), true);
-    assert.equal(await usage.getUsage(w.A._id, 'batches'), 7);
-    assert.throws(() => usage.registerMeter('batches', async () => 8), /already registered/);
-    usage.registerMeter('batches', async () => 8, { replace: true });
-    assert.equal(await usage.getUsage(w.A._id, 'batches'), 8);
+    usage.registerMeter('classrooms', async () => 7);
+    assert.equal(usage.hasMeter('classrooms'), true);
+    assert.equal(await usage.getUsage(w.A._id, 'classrooms'), 7);
+    assert.throws(() => usage.registerMeter('classrooms', async () => 8), /already registered/);
+    usage.registerMeter('classrooms', async () => 8, { replace: true });
+    assert.equal(await usage.getUsage(w.A._id, 'classrooms'), 8);
   });
 
   test('bad registrations are programmer errors', () => {

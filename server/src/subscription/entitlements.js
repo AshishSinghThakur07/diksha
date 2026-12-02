@@ -2,8 +2,8 @@
 // Plan entitlements: validation of what a platform admin submits, replacement of a plan's set, and the pure
 // resolution from stored rows to "the value of every catalog key".
 //
-// Resolution rule (deny by default): a key a plan does not define resolves to  boolean → false,  numeric → 0.
-// An explicit `limit: null` means UNLIMITED. A corrupt row (missing value) resolves to the denying default.
+// Missing keys resolve to false or zero. Existing plans keep their previous uncapped batch and
+// unmetered plan-storage behavior until those limits are configured. A null limit means unlimited.
 
 const PlanEntitlement = require('../models/PlanEntitlement');
 const AppError = require('../utils/AppError');
@@ -14,7 +14,7 @@ const { ENTITLEMENT_CATALOG, ENTITLEMENT_KEYS, MAX_LIMIT, catalogEntry } = requi
  * @param {Array<{key:string,type:string,enabled?:boolean,limit?:number|null}>} rows
  * @returns {Record<string, {type:'boolean',enabled:boolean} | {type:'number',limit:number|null}>}
  */
-const resolveFromRows = (rows = []) => {
+const resolveFromRows = (rows = [], { existingPlan = false } = {}) => {
   const byKey = new Map(rows.map((r) => [r.key, r]));
   const out = {};
   for (const key of ENTITLEMENT_KEYS) {
@@ -22,7 +22,7 @@ const resolveFromRows = (rows = []) => {
     const row = byKey.get(key);
     if (entry.type === 'boolean') {
       out[key] = { type: 'boolean', enabled: !!row && row.enabled === true };
-    } else if (row && row.limit === null) {
+    } else if ((row && row.limit === null) || (!row && existingPlan && entry.defaultLimit === null)) {
       out[key] = { type: 'number', limit: null }; // explicit unlimited
     } else {
       out[key] = { type: 'number', limit: row && Number.isInteger(row.limit) && row.limit >= 0 ? row.limit : 0 };
@@ -81,6 +81,23 @@ const parseEntitlementInput = (input) => {
 /** Load a plan's stored rows. */
 const loadPlanEntitlementRows = (planId) => PlanEntitlement.find({ planId }).lean();
 
+async function resolveInstituteEntitlements(instituteId, rows) {
+  const { rows: overrides } = await PlanEntitlement.db.pool.query(
+    'SELECT key, value FROM institute_entitlement_overrides WHERE institute_id = $1', [String(instituteId)]);
+  return applyOverrides(rows, overrides);
+}
+
+function applyOverrides(rows, overrides) {
+  const entitlements = resolveFromRows(rows, { existingPlan: true });
+  for (const { key, value } of overrides) {
+    if (!Object.hasOwn(entitlements, key)) continue;
+    entitlements[key] = entitlements[key].type === 'boolean'
+      ? { type: 'boolean', enabled: value === true }
+      : { type: 'number', limit: value };
+  }
+  return entitlements;
+}
+
 /** Rows for many plans in ONE query → Map<planIdString, rows[]>. */
 const loadRowsForPlans = async (planIds) => {
   if (planIds.length === 0) return new Map();
@@ -120,6 +137,8 @@ const replacePlanEntitlements = async (planId, rows) => {
 
 module.exports = {
   resolveFromRows,
+  resolveInstituteEntitlements,
+  applyOverrides,
   toEntitlementList,
   parseEntitlementInput,
   loadPlanEntitlementRows,

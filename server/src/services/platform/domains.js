@@ -5,6 +5,7 @@ const { randomBytes } = require('node:crypto');
 const mongoose = require('mongoose');
 const AppError = require('../../utils/AppError');
 const { logEvent } = require('./audit');
+const { readConfiguration } = require('./configuration');
 
 const resolver = new Resolver({ timeout: 2000, tries: 2 });
 
@@ -58,6 +59,7 @@ function isReady(row, now = Date.now()) {
 function domainView(row) {
   return row ? {
     hostname: row.hostname, status: row.status === 'ready' && !isReady(row) ? 'recheck_required' : row.status,
+    challengeExpiresAt: row.challenge_expires_at, challengeExpired: !row.dns_verified_at && new Date(row.challenge_expires_at) <= new Date(),
     lastCheckedAt: row.last_checked_at, certificateExpiresAt: row.expires_cert_at,
     txtHost: proofName(row.hostname), txtValue: proofValue(row.challenge), cnameTarget: ingressTarget(),
   } : null;
@@ -74,14 +76,29 @@ async function requestDomain(id, input, actor) {
   if (!hostname || hostname.split('.').length < 3 || /\.(local|localhost|internal|test|invalid|example|onion)$/.test(hostname) ||
     hostname === ingressTarget() || configured.includes(hostname)) throw AppError.badRequest('Enter a custom public subdomain, such as learn.yourschool.in.');
   return mongoose.connection.runTransaction(async (client) => {
-    const { rows: [row] } = await client.query(`INSERT INTO institute_domains (institute_id, hostname, challenge)
-      VALUES ($1,$2,$3) ON CONFLICT (institute_id) DO NOTHING RETURNING *`, [id, hostname, randomBytes(24).toString('hex')]);
+    const { domainChallengeHours } = await readConfiguration();
+    const { rows: [row] } = await client.query(`INSERT INTO institute_domains (institute_id, hostname, challenge, challenge_expires_at)
+      VALUES ($1,$2,$3,now() + $4 * interval '1 hour') ON CONFLICT (institute_id) DO NOTHING RETURNING *`,
+    [id, hostname, randomBytes(24).toString('hex'), domainChallengeHours]);
     if (!row) {
       const previous = await getDomain(id);
       if (previous?.hostname === hostname) return domainView(previous);
       throw AppError.conflict('Remove the current custom domain before registering a different one.');
     }
     await logEvent(client, id, actor, 'domain.requested', { hostname });
+    return domainView(row);
+  });
+}
+
+function renewChallenge(id, actor) {
+  return mongoose.connection.runTransaction(async (client) => {
+    const { domainChallengeHours } = await readConfiguration();
+    const { rows: [row] } = await client.query(`UPDATE institute_domains SET challenge = $2,
+      challenge_expires_at = now() + $3 * interval '1 hour', last_checked_at = NULL WHERE institute_id = $1
+      AND dns_verified_at IS NULL AND challenge_expires_at <= now() RETURNING *`,
+    [id, randomBytes(24).toString('hex'), domainChallengeHours]);
+    if (!row) throw AppError.conflict('A DNS challenge can be renewed after it expires.');
+    await logEvent(client, id, actor, 'domain.challenge_renewed', { hostname: row.hostname });
     return domainView(row);
   });
 }
@@ -105,11 +122,15 @@ async function verifyDomain(id, actor) {
     throw new AppError(429, 'Wait 15 seconds between verification checks.');
   }
   const started = new Date();
+  if (!row.dns_verified_at && new Date(row.challenge_expires_at) <= started) {
+    throw AppError.conflict('This DNS challenge expired. Renew the challenge and replace your TXT record.');
+  }
   const { status, expires } = await runCheck(row);
   return mongoose.connection.runTransaction(async (client) => {
     const { rows: [updated] } = await client.query(`UPDATE institute_domains SET status = $3, expires_cert_at = $4,
       last_checked_at = $5, dns_verified_at = CASE WHEN $3 = 'awaiting_dns' THEN NULL ELSE COALESCE(dns_verified_at, $5) END
-      WHERE institute_id = $1 AND challenge = $2 AND (last_checked_at IS NULL OR last_checked_at < $5) RETURNING *`,
+      WHERE institute_id = $1 AND challenge = $2 AND (dns_verified_at IS NOT NULL OR challenge_expires_at > clock_timestamp())
+      AND (last_checked_at IS NULL OR last_checked_at < $5) RETURNING *`,
     [id, row.challenge, status, expires, started]);
     if (!updated) throw AppError.conflict('The custom domain changed during verification.');
     if (actor || row.status !== status) await logEvent(client, id, actor, 'domain.checked', { hostname: row.hostname, status });
@@ -133,13 +154,14 @@ async function resolveRequestDomain(req) {
   if (typeof raw !== 'string') return null;
   const host = normalizeHostname(raw.replace(/:\d+$/, ''));
   const central = centralHosts();
-  if (!host) return process.env.NODE_ENV === 'production' && central.length ? { ready: false } : null;
+  const restrictUnknownHosts = process.env.NODE_ENV === 'production' || central.length > 0;
+  if (!host) return process.env.NODE_ENV === 'production' ? { ready: false } : null;
   if (central.includes(host)) return null;
   const { rows: [row] } = await mongoose.connection.pool.query(`SELECT d.institute_id, d.status, d.last_checked_at, d.expires_cert_at,
     i.status AS institute_status FROM institute_domains d JOIN institutes i ON i.id = d.institute_id
     WHERE d.hostname = $1 AND d.dns_verified_at IS NOT NULL`, [host]);
   if (row) return { hostname: host, instituteId: row.institute_id, ready: isReady(row) && row.institute_status === 'active' };
-  return central.length ? { ready: false } : null;
+  return restrictUnknownHosts ? { ready: false } : null;
 }
 
 function startDomainChecks() {
@@ -160,4 +182,4 @@ function startDomainChecks() {
   return () => clearInterval(timer);
 }
 
-module.exports = { requestDomain, verifyDomain, removeDomain, resolveRequestDomain, domainView, getDomain, ingressTarget, startDomainChecks, network };
+module.exports = { requestDomain, verifyDomain, renewChallenge, removeDomain, resolveRequestDomain, domainView, getDomain, ingressTarget, startDomainChecks, network };

@@ -23,6 +23,7 @@ const AppError = require('../utils/AppError');
 const { PERMISSIONS } = require('../authorization/permissions');
 const { batchScopeFilter } = require('../authorization/accessContext');
 const { loadScopedBranch } = require('./branch.policy');
+const { loadSubscriptionContext, planLimitError } = require('../subscription/gating');
 const { loadScopedStudent } = require('./student.policy');
 const { loadVerifiedTutor } = require('../batch/tutorContract');
 const { fullName: tutorFullName } = require('./tutor.dto');
@@ -132,7 +133,15 @@ const createBatch = async (access, body) => {
 
   let created;
   try {
-    created = await Batch.create(doc);
+    created = await Batch.db.transactionForCollection('batches', async () => {
+      const subscription = await loadSubscriptionContext(access.instituteId);
+      const limit = subscription.plan ? subscription.entitlements['batches.max'].limit : null;
+      if (limit !== null) {
+        const used = await Batch.countDocuments({ archivedAt: null }).byTenant(access.instituteId);
+        if (used >= limit) throw planLimitError('batches.max', limit, used);
+      }
+      return Batch.create(doc);
+    });
   } catch (err) {
     throw mapWriteError(err);
   }

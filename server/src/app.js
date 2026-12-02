@@ -50,6 +50,7 @@ const paymentRoutes = require('./routes/payment.routes');
 const billingRoutes = require('./routes/billing.routes');
 const platformOperations = require('./routes/platformOperations.routes');
 const customDomain = require('./middleware/customDomain.middleware');
+const { recordUsage } = require('./services/platform/usage');
 const noStore = require('./middleware/noStore');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 const AppError = require('./utils/AppError');
@@ -136,6 +137,7 @@ app.get('/api/health', (req, res) => {
 // ─── API ROUTES ────────────────────────────────────────────────────────────────
 app.use('/api/auth',       authRoutes);
 app.get('/api/public/branding', platformOperations.publicBranding);
+app.get('/api/public/branding-assets/:id', platformOperations.brandingAsset);
 app.use('/api/platform', platformOperations.platform);
 app.use('/api/workspace', platformOperations.workspace);
 app.use('/api/account',    accountRoutes);
@@ -159,13 +161,13 @@ app.use('/api/subjects',  subjectRoutes);
 app.use('/api/academic-sessions', academicSessionRoutes);
 app.use('/api/batches',   batchRoutes);
 app.use('/api/users',     userRoutes);
-app.use('/api/timetables', timetableRoutes);
+app.use('/api/timetables', recordUsage, timetableRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/attendance-analytics', attendanceAnalyticsRoutes);
 app.use('/api/announcements', announcementRoutes);
 app.use('/api/communities', communityRoutes);
 app.use('/api/files', fileRoutes);
-app.use('/api/study-materials', studyMaterialRoutes);
+app.use('/api/study-materials', recordUsage, studyMaterialRoutes);
 app.use('/api/assignments', assignmentRoutes);
 app.use('/api/submissions', submissionRoutes);
 app.use('/api/notifications', notificationRoutes);
@@ -173,14 +175,14 @@ app.use('/api/questions', questionRoutes);
 app.use('/api/question-banks', questionBankRoutes);
 app.use('/api/mcq-engine', mcqEngineRoutes);
 app.use('/api/question-engine', questionEngineRoutes);
-app.use('/api/assessments', assessmentRoutes);
+app.use('/api/assessments', recordUsage, assessmentRoutes);
 app.use('/api/assessment-attempts', assessmentAttemptRoutes);
 app.use('/api/evaluations', evaluationRoutes);
 app.use('/api/quizzes', quizRoutes);
 app.use('/api/results', resultRoutes);
 app.use('/api/student-analytics', studentAnalyticsRoutes);
 app.use('/api/batch-analytics', batchAnalyticsRoutes);
-app.use('/api/fees', feeRoutes);
+app.use('/api/fees', recordUsage, feeRoutes);
 app.use('/api/payments', paymentRoutes);
 
 // ─── ERROR HANDLING ────────────────────────────────────────────────────────────

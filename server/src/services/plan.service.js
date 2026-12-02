@@ -47,7 +47,7 @@ const toPlanDTO = (plan, entitlementRows, { includeAdminFields = false, inUse = 
   priceFormatted: plan.priceMinor === null || plan.priceMinor === undefined ? null : formatMoney(plan.priceMinor, plan.currency),
   trialDays: plan.trialDays || 0,
   sortOrder: plan.sortOrder === undefined ? 100 : plan.sortOrder,
-  entitlements: toEntitlementList(resolveFromRows(entitlementRows)),
+  entitlements: toEntitlementList(resolveFromRows(entitlementRows, { existingPlan: true })),
   ...(includeAdminFields ? { inUse, createdAt: plan.createdAt, updatedAt: plan.updatedAt } : {}),
 });
 

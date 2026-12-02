@@ -88,14 +88,15 @@ describe('what it says', () => {
     assert.deepEqual(d.trial, { active: false, daysLeft: null, endsAt: null });
 
     const e = byKey(res);
-    assert.deepEqual(Object.keys(e).sort(), ['admins.max', 'advanced_reports.enabled', 'ai_assistant.enabled', 'branches.max', 'online_classes.enabled', 'storage.max', 'students.max', 'tutors.max']);
+    assert.deepEqual(Object.keys(e).sort(), ['admins.max', 'advanced_reports.enabled', 'ai_assistant.enabled', 'batches.max', 'branches.max',
+      'online_classes.enabled', 'storage.max', 'students.max', 'tutors.max', 'white_label.enabled']);
     assert.deepEqual({ limit: e['branches.max'].limit, used: e['branches.max'].used, remaining: e['branches.max'].remaining, atLimit: e['branches.max'].atLimit }, { limit: 5, used: 3, remaining: 2, atLimit: false });
     assert.deepEqual({ limit: e['students.max'].limit, unlimited: e['students.max'].unlimited, remaining: e['students.max'].remaining }, { limit: null, unlimited: true, remaining: null });
     assert.deepEqual({ used: e['tutors.max'].used, atLimit: e['tutors.max'].atLimit }, { used: 1, atLimit: true });
     assert.equal(e['ai_assistant.enabled'].enabled, true);
     assert.equal(e['online_classes.enabled'].enabled, false); // not in the plan → off
-    assert.equal(e['storage.max'].used, null); // not metered yet — reported as unknown, not 0
-    assert.equal(e['storage.max'].limit, 0);
+    assert.equal(e['storage.max'].used, 0);
+    assert.equal(e['storage.max'].limit, null);
   });
 
   test('usage is the institute\'s own, counted now', async () => {

@@ -23,7 +23,7 @@ describe('catalog invariants', () => {
       assert.ok(['boolean', 'number'].includes(ENTITLEMENT_CATALOG[key].type), key);
     }
     assert.equal(ENTITLEMENT_CATALOG['branches.max'].meter, 'branches');
-    assert.equal(ENTITLEMENT_CATALOG['storage.max'].meter, null); // nothing can count storage yet
+    assert.equal(ENTITLEMENT_CATALOG['storage.max'].meter, 'storage');
   });
 
   test('prototype keys are not catalog keys', () => {

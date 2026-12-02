@@ -174,7 +174,13 @@ describe('deny by default when the data is not trustworthy', () => {
     const plan = await planWith({ 'ai_assistant.enabled': true });
     await subscribe(w.A._id, plan);
     await assert.rejects(Plan.deleteOne({ _id: plan._id }).exec(), { code: '23503' });
-    t.mock.method(Plan.collection, 'candidates', async () => []);
+    const pool = Subscription.db.pool;
+    const query = pool.query.bind(pool);
+    t.mock.method(pool, 'query', async (sql, values) => {
+      const result = await query(sql, values);
+      if (sql.includes('AS plan_record')) result.rows[0].plan_record = null;
+      return result;
+    });
     const ctx = await gating.loadSubscriptionContext(w.A._id);
     assert.equal(ctx.active, false);
     assert.equal(await code(gating.assertEntitlement(access(w.A._id), 'ai_assistant.enabled')), 'SUBSCRIPTION_REQUIRED');
@@ -190,8 +196,12 @@ describe('deny by default when the data is not trustworthy', () => {
     assert.equal(gating.getLimit(ctx, 'branches.max'), 0);
   });
 
-  test('a meter that cannot answer denies instead of allowing', async () => {
-    await subscribe(w.A._id, await planWith({ 'storage.max': 100 })); // storage has no meter yet
+  test('a meter that cannot answer denies instead of allowing', async (context) => {
+    await subscribe(w.A._id, await planWith({ 'storage.max': 100 }));
+    const StorageQuota = src('models/StorageQuota');
+    context.mock.method(StorageQuota, 'findOne', () => ({ byTenant: () => ({
+      lean: async () => ({ usedBytes: -1048576 }),
+    }) }));
     const result = await gating.checkLimit(access(w.A._id), 'storage.max');
     assert.deepEqual({ allowed: result.allowed, reason: result.reason }, { allowed: false, reason: 'USAGE_UNKNOWN' });
     assert.equal(await code(gating.assertCapacity(access(w.A._id), 'storage.max')), 'USAGE_UNKNOWN');

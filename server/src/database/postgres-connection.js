@@ -13,6 +13,10 @@ class PostgresConnection extends mongoose.Connection {
     return this.sessions.getStore() || this.connectionPool;
   }
 
+  get inTransaction() {
+    return Boolean(this.sessions.getStore());
+  }
+
   async openDatabase(connectionString, schema = 'public') {
     if (!connectionString) throw new Error('DATABASE_URL must identify a PostgreSQL database');
     if (!/^[a-z][a-z0-9_]*$/.test(schema)) throw new Error('Invalid PostgreSQL schema');

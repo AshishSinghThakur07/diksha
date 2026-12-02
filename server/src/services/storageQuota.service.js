@@ -9,6 +9,7 @@ const { FILE_CATEGORIES } = File;
 const { PERMISSIONS, roleHasPermission } = require('../authorization/permissions');
 const { ROLES } = require('../authorization/roles');
 const AppError = require('../utils/AppError');
+const { loadSubscriptionContext } = require('../subscription/gating');
 
 const MB = 1024 * 1024;
 
@@ -26,6 +27,13 @@ const getEffectiveQuotaBytes = (institute) => {
     return Math.max(0, Number(configured));
   }
   return getEnvDefaultQuotaBytes();
+};
+
+const getPlanQuotaBytes = async (instituteId, institute) => {
+  const localLimit = getEffectiveQuotaBytes(institute || await Institute.findById(instituteId).select('settings.storageQuotaBytes').lean());
+  const context = await loadSubscriptionContext(instituteId);
+  const planLimit = context.plan ? context.entitlements['storage.max'].limit : null;
+  return planLimit === null ? localLimit : Math.min(localLimit, planLimit * MB);
 };
 
 const ensureQuotaRecord = async (instituteId, instituteDoc = null) => {
@@ -55,7 +63,7 @@ const ensureQuotaRecord = async (instituteId, instituteDoc = null) => {
  */
 const reserveQuota = async ({ instituteId, category, sizeBytes, institute = null }) => {
   const quotaDoc = await ensureQuotaRecord(instituteId, institute);
-  const effectiveLimit = institute ? getEffectiveQuotaBytes(institute) : quotaDoc.quotaBytes;
+  const effectiveLimit = await getPlanQuotaBytes(instituteId, institute);
   if (effectiveLimit !== quotaDoc.quotaBytes) {
     await StorageQuota.updateOne({ _id: quotaDoc._id }, { $set: { quotaBytes: effectiveLimit } }).byTenant(instituteId);
   }
@@ -65,7 +73,7 @@ const reserveQuota = async ({ instituteId, category, sizeBytes, institute = null
     {
       _id: quotaDoc._id,
       $expr: {
-        $lte: [{ $add: ['$usedBytes', sizeBytes] }, '$quotaBytes'],
+        $lte: [{ $add: ['$usedBytes', sizeBytes] }, effectiveLimit],
       },
     },
     {
@@ -177,7 +185,7 @@ const restoreSoftDeletedQuota = async ({ instituteId, file, institute = null }) 
   if (bytes <= 0) return null;
 
   const quotaDoc = await ensureQuotaRecord(instituteId, institute);
-  const effectiveLimit = institute ? getEffectiveQuotaBytes(institute) : quotaDoc.quotaBytes;
+  const effectiveLimit = await getPlanQuotaBytes(instituteId, institute);
   if (effectiveLimit !== quotaDoc.quotaBytes) {
     await StorageQuota.updateOne({ _id: quotaDoc._id }, { $set: { quotaBytes: effectiveLimit } }).byTenant(instituteId);
   }
@@ -189,7 +197,7 @@ const restoreSoftDeletedQuota = async ({ instituteId, file, institute = null }) 
       softDeletedBytes: { $gte: bytes },
       softDeletedFileCount: { $gte: 1 },
       $expr: {
-        $lte: [{ $add: ['$usedBytes', bytes] }, '$quotaBytes'],
+        $lte: [{ $add: ['$usedBytes', bytes] }, effectiveLimit],
       },
     },
     {
@@ -232,7 +240,7 @@ const getStorageUsage = async ({ access, institute = null }) => {
     institute ||
     (await Institute.findById(instituteId).select('settings.storageQuotaBytes settings.fileMaxUploadBytes').lean());
   const quotaDoc = await ensureQuotaRecord(instituteId, instDoc);
-  const effectiveQuota = getEffectiveQuotaBytes(instDoc);
+  const effectiveQuota = await getPlanQuotaBytes(instituteId, instDoc);
   if (effectiveQuota !== quotaDoc.quotaBytes) {
     quotaDoc.quotaBytes = effectiveQuota;
     await StorageQuota.updateOne({ _id: quotaDoc._id }, { $set: { quotaBytes: effectiveQuota } }).byTenant(instituteId);
@@ -332,7 +340,7 @@ const reconcileQuotaFromFiles = async ({ access, institute = null }) => {
   }
 
   const quotaDoc = await ensureQuotaRecord(instituteId, institute);
-  const effectiveQuota = getEffectiveQuotaBytes(institute);
+  const effectiveQuota = await getPlanQuotaBytes(instituteId, institute);
   const now = new Date();
   await StorageQuota.updateOne(
     { _id: quotaDoc._id },
