@@ -35,17 +35,17 @@ export const BatchDistributionChart = ({ data = [], hasOfficialResults = false }
           />
         ) : (
           <div className="h-64 w-full" role="region" aria-label="Batch Score Distribution">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer minWidth={0} debounce={80} width="100%" height="100%">
               <BarChart data={chartData} margin={{ top: 10, right: 16, left: -12, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="bucket" tick={{ fontSize: 11, fill: '#475569' }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#475569' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--ui-200))" />
+                <XAxis dataKey="bucket" tick={{ fontSize: 11, fill: 'rgb(var(--ui-600))' }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'rgb(var(--ui-600))' }} />
                 <Tooltip
                   formatter={(value, _name, item) => [`${value} (${item?.payload?.percentage ?? 0}%)`, 'Results']}
                   labelFormatter={(label, payload) => payload?.[0]?.payload?.label || label}
-                  contentStyle={{ fontSize: '12px', borderRadius: '8px', borderColor: '#cbd5e1' }}
+                  contentStyle={{ fontSize: '12px', borderRadius: '8px', borderColor: 'rgb(var(--ui-300))' }}
                 />
-                <Bar dataKey="count" name="Results Count" fill="#4f46e5" radius={[4, 4, 0, 0]} />
+                <Bar isAnimationActive={false} dataKey="count" name="Results Count" fill="rgb(var(--ui-900))" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

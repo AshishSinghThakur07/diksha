@@ -9,6 +9,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { formatCount } from '../../utils/dashboardPresentation';
+import { MotionEntrance } from '../ui/MotionEntrance';
 
 export const MetricGrid = ({ label, children, className = '' }) => (
   <dl aria-label={label} className={`grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4 ${className}`}>
@@ -33,8 +34,8 @@ export const MetricCard = ({ label, value, hint, tone = 'default', unavailable =
   const missing = unavailable || text === null;
 
   return (
-    <div className="relative rounded-xl border border-slate-200 bg-white p-4 shadow-card focus-within:ring-2 focus-within:ring-primary-500">
-      <dt className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+    <div className="relative min-w-0 rounded-xl border border-line bg-surface p-4 shadow-card focus-within:ring-2 focus-within:ring-primary-500">
+      <dt className="text-sm font-medium text-muted">
         {to ? (
           <Link to={to} className="focus:outline-none after:absolute after:inset-0 after:rounded-xl hover:underline">
             {label}
@@ -47,7 +48,9 @@ export const MetricCard = ({ label, value, hint, tone = 'default', unavailable =
         {missing ? (
           <span className="text-base font-medium text-slate-600">Unavailable</span>
         ) : (
-          <span className={`text-2xl font-bold tracking-tight ${TONES[tone] || TONES.default}`}>{text}</span>
+          <MotionEntrance className={`inline-block break-all text-3xl font-semibold tabular-nums tracking-tight ${TONES[tone] || TONES.default}`}>
+            {text}
+          </MotionEntrance>
         )}
         {missing && unavailableReason && <span className="mt-0.5 block text-xs text-slate-600">{unavailableReason}</span>}
         {!missing && hint && <span className="mt-0.5 block text-xs text-slate-600">{hint}</span>}

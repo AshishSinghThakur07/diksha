@@ -6,6 +6,7 @@ import { Card } from '../ui/Containers';
 
 export const StatCard = ({
   title,
+  label,
   value,
   subtitle,
   icon,
@@ -14,10 +15,10 @@ export const StatCard = ({
   ...props
 }) => (
   <Card hover className={twMerge('p-5 flex items-start justify-between gap-4', className)} {...props}>
-    <div>
-      <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider mb-1 select-none">{title}</p>
+    <div className="min-w-0">
+      <p className="mb-1 text-sm font-medium text-muted">{title || label}</p>
       <div className="flex items-baseline gap-2">
-        <h4 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">{value}</h4>
+        <p className="break-all text-2xl font-semibold tabular-nums tracking-tight text-ink sm:text-3xl">{value}</p>
         {trend && (
           <span className={clsx(
             'inline-flex items-center text-xs font-semibold px-1.5 py-0.5 rounded',
@@ -30,7 +31,7 @@ export const StatCard = ({
       {subtitle && <p className="text-xs text-slate-500 mt-1">{subtitle}</p>}
     </div>
     {icon && (
-      <div className="p-2.5 rounded-xl bg-primary-50 text-primary-600 shrink-0 text-xl">
+      <div aria-hidden="true" className="shrink-0 rounded-xl border border-line bg-canvas p-2.5 text-xl text-ink">
         {icon}
       </div>
     )}

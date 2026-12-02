@@ -55,7 +55,7 @@ export const DashboardFrame = ({ status, error, onRetry, skeleton, label = 'dash
   }
 
   return (
-    <div className={status === 'refreshing' ? 'opacity-60 transition-opacity' : ''} aria-busy={status === 'refreshing'}>
+    <div className={status === 'refreshing' ? 'opacity-80 transition-opacity' : ''} aria-busy={status === 'refreshing'}>
       {children}
     </div>
   );

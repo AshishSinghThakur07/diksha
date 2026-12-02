@@ -37,21 +37,21 @@ export const BatchAttendanceTrendChart = ({ data = [] }) => {
           />
         ) : (
           <div className="h-64 w-full" role="region" aria-label="Batch Attendance Trend">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer minWidth={0} debounce={80} width="100%" height="100%">
               <LineChart data={chartData} margin={{ top: 10, right: 16, left: -10, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="dateKey" tick={{ fontSize: 11, fill: '#475569' }} />
-                <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11, fill: '#475569' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--ui-200))" />
+                <XAxis dataKey="dateKey" tick={{ fontSize: 11, fill: 'rgb(var(--ui-600))' }} />
+                <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11, fill: 'rgb(var(--ui-600))' }} />
                 <Tooltip
                   formatter={(value) => [`${value}%`, 'Attendance %']}
-                  contentStyle={{ fontSize: '12px', borderRadius: '8px', borderColor: '#cbd5e1' }}
+                  contentStyle={{ fontSize: '12px', borderRadius: '8px', borderColor: 'rgb(var(--ui-300))' }}
                 />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
-                <Line
+                <Line isAnimationActive={false}
                   type="monotone"
                   dataKey="attendancePercentage"
                   name="Attendance %"
-                  stroke="#0f766e"
+                  stroke="rgb(var(--ui-900))"
                   strokeWidth={2.5}
                   dot={{ r: 3.5 }}
                 />

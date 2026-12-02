@@ -49,15 +49,15 @@ export const BatchComparisonChart = ({
             <EmptyState headingLevel={3} title="No batch data" description="Conducted sessions across batches will appear here." />
           ) : (
             <div className="h-64 w-full" role="region" aria-label={title}>
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer minWidth={0} debounce={80} width="100%" height="100%">
                 <BarChart data={batchChartData} margin={{ top: 10, right: 16, left: -10, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#475569' }} />
-                  <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11, fill: '#475569' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--ui-200))" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'rgb(var(--ui-600))' }} />
+                  <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11, fill: 'rgb(var(--ui-600))' }} />
                   <Tooltip formatter={(v, n) => [`${v}%`, n]} contentStyle={{ fontSize: '12px', borderRadius: '8px' }} />
                   <Legend wrapperStyle={{ fontSize: '12px' }} />
-                  <Bar dataKey="attendancePercentage" name="Attendance %" fill="#1d4ed8" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="absencePercentage" name="Absence %" fill="#e11d48" radius={[4, 4, 0, 0]} />
+                  <Bar isAnimationActive={false} dataKey="attendancePercentage" name="Attendance %" fill="rgb(var(--ui-900))" radius={[4, 4, 0, 0]} />
+                  <Bar isAnimationActive={false} dataKey="absencePercentage" name="Absence %" fill="rgb(var(--ui-600))" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -79,14 +79,14 @@ export const BatchComparisonChart = ({
             />
           ) : (
             <div className="h-64 w-full" role="region" aria-label="Subject-wise attendance chart">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer minWidth={0} debounce={80} width="100%" height="100%">
                 <BarChart data={subjectChartData} margin={{ top: 10, right: 16, left: -10, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#475569' }} />
-                  <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11, fill: '#475569' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--ui-200))" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'rgb(var(--ui-600))' }} />
+                  <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11, fill: 'rgb(var(--ui-600))' }} />
                   <Tooltip formatter={(v, n) => (n === 'Attendance %' ? [`${v}%`, n] : [v, n])} contentStyle={{ fontSize: '12px', borderRadius: '8px' }} />
                   <Legend wrapperStyle={{ fontSize: '12px' }} />
-                  <Bar dataKey="attendancePercentage" name="Attendance %" fill="#059669" radius={[4, 4, 0, 0]} />
+                  <Bar isAnimationActive={false} dataKey="attendancePercentage" name="Attendance %" fill="rgb(var(--ui-500))" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

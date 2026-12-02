@@ -17,10 +17,10 @@ import { Card } from '../ui';
 import { EmptyState } from '../data-display';
 
 const STATUS_COLORS = {
-  present: '#059669',
-  absent: '#e11d48',
-  late: '#d97706',
-  leave: '#0284c7',
+  present: 'rgb(var(--ui-900))',
+  absent: 'rgb(var(--ui-600))',
+  late: 'rgb(var(--ui-400))',
+  leave: 'rgb(var(--ui-500))',
 };
 
 export const AttendanceDistributionChart = ({
@@ -50,9 +50,9 @@ export const AttendanceDistributionChart = ({
             <EmptyState headingLevel={3} title="No marked attendance" description="Status share appears once records are marked." />
           ) : (
             <div className="h-64 w-full" role="region" aria-label={title}>
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer minWidth={0} debounce={80} width="100%" height="100%">
                 <PieChart>
-                  <Pie
+                  <Pie isAnimationActive={false}
                     data={pieData}
                     dataKey="count"
                     nameKey="name"
@@ -63,7 +63,7 @@ export const AttendanceDistributionChart = ({
                     paddingAngle={2}
                   >
                     {pieData.map((entry) => (
-                      <Cell key={entry.key} fill={STATUS_COLORS[entry.key] || '#64748b'} />
+                      <Cell key={entry.key} fill={STATUS_COLORS[entry.key] || 'rgb(var(--ui-400))'} />
                     ))}
                   </Pie>
                   <Tooltip formatter={(value, name) => [value, name]} />
@@ -85,17 +85,17 @@ export const AttendanceDistributionChart = ({
             <EmptyState headingLevel={3} title="No period breakdown" description="Periodic counts appear when sessions are conducted." />
           ) : (
             <div className="h-64 w-full" role="region" aria-label="Status Stacked Bar Chart">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer minWidth={0} debounce={80} width="100%" height="100%">
                 <BarChart data={stackedData} margin={{ top: 10, right: 16, left: -12, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#475569' }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#475569' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--ui-200))" />
+                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'rgb(var(--ui-600))' }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'rgb(var(--ui-600))' }} />
                   <Tooltip contentStyle={{ fontSize: '12px', borderRadius: '8px' }} />
                   <Legend wrapperStyle={{ fontSize: '12px' }} />
-                  <Bar dataKey="present" name="Present" stackId="a" fill={STATUS_COLORS.present} />
-                  <Bar dataKey="late" name="Late" stackId="a" fill={STATUS_COLORS.late} />
-                  <Bar dataKey="leave" name="Leave" stackId="a" fill={STATUS_COLORS.leave} />
-                  <Bar dataKey="absent" name="Absent" stackId="a" fill={STATUS_COLORS.absent} />
+                  <Bar isAnimationActive={false} dataKey="present" name="Present" stackId="a" fill={STATUS_COLORS.present} />
+                  <Bar isAnimationActive={false} dataKey="late" name="Late" stackId="a" fill={STATUS_COLORS.late} />
+                  <Bar isAnimationActive={false} dataKey="leave" name="Leave" stackId="a" fill={STATUS_COLORS.leave} />
+                  <Bar isAnimationActive={false} dataKey="absent" name="Absent" stackId="a" fill={STATUS_COLORS.absent} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

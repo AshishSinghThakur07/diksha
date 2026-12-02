@@ -13,7 +13,7 @@ export const DashboardSection = ({ title, description, action = null, children, 
         <Card.Body>
           <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
             <div className="min-w-0">
-              <h2 id={id} className="text-base font-semibold text-slate-900">{title}</h2>
+              <h2 id={id} className="text-lg font-semibold leading-tight tracking-tight text-ink">{title}</h2>
               {description && <p className="mt-0.5 text-sm text-slate-600">{description}</p>}
             </div>
             {action}

@@ -47,24 +47,24 @@ export const AttendanceTrendChart = ({
           <EmptyState headingLevel={3} title={emptyTitle} description={emptyDescription} />
         ) : (
           <div className="h-64 w-full" role="region" aria-label={title}>
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer minWidth={0} debounce={80} width="100%" height="100%">
               <LineChart data={chartData} margin={{ top: 10, right: 16, left: -10, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#475569' }} />
-                <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11, fill: '#475569' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--ui-200))" />
+                <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'rgb(var(--ui-600))' }} />
+                <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11, fill: 'rgb(var(--ui-600))' }} />
                 <Tooltip
                   formatter={(value, name) => (name === 'attendancePercentage' ? [`${value}%`, 'Attendance %'] : [value, name])}
-                  contentStyle={{ fontSize: '12px', borderRadius: '8px', borderColor: '#cbd5e1' }}
+                  contentStyle={{ fontSize: '12px', borderRadius: '8px', borderColor: 'rgb(var(--ui-300))' }}
                 />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
                 {threshold ? (
-                  <ReferenceLine y={Number(threshold)} stroke="#f59e0b" strokeDasharray="4 4" label={{ value: `${threshold}%`, position: 'insideTopRight', fontSize: 10, fill: '#b45309' }} />
+                  <ReferenceLine y={Number(threshold)} stroke="rgb(var(--ui-400))" strokeDasharray="4 4" label={{ value: `${threshold}%`, position: 'insideTopRight', fontSize: 10, fill: 'rgb(var(--ui-700))' }} />
                 ) : null}
-                <Line
+                <Line isAnimationActive={false}
                   type="monotone"
                   dataKey="attendancePercentage"
                   name="Attendance %"
-                  stroke="#1d4ed8"
+                  stroke="rgb(var(--ui-900))"
                   strokeWidth={2.5}
                   dot={{ r: 3 }}
                   activeDot={{ r: 5 }}

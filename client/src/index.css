@@ -117,6 +117,16 @@
   @media (forced-colors: active) {
     :where(button, a, input, select, textarea, summary):focus-visible { outline-color: Highlight; }
   }
+
+  .recharts-default-tooltip {
+    color: rgb(var(--ui-900));
+    background-color: rgb(var(--ui-surface)) !important;
+    border-color: rgb(var(--ui-200)) !important;
+    border-radius: var(--ui-radius-control);
+    box-shadow: var(--ui-shadow-hover);
+  }
+
+  .recharts-legend-item-text { color: rgb(var(--ui-900)) !important; }
 }
 
 @layer utilities {

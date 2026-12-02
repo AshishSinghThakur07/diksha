@@ -38,18 +38,18 @@ export const StudentQuestionTypeChart = ({ data = [] }) => {
           />
         ) : (
           <div className="h-64 w-full" role="region" aria-label="Question-Type Accuracy">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer minWidth={0} debounce={80} width="100%" height="100%">
               <BarChart data={chartData} margin={{ top: 10, right: 16, left: -10, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#475569' }} />
-                <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11, fill: '#475569' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--ui-200))" />
+                <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'rgb(var(--ui-600))' }} />
+                <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11, fill: 'rgb(var(--ui-600))' }} />
                 <Tooltip
                   formatter={(value, name) => [`${value}%`, name]}
-                  contentStyle={{ fontSize: '12px', borderRadius: '8px', borderColor: '#cbd5e1' }}
+                  contentStyle={{ fontSize: '12px', borderRadius: '8px', borderColor: 'rgb(var(--ui-300))' }}
                 />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
-                <Bar dataKey="accuracyRate" name="Accuracy %" fill="#2563eb" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="marksYieldRate" name="Marks Yield %" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                <Bar isAnimationActive={false} dataKey="accuracyRate" name="Accuracy %" fill="rgb(var(--ui-900))" radius={[4, 4, 0, 0]} />
+                <Bar isAnimationActive={false} dataKey="marksYieldRate" name="Marks Yield %" fill="rgb(var(--ui-400))" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
