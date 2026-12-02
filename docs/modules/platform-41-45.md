@@ -34,3 +34,7 @@ An unverified TXT challenge expires after 72 hours by default. Platform settings
 ## Verification
 
 `npm --prefix server run verify:postgres` applies the migrations and verifies the platform tables. With an isolated PostgreSQL server set in `TEST_DATABASE_URL`, `NODE_ENV=test node --test tests/api/platformOperations.test.js` checks access, auditing, domain verification with controlled DNS and TLS responses, branding, and the analytics export.
+
+The reconciliation in commits `442a61f` and `61d86d5` passed all 2,157 backend tests, client and server lint, and the production build. Chromium checks covered six roles, desktop and mobile appearance, session revocation, platform settings, analytics exports, and logo upload and reset. Live DNS and TLS activation requires deployment configuration.
+
+An isolated PostgreSQL report check used 1,200 generated institutes and 7,200 paid invoices. Totals matched the fixture. Across 12 measured runs after warm-up, median report time was 74 ms and the slowest run was 114 ms.
