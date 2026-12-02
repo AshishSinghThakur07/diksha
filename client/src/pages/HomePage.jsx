@@ -6,12 +6,13 @@ import { useAuth } from '../context/AuthContext';
 import { AppearanceControl } from '../components/ui/AppearanceControl';
 import { MotionEntrance } from '../components/ui/MotionEntrance';
 import { Tabs, tabId, tabPanelId } from '../components/ui/Tabs';
+import './marketing.css';
 
 const NAV = [['#workspace', 'Workspace'], ['#features', 'Features'], ['#faq', 'FAQ']];
 const wrapper = 'mx-auto w-full max-w-6xl px-5 sm:px-8';
 const linkStyle = 'rounded px-1 text-sm font-medium text-muted hover:text-ink focus-ring';
 const cta = 'inline-flex min-h-11 items-center justify-center rounded-[var(--ui-radius-control)] px-5 py-2.5 text-sm font-semibold transition-colors focus-ring';
-const solid = `${cta} bg-ink text-inverse hover:bg-slate-700`;
+const solid = `${cta} marketing-action`;
 const outline = `${cta} border border-line bg-surface text-ink hover:bg-canvas`;
 
 const previews = {
@@ -41,6 +42,8 @@ const FEATURES = [
   [Receipt, 'Fees and receipts', 'Track dues, installments, concessions and confirmed payments. Online checkout is available for configured institutes.'],
 ];
 
+const featureColors = ['orchid', 'sky', 'mint', 'peach', 'pink', 'lemon'];
+
 const ROLES = [
   ['Owners and administrators', 'Set up branches and batches, manage users and review academic and fee activity.'],
   ['Teachers', 'Work from assigned batches to mark attendance, share material and assess progress.'],
@@ -58,7 +61,7 @@ const FAQ = [
 function Mark() {
   return (
     <Link to="/" aria-label="DIKSHA home" className="inline-flex shrink-0 items-center gap-2 rounded-md focus-ring">
-      <span className="grid h-8 w-8 place-items-center rounded-[0.6rem] bg-ink text-sm font-bold text-inverse" aria-hidden="true">D</span>
+      <span className="marketing-action grid h-8 w-8 place-items-center rounded-[0.6rem] text-sm font-bold" aria-hidden="true">D</span>
       <span className="text-base font-bold tracking-tight text-ink">DIKSHA</span>
     </Link>
   );
@@ -81,7 +84,7 @@ function ProductPreview() {
             <p className="mb-3 text-xs font-semibold text-muted">Sample institute</p>
             <ul className="space-y-1.5">
               {Object.entries(previews).map(([id, { icon: Icon, label }]) => (
-                <li key={id} className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm ${mode === id ? 'bg-surface font-semibold text-ink' : 'text-muted'}`}>
+                <li key={id} className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm ${mode === id ? 'marketing-tint marketing-accent font-semibold' : 'text-muted'}`}>
                   <Icon size={16} aria-hidden="true" /> {label}
                 </li>
               ))}
@@ -91,7 +94,7 @@ function ProductPreview() {
             <Tabs tabs={tabs} value={mode} onChange={setMode} idPrefix="product-preview" label="Workspace examples" />
             <div role="tabpanel" id={tabPanelId('product-preview', mode)} aria-labelledby={tabId('product-preview', mode)} tabIndex={0} className="rounded-md pt-5 focus-ring">
               <div className="mb-4 flex items-start gap-3">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line bg-canvas"><CurrentIcon aria-hidden="true" size={17} /></span>
+                <span className="marketing-tint marketing-accent grid h-9 w-9 shrink-0 place-items-center rounded-lg"><CurrentIcon aria-hidden="true" size={17} /></span>
                 <div>
                   <h2 className="text-lg font-semibold text-ink">{current.title}</h2>
                   <p className="text-sm text-muted">{current.intro}</p>
@@ -119,7 +122,7 @@ export default function HomePage() {
   const startPath = user ? '/dashboard' : '/auth/signup';
   const startText = user ? 'Open dashboard' : 'Set up your institute';
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className="marketing min-h-screen bg-canvas text-ink">
       <a href="#home-main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3 focus-ring">Skip to content</a>
       <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-sm">
         <div className={`${wrapper} flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5`}>
@@ -151,11 +154,11 @@ export default function HomePage() {
       </header>
 
       <main id="home-main" tabIndex={-1}>
-        <div className="marketing-grid border-b border-line">
+        <div className="marketing-hero border-b border-line">
           <div className={`${wrapper} pb-12 pt-14 sm:pb-16 sm:pt-20 lg:pt-24`}>
             <MotionEntrance className="mx-auto mb-10 max-w-[55rem] text-center sm:mb-12">
-              <p className="mb-4 text-sm font-semibold text-muted">For coaching institutes in India</p>
-              <h1 className="mx-auto max-w-4xl text-balance text-[clamp(2.8rem,7vw,6rem)] font-semibold leading-[1.01] tracking-[-0.067em] text-ink">Run your coaching institute in one place.</h1>
+              <p className="marketing-accent mb-4 text-sm font-semibold">For coaching institutes in India</p>
+              <h1 className="mx-auto max-w-4xl text-balance text-[clamp(2.8rem,7vw,6rem)] font-semibold leading-[1.01] tracking-[-0.067em] text-ink">Run your coaching institute <span className="marketing-accent">in one place.</span></h1>
               <p className="mx-auto mt-6 max-w-xl text-pretty text-base leading-relaxed text-muted sm:text-lg">From admissions and attendance to assessments and fees, bring your team, students and parents into one connected workspace.</p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5">
                 <Link to={startPath} className={solid}>{startText}</Link>
@@ -172,9 +175,9 @@ export default function HomePage() {
             <p className="mt-3 text-base leading-relaxed text-muted">Keep academic and administrative work connected from the first enrollment to published results.</p>
           </div>
           <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map(([Icon, title, description]) => (
-              <article key={title} className="rounded-2xl border border-line bg-surface p-5 transition-shadow duration-200 hover:shadow-soft sm:p-6">
-                <span className="mb-5 grid h-10 w-10 place-items-center rounded-xl border border-line bg-canvas"><Icon size={19} aria-hidden="true" /></span>
+            {FEATURES.map(([Icon, title, description], index) => (
+              <article key={title} style={{ '--tile': `var(--m-${featureColors[index]})` }} className="marketing-feature rounded-2xl border border-line p-5 transition-shadow duration-200 hover:shadow-soft sm:p-6">
+                <span className="mb-5 grid h-10 w-10 place-items-center rounded-xl bg-surface/80"><Icon size={19} aria-hidden="true" /></span>
                 <h3 className="text-base font-semibold text-ink">{title}</h3>
                 <p className="mt-2 text-base leading-relaxed text-muted">{description}</p>
               </article>
@@ -226,8 +229,8 @@ export default function HomePage() {
         </section>
 
         <section className={`${wrapper} py-14 sm:py-20`}>
-          <div className="flex flex-col items-start justify-between gap-5 rounded-2xl border border-line bg-surface p-6 sm:flex-row sm:items-center sm:p-9">
-            <div className="flex items-start gap-3"><BadgeCheck size={22} aria-hidden="true" className="mt-1 shrink-0" /><h2 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Give your institute one place to work.</h2></div>
+          <div className="marketing-brand-block flex flex-col items-start justify-between gap-5 rounded-2xl p-6 sm:flex-row sm:items-center sm:p-9">
+            <div className="flex items-start gap-3"><BadgeCheck size={22} aria-hidden="true" className="mt-1 shrink-0" /><h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Give your institute one place to work.</h2></div>
             <Link to={startPath} className={`${solid} shrink-0`}>{startText}</Link>
           </div>
         </section>

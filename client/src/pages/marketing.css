@@ -1,0 +1,48 @@
+/* Only the public marketing route uses chromatic tokens. */
+.marketing {
+  --m-brand: #4d35cf;
+  --m-brand-hover: #3925aa;
+  --m-accent-ink: #4830bb;
+  --m-hero: #eeebff;
+  --m-grid: rgb(75 54 155 / 0.08);
+  --m-glow: rgb(150 131 255 / 0.28);
+  --m-orchid: #e9e1ff;
+  --m-mint: #d5f8e8;
+  --m-sky: #dcebff;
+  --m-peach: #ffe5d8;
+  --m-pink: #f8dff1;
+  --m-lemon: #fff0bf;
+}
+
+:root[data-theme='dark'] .marketing {
+  --m-accent-ink: #d4c9ff;
+  --m-hero: #201834;
+  --m-grid: rgb(208 188 255 / 0.09);
+  --m-glow: rgb(116 85 210 / 0.24);
+  --m-orchid: #34264e;
+  --m-mint: #173e36;
+  --m-sky: #233d56;
+  --m-peach: #4c3028;
+  --m-pink: #482b42;
+  --m-lemon: #453a21;
+}
+
+.marketing-hero {
+  background-color: var(--m-hero);
+  background-image: radial-gradient(ellipse at 50% 12%, var(--m-glow), transparent 68%),
+    linear-gradient(90deg, var(--m-grid) 1px, transparent 1px),
+    linear-gradient(var(--m-grid) 1px, transparent 1px);
+  background-size: auto, 56px 56px, 56px 56px;
+  background-position: center top;
+}
+
+.marketing-action { background: var(--m-brand); color: #fff; }
+.marketing-action:hover { background: var(--m-brand-hover); }
+.marketing-accent { color: var(--m-accent-ink); }
+.marketing-tint { background: var(--m-orchid); }
+.marketing-feature { background: var(--tile); }
+.marketing-brand-block { background: #281e70; color: #fff; }
+.marketing-brand-block h2 { color: inherit; }
+.marketing-brand-block .marketing-action { background: #fff; color: #281e70; }
+.marketing-brand-block .marketing-action:hover { background: #eee9ff; }
+.marketing-brand-block .marketing-action:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
