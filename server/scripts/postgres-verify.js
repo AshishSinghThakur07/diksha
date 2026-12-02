@@ -36,6 +36,7 @@ async function verify(database) {
     { name: '001_identity.sql' },
     { name: '002_domains.sql' },
     { name: '003_search.sql' },
+    { name: '004_billing.sql' },
   ]);
   const addBranch = `
     INSERT INTO branches (institute_id, name, code, slug, is_head_office)
@@ -54,7 +55,11 @@ async function verify(database) {
   const { rows: tables } = await database.query(
     "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND table_type = 'BASE TABLE'",
   );
-  assert.equal(tables.length, 74); // 73 application tables plus the migration ledger.
+  assert.equal(tables.length, 78); // 77 application tables plus the migration ledger.
+  const names = new Set(tables.map(({ table_name }) => table_name));
+  for (const name of ['saas_invoices', 'saas_invoice_sequences', 'gateway_checkouts', 'gateway_captures']) {
+    assert.ok(names.has(name), `Missing billing table ${name}`);
+  }
   console.log(
     'Verified domain tables, API ID format, tenant constraints, and seeded identity and branch records.',
   );
