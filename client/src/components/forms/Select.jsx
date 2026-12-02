@@ -35,6 +35,7 @@ export const Select = React.forwardRef(({
           disabled={disabled}
           aria-invalid={Boolean(error)}
           aria-required={required || undefined}
+          aria-describedby={error ? `${inputId}-error` : helperText ? `${inputId}-helper` : undefined}
           className={twMerge(clsx(
             'block w-full appearance-none rounded-lg border px-3 py-2 pr-9 text-sm text-slate-900',
             'bg-white transition-colors duration-150',
@@ -62,8 +63,8 @@ export const Select = React.forwardRef(({
         </div>
       </div>
 
-      {error && <p className="text-xs text-red-600 font-medium mt-0.5">{error}</p>}
-      {helperText && !error && <p className="text-xs text-slate-500 mt-0.5">{helperText}</p>}
+      {error && <p id={`${inputId}-error`} className="text-xs text-red-600 font-medium mt-0.5">{error}</p>}
+      {helperText && !error && <p id={`${inputId}-helper`} className="text-xs text-slate-500 mt-0.5">{helperText}</p>}
     </div>
   );
 });

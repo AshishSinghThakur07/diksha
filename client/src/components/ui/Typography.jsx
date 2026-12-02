@@ -3,13 +3,19 @@ import React from 'react';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
-export const PageTitle = ({ children, subtitle, className = '', actions, ...props }) => (
+export const PageTitle = ({ children, title, subtitle, className = '', actions, onRefresh, refreshing, ...props }) => (
   <div className={twMerge('flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6', className)} {...props}>
     <div className="min-w-0">
-      <h1 className="break-words text-[1.65rem] font-semibold leading-tight tracking-tight text-ink sm:text-3xl">{children}</h1>
+      <h1 className="break-words text-[1.65rem] font-semibold leading-tight tracking-tight text-ink sm:text-3xl">{children ?? title}</h1>
       {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
     </div>
-    {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
+    {(actions || onRefresh) && <div className="flex flex-wrap items-center gap-2.5">
+      {actions}
+      {onRefresh && <button type="button" disabled={refreshing} aria-busy={refreshing || undefined} onClick={onRefresh}
+        className="min-h-9 rounded-lg border border-line bg-surface px-3 text-sm font-medium hover:bg-canvas focus-ring disabled:opacity-50">
+        {refreshing ? 'Refreshing…' : 'Refresh'}
+      </button>}
+    </div>}
   </div>
 );
 

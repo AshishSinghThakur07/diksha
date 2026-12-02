@@ -7,6 +7,7 @@ import PasswordInput from '../components/common/PasswordInput';
 import Button from '../components/common/Button';
 import Alert from '../components/common/Alert';
 import Card from '../components/common/Card';
+import { AuthBrand } from '../components/ui/AuthBrand';
 
 const ResetPasswordPage = () => {
   const navigate = useNavigate();
@@ -58,12 +59,9 @@ const ResetPasswordPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-50 to-white flex items-center justify-center p-4">
+    <div className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-8">
       <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-primary-700">DIKSHA</h1>
-          <p className="mt-1 text-gray-500 text-sm">Set a new password</p>
-        </div>
+        <AuthBrand description="Set a new password" />
 
         <Card>
           <Card.Header>
@@ -81,10 +79,11 @@ const ResetPasswordPage = () => {
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
               <div>
-                <label className="text-sm font-medium text-gray-700 mb-1 block">
+                <label htmlFor="auth-password" className="mb-1 block text-sm font-medium text-ink">
                   New password <span className="text-red-500">*</span>
                 </label>
                 <PasswordInput
+                  id="auth-password"
                   name="password"
                   autoComplete="new-password"
                   placeholder="Minimum 8 characters"
@@ -94,10 +93,11 @@ const ResetPasswordPage = () => {
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-gray-700 mb-1 block">
+                <label htmlFor="auth-confirm-password" className="mb-1 block text-sm font-medium text-ink">
                   Confirm new password <span className="text-red-500">*</span>
                 </label>
                 <PasswordInput
+                  id="auth-confirm-password"
                   name="confirmPassword"
                   autoComplete="new-password"
                   placeholder="Repeat your new password"

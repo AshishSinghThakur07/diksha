@@ -13,9 +13,8 @@ export const PasswordInput = React.forwardRef(({ ...props }, ref) => {
         <button
           type="button"
           onClick={() => setShowPassword((prev) => !prev)}
-          className="text-slate-400 hover:text-slate-600 focus:outline-none p-1 -mr-1"
+          className="-mr-1 grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-canvas focus-ring"
           aria-label={showPassword ? 'Hide password' : 'Show password'}
-          tabIndex={-1}
         >
           {showPassword ? (
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

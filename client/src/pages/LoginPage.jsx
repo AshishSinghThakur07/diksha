@@ -8,6 +8,7 @@ import PasswordInput from '../components/common/PasswordInput';
 import Button from '../components/common/Button';
 import Alert from '../components/common/Alert';
 import Card from '../components/common/Card';
+import { AuthBrand } from '../components/ui/AuthBrand';
 
 const LoginPage = () => {
   const navigate = useNavigate();
@@ -55,13 +56,10 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-50 to-white flex items-center justify-center p-4">
+    <div className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-8">
       <div className="w-full max-w-md">
         {/* Logo / Brand */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-primary-700">DIKSHA</h1>
-          <p className="mt-1 text-gray-500 text-sm">Coaching Management Platform</p>
-        </div>
+        <AuthBrand description="Coaching Management Platform" />
 
         <Card>
           <Card.Header>

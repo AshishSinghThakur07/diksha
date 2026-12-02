@@ -240,12 +240,13 @@ export const UserListPage = () => {
           <Button variant="primary" onClick={openCreateModal}>Provision User</Button>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-3 shadow-card sm:flex-row">
           <div className="w-full sm:w-72">
             <SearchInput
               value={search}
-              onChange={(val) => {
-                setSearch(val);
+              aria-label="Search institute users"
+              onChange={(event) => {
+                setSearch(event.target.value);
                 setPage(1);
               }}
               placeholder="Search name, email or phone..."
@@ -253,6 +254,7 @@ export const UserListPage = () => {
           </div>
           <div className="w-full sm:w-44">
             <Select
+              aria-label="Filter by role"
               value={roleFilter}
               onChange={(e) => {
                 setRoleFilter(e.target.value);
@@ -267,6 +269,7 @@ export const UserListPage = () => {
           </div>
           <div className="w-full sm:w-44">
             <Select
+              aria-label="Filter by account status"
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);
@@ -301,17 +304,17 @@ export const UserListPage = () => {
           />
         ) : (
           <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm">
-            <Table>
-              <TableHead>
+            <Table aria-label="Institute users">
+              <TableHeader>
                 <TableRow>
-                  <TableHeader>Name</TableHeader>
-                  <TableHeader>Role</TableHeader>
-                  <TableHeader>Email</TableHeader>
-                  <TableHeader>Phone</TableHeader>
-                  <TableHeader>Status</TableHeader>
-                  <TableHeader className="text-right">Actions</TableHeader>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Phone</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
-              </TableHead>
+              </TableHeader>
               <TableBody>
                 {users.map((u) => {
                   const roleMeta = ROLE_BADGE_MAP[u.role] || { label: u.role, variant: 'default' };

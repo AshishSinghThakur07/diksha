@@ -57,7 +57,7 @@ export const Input = React.forwardRef(({
         />
 
         {rightIcon && (
-          <div className="absolute right-3 text-slate-400 flex items-center">
+          <div className="absolute right-2 text-slate-400 flex items-center">
             {rightIcon}
           </div>
         )}
