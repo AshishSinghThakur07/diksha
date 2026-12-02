@@ -4,7 +4,7 @@ import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
 export const Table = ({ children, className = '', ...props }) => (
-  <div className="w-full overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-card custom-scrollbar">
+  <div className="custom-scrollbar w-full max-w-full overflow-x-auto overscroll-x-contain rounded-xl border border-line bg-surface shadow-card">
     <table className={twMerge('w-full text-left text-sm text-slate-600', className)} {...props}>
       {children}
     </table>
@@ -12,7 +12,7 @@ export const Table = ({ children, className = '', ...props }) => (
 );
 
 export const TableHeader = ({ children, className = '', ...props }) => (
-  <thead className={twMerge('bg-slate-50/80 text-xs uppercase font-semibold text-slate-500 border-b border-slate-200 select-none', className)} {...props}>
+  <thead className={twMerge('select-none border-b border-line bg-canvas text-xs font-semibold text-muted', className)} {...props}>
     {children}
   </thead>
 );
@@ -24,13 +24,13 @@ export const TableBody = ({ children, className = '', ...props }) => (
 );
 
 export const TableRow = ({ children, className = '', hover = true, ...props }) => (
-  <tr className={twMerge(clsx('transition-colors duration-150', hover && 'hover:bg-slate-50/75', className))} {...props}>
+  <tr className={twMerge(clsx('transition-colors duration-150 focus-within:bg-canvas', hover && 'hover:bg-canvas', className))} {...props}>
     {children}
   </tr>
 );
 
 export const TableHead = ({ children, className = '', ...props }) => (
-  <th scope="col" className={twMerge('px-4 py-3.5 tracking-wider', className)} {...props}>
+  <th scope="col" className={twMerge('whitespace-nowrap px-4 py-3.5', className)} {...props}>
     {children}
   </th>
 );

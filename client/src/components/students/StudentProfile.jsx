@@ -11,7 +11,7 @@ import { formatDay } from '../../utils/studentPresentation';
 
 const Field = ({ label, children, mono = false }) => (
   <div className="min-w-0">
-    <dt className="text-xs font-medium uppercase tracking-wide text-slate-600">{label}</dt>
+    <dt className="text-sm font-medium text-muted">{label}</dt>
     <dd className={`mt-0.5 break-words text-sm text-slate-900 ${mono ? 'font-mono' : ''}`}>{children || <span className="text-slate-600">Not provided</span>}</dd>
   </div>
 );

@@ -53,13 +53,13 @@ export const TimetableGrid = ({
         const isToday = day.key === todayKey;
 
         return (
-          <Card key={day.key} className={isToday ? 'ring-2 ring-primary-500' : ''}>
+          <Card key={day.key} className={isToday ? 'min-w-0 border-slate-400' : 'min-w-0'}>
             <Card.Header className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-semibold text-slate-900">{day.label}</h3>
                 {isToday && <Badge variant="info">Today</Badge>}
               </div>
-              <span className="text-xs text-slate-500">{dayEntries.length}</span>
+              <span className="text-xs tabular-nums text-muted" aria-label={`${dayEntries.length} sessions`}>{dayEntries.length}</span>
             </Card.Header>
             <Card.Body className="space-y-3">
               {dayEntries.length === 0 ? (
@@ -72,11 +72,11 @@ export const TimetableGrid = ({
                       item.status === 'inactive' ? 'border-slate-200 bg-slate-50 opacity-70' : 'border-slate-200 bg-white'
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="font-mono text-xs font-semibold text-primary-700">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <span className="whitespace-nowrap font-mono text-xs font-semibold tabular-nums text-ink">
                         {item.startTime} – {item.endTime}
                       </span>
-                      <div className="flex items-center gap-1">
+                      <div className="flex flex-wrap items-center gap-1">
                         <Badge variant={ENTRY_TYPE_VARIANT[item.entryType] || 'default'}>
                           {item.entryType}
                         </Badge>
@@ -84,7 +84,7 @@ export const TimetableGrid = ({
                       </div>
                     </div>
 
-                    <p className="mt-1.5 font-semibold text-slate-900">
+                    <p className="mt-1.5 break-words font-semibold text-ink">
                       {item.subject?.name || item.title || 'Scheduled Session'}
                     </p>
 

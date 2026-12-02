@@ -86,7 +86,7 @@ export const BatchListPage = () => {
           <span ref={headingRef} tabIndex={-1} className="focus:outline-none">Batches</span>
         </PageTitle>
 
-        <form role="search" aria-label="Filter batches" onSubmit={(e) => e.preventDefault()} className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[12rem_12rem]">
+        <form role="search" aria-label="Filter batches" onSubmit={(e) => e.preventDefault()} className="mb-5 grid grid-cols-1 gap-3 rounded-xl border border-line bg-surface p-3 shadow-card sm:grid-cols-2 lg:grid-cols-[12rem_12rem]">
           <Select aria-label="Filter by status" placeholder="" value={status} onChange={(e) => update({ status: e.target.value })}>
             <option value="">All statuses</option>
             <option value="active">Active</option>
