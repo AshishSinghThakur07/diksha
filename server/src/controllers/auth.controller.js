@@ -7,6 +7,8 @@ const { generateResetToken, hashResetToken } = require('../utils/crypto');
 const { serializeUser, serializeInstitute } = require('../utils/serializers');
 const { isString, isNonEmptyString } = require('../utils/validation');
 const { registerInstituteWithOwner } = require('../services/onboarding.service');
+const { checkInstituteAccess } = require('../middleware/auth.middleware');
+const AppError = require('../utils/AppError');
 
 // Generic error messages to prevent user enumeration
 const GENERIC_AUTH_ERROR = 'Invalid credentials. Please check your email and password.';
@@ -18,6 +20,8 @@ const SUPPORTED_LANGUAGES = ['en', 'hi'];
 // rejected loudly rather than silently ignored, so it cannot believe it joined an existing institute.
 const FORBIDDEN_SIGNUP_FIELDS = ['role', 'instituteId'];
 
+const workspaceFilter = (req) => req.customDomain ? { instituteId: req.customDomain.instituteId } : {};
+
 /**
  * POST /api/auth/signup
  * Institute onboarding: creates a NEW institute and its owner together, then signs the owner in.
@@ -25,6 +29,7 @@ const FORBIDDEN_SIGNUP_FIELDS = ['role', 'instituteId'];
  */
 const signup = async (req, res, next) => {
   try {
+    if (req.customDomain) throw AppError.forbidden('Use the main DIKSHA site to register an institute.');
     const body = req.body || {};
     const { instituteName, fullName, email, password, phone, preferredLanguage } = body;
 
@@ -110,7 +115,10 @@ const login = async (req, res, next) => {
     }
 
     // Find user with password field (select: false by default)
-    const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+password');
+    if (req.customDomain && !req.customDomain.ready) {
+      return res.status(401).json({ success: false, message: GENERIC_AUTH_ERROR });
+    }
+    const user = await User.findOne({ email: email.toLowerCase().trim(), ...workspaceFilter(req) }).select('+password');
 
     if (!user) {
       return res.status(401).json({ success: false, message: GENERIC_AUTH_ERROR });
@@ -126,6 +134,7 @@ const login = async (req, res, next) => {
       return res.status(401).json({ success: false, message: GENERIC_AUTH_ERROR });
     }
 
+    await checkInstituteAccess(req, user);
     // Generate token and set cookie
     const token = generateToken(user._id.toString());
     setTokenCookie(res, token);
@@ -179,7 +188,8 @@ const forgotPassword = async (req, res, next) => {
     }
 
     // Anti-enumeration: always return the same message
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
+    const user = req.customDomain && !req.customDomain.ready
+      ? null : await User.findOne({ email: email.toLowerCase().trim(), ...workspaceFilter(req) });
 
     if (user) {
       // Only the digest is stored; the raw token exists only in the (future) email.
@@ -224,8 +234,9 @@ const resetPassword = async (req, res, next) => {
 
     // Look the user up by the token's digest (indexed) and consume the token in the same atomic
     // step: concurrent requests with one token cannot both succeed, and no user is ever scanned.
-    const matchedUser = await User.findOneAndUpdate(
+    const matchedUser = req.customDomain && !req.customDomain.ready ? null : await User.findOneAndUpdate(
       {
+        ...workspaceFilter(req),
         passwordResetToken: hashResetToken(token),
         passwordResetExpires: { $gt: new Date() },
       },

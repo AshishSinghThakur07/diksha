@@ -4,6 +4,7 @@
 
 const Institute = require('../models/Institute');
 const { STATUS } = require('../utils/schema/baseSchema');
+const { setInstituteAuditContext } = require('./platform/audit');
 
 /**
  * Create a new institute
@@ -64,11 +65,16 @@ const listInstitutes = async (filters = {}, pagination = {}) => {
  * @returns {Promise<Institute|null>}
  */
 const updateInstitute = async (id, data) => {
-  return Institute.findByIdAndUpdate(
+  const update = () => Institute.findByIdAndUpdate(
     id,
     { $set: data },
     { new: true, runValidators: true }
   );
+  if (data.status === undefined) return update();
+  return Institute.db.transactionForCollection('institutes', async (client) => {
+    await setInstituteAuditContext(client, data.updatedBy, 'Institute profile status updated');
+    return update();
+  });
 };
 
 /**
@@ -76,12 +82,15 @@ const updateInstitute = async (id, data) => {
  * @param {string} id
  * @returns {Promise<Institute|null>}
  */
-const archiveInstitute = async (id) => {
-  return Institute.findByIdAndUpdate(
+const archiveInstitute = async (id, actor) => {
+  return Institute.db.transactionForCollection('institutes', async (client) => {
+    await setInstituteAuditContext(client, actor, 'Institute archived');
+    return Institute.findByIdAndUpdate(
     id,
     { $set: { status: STATUS.ARCHIVED } },
     { new: true }
-  );
+    );
+  });
 };
 
 module.exports = {

@@ -48,6 +48,8 @@ const batchAnalyticsRoutes = require('./routes/batchAnalytics.routes');
 const feeRoutes = require('./routes/fee.routes');
 const paymentRoutes = require('./routes/payment.routes');
 const billingRoutes = require('./routes/billing.routes');
+const platformOperations = require('./routes/platformOperations.routes');
+const customDomain = require('./middleware/customDomain.middleware');
 const noStore = require('./middleware/noStore');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 const AppError = require('./utils/AppError');
@@ -63,9 +65,14 @@ const allowedOrigins = [
   'http://localhost:5173',
 ];
 
-app.use(cors({
+app.use('/api', customDomain);
+app.use(cors((req, configure) => configure(null, {
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
+    const workspace = req.customDomain;
+    const allowed = workspace
+      ? workspace.ready && origin === `https://${workspace.hostname}`
+      : allowedOrigins.includes(origin);
+    if (!origin || allowed) {
       callback(null, true);
     } else {
       // A refused origin is a 403 with the generic message — not an unhandled 500 that echoes the origin back
@@ -76,7 +83,7 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   // X-Institute-Id: lets a SUPER_ADMIN name the institute to act on (ignored for every other role)
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Institute-Id'],
-}));
+})));
 
 // ─── NO-STORE FOR PERSONAL DATA ────────────────────────────────────────────────
 // Before body parsing: an answer produced by the parser itself (malformed JSON, an oversized body) must carry the header too.
@@ -104,6 +111,7 @@ app.use('/api/fees', noStore);
 app.use('/api/payments', noStore);
 app.use('/api/fee-checkouts', noStore);
 app.use('/api/saas-billing', noStore);
+app.use(['/api/platform', '/api/workspace', '/api/public/branding'], noStore);
 
 // ─── BODY PARSING ──────────────────────────────────────────────────────────────
 // Razorpay signs the original bytes, so its webhook runs before the global JSON parser.
@@ -127,6 +135,9 @@ app.get('/api/health', (req, res) => {
 
 // ─── API ROUTES ────────────────────────────────────────────────────────────────
 app.use('/api/auth',       authRoutes);
+app.get('/api/public/branding', platformOperations.publicBranding);
+app.use('/api/platform', platformOperations.platform);
+app.use('/api/workspace', platformOperations.workspace);
 app.use('/api/account',    accountRoutes);
 app.use('/api/institutes', instituteRoutes);
 app.use('/api/branches',   branchRoutes);

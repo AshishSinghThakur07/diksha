@@ -4,7 +4,7 @@
 const express = require('express');
 const router = express.Router();
 const { signup, login, logout, me, forgotPassword, resetPassword } = require('../controllers/auth.controller');
-const { protect } = require('../middleware/auth.middleware');
+const { protect, protectLogout } = require('../middleware/auth.middleware');
 
 // Public routes
 router.post('/signup', signup);
@@ -13,7 +13,7 @@ router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
 
 // Protected routes (require valid JWT)
-router.post('/logout', protect, logout);
+router.post('/logout', protectLogout, logout);
 router.get('/me', protect, me);
 
 module.exports = router;

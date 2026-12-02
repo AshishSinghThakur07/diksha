@@ -42,7 +42,8 @@ const resolveAccess = async (req, res, next) => {
     const instituteId = resolveTargetInstituteId(req, role);
     if (!mongoose.isValidObjectId(instituteId)) throw new AppError(401, 'No tenant context. Please log in.');
 
-    const institute = await Institute.findById(instituteId);
+    const institute = String(req.authInstitute?._id) === String(instituteId)
+      ? req.authInstitute : await Institute.findById(instituteId);
     if (!institute) {
       // Do not distinguish "unknown institute" from "not yours" for platform admins' typos vs. tenants
       throw AppError.notFound('Institute not found.');

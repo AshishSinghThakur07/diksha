@@ -4,12 +4,29 @@
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const User = require('../models/User');
-const { toCanonicalRole } = require('../authorization/roles');
+const Institute = require('../models/Institute');
+const AppError = require('../utils/AppError');
+const { ROLES, toCanonicalRole } = require('../authorization/roles');
+
+const checkInstituteAccess = async (req, user) => {
+  const platform = toCanonicalRole(user.role) === ROLES.SUPER_ADMIN;
+  if (req.customDomain && (platform || !req.customDomain.ready ||
+      req.customDomain.instituteId !== String(user.instituteId))) {
+    throw AppError.forbidden('This account cannot sign in to this workspace.');
+  }
+  if (platform) return;
+  const institute = await Institute.findById(user.instituteId);
+  if (!institute) throw AppError.notFound('Institute not found.');
+  if (!institute.isActive()) {
+    throw AppError.forbidden('Your institute account is inactive or suspended. Please contact support.');
+  }
+  req.authInstitute = institute;
+};
 
 /**
  * Protect routes — requires valid JWT
  */
-const protect = async (req, res, next) => {
+const requireSession = (allowLogout) => async (req, res, next) => {
   try {
     let token;
 
@@ -48,6 +65,7 @@ const protect = async (req, res, next) => {
       });
     }
 
+    if (!allowLogout) await checkInstituteAccess(req, user);
     req.user = user;
     next();
   } catch (error) {
@@ -60,6 +78,8 @@ const protect = async (req, res, next) => {
     next(error);
   }
 };
+const protect = requireSession(false);
+const protectLogout = requireSession(true);
 
 /**
  * Authorize specific (canonical) roles — fails closed.
@@ -85,4 +105,4 @@ const authorize = (...roles) => {
   };
 };
 
-module.exports = { protect, authorize };
+module.exports = { protect, protectLogout, authorize, checkInstituteAccess };

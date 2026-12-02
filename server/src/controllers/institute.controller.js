@@ -142,7 +142,7 @@ const updateInstitute = async (req, res, next) => {
  */
 const archiveInstitute = async (req, res, next) => {
   try {
-    const institute = await instituteService.archiveInstitute(req.params.id);
+    const institute = await instituteService.archiveInstitute(req.params.id, req.user?._id);
     if (!institute) {
       return res.status(404).json({ success: false, message: 'Institute not found.' });
     }
