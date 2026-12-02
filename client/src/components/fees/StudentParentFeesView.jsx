@@ -20,6 +20,8 @@ import {
 import { Select } from '../forms';
 import { Alert } from '../feedback';
 import { CheckoutButton } from '../billing/CheckoutButton';
+import { WorkspaceMark } from '../ui/WorkspaceMark';
+import { useWorkspaceBrand } from '../../services/platformOperationsService';
 import { startFeeCheckout } from '../../services/billingService';
 import { getMyChildren } from '../../services/parentPortalService';
 import { describeError, getChildStudentFees, getMyStudentFees } from '../../services/feeService';
@@ -31,6 +33,7 @@ import {
 } from '../../utils/feePresentation';
 
 export const StudentParentFeesView = ({ isParent = false }) => {
+  const { data: brand } = useWorkspaceBrand();
   const queryClient = useQueryClient();
   const [selectedChildId, setSelectedChildId] = useState('');
 
@@ -167,6 +170,9 @@ export const StudentParentFeesView = ({ isParent = false }) => {
           <Card>
             <Card.Body>
               <h2 className="mb-3 text-base font-semibold text-slate-900">Recent confirmed payments</h2>
+              {brand && data.recentPayments?.length > 0 && <div className="mb-3 flex items-center gap-2 text-sm font-medium text-muted">
+                <WorkspaceMark brand={brand} className="h-7 w-7 text-xs" />{brand.displayName}
+              </div>}
               {data.recentPayments?.length ? (
                 <ul className="divide-y divide-slate-200">
                   {data.recentPayments.map((payment) => (

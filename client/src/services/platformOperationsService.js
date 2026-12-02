@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../context/AuthContext';
 import api from './api';
 
 export const operations = {
@@ -18,6 +19,13 @@ export function useOperations(path, params, { key, enabled = true, ...options } 
 
 export function usePublicBrand() {
   return useOperations('/public/branding', undefined, { staleTime: 60_000 });
+}
+
+export function useWorkspaceBrand() {
+  const { user } = useAuth();
+  return useOperations('/workspace/branding', undefined, {
+    key: user?.instituteId, enabled: Boolean(user && user.role !== 'super_admin'), staleTime: 60_000,
+  });
 }
 
 export async function downloadCollections(params) {

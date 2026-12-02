@@ -156,6 +156,7 @@ const RAW_NAVIGATION = {
     { label: 'Subscriptions', path: '/platform/subscriptions', icon: Icons.Subscription },
     { label: 'SaaS analytics', path: '/platform/analytics',   icon: Icons.Analytics },
     { label: 'Audit log',     path: '/platform/audit',         icon: <ClipboardList className="h-5 w-5" /> },
+    { label: 'Platform settings', path: '/platform/configuration', icon: Icons.Settings },
   ],
 
   // ── 2. ADMIN ───────────────────────────────────────────────────

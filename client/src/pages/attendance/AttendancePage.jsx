@@ -39,6 +39,7 @@ import { listSubjects } from '../../services/subjectService';
 import { listAcademicSessions } from '../../services/academicSessionService';
 import { listTimetables } from '../../services/timetableService';
 import { listStudents } from '../../services/studentService';
+import { useWorkspaceBrand } from '../../services/platformOperationsService';
 
 const WORKSPACE_TABS = [
   { id: 'mark', label: 'Sessions & Marking' },
@@ -48,6 +49,7 @@ const WORKSPACE_TABS = [
 
 export const AttendancePage = () => {
   const { user } = useAuth();
+  const { data: brand } = useWorkspaceBrand();
   const { addToast } = useToast();
   const role = user?.role;
   const isAdmin = ['owner', 'admin'].includes(role);
@@ -354,7 +356,7 @@ export const AttendancePage = () => {
       const full = await getAttendanceReports({ ...reportFilters, page: 1, limit: 500 });
       const rows = full.records || [];
       if (format === 'pdf') {
-        exportAttendancePdf({ title: 'DIKSHA Attendance Report', summary: full.summary, rows });
+        exportAttendancePdf({ title: `${brand?.displayName || 'DIKSHA'} Attendance Report`, summary: full.summary, rows });
       } else {
         exportAttendanceCsv(rows);
       }

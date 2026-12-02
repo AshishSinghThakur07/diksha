@@ -2,17 +2,25 @@
 
 | Module | Screen | What it covers |
 | --- | --- | --- |
-| 41 · Institute controls | `/platform/institutes` | Search by institute name or slug, filter by status, review active branches and users, open subscription management, and change workspace access with a reason. |
-| 42 · Custom domains | `/dashboard/branding` or institute detail | Register one public subdomain per institute, copy DNS records, verify ownership and HTTPS, and disconnect the hostname. |
-| 43 · White-label branding | `/dashboard/branding` or institute detail | Preview and save the institute display name, accent color, and optional HTTPS logo. Branding appears inside the app and on the custom domain’s home and sign-in pages. |
-| 44 · SaaS analytics | `/platform/analytics` | Report paid subscription invoices by month with net, GST, and gross collections. The current subscription mix uses Module 07’s effective status. |
-| 45 · Audit log | `/platform/audit` | Review lifecycle, custom domain, and branding changes with institute and event filters. Institute details link directly to that institute’s history. |
+| 41 · DIKSHA Super Admin | `/platform/dashboard`, `/platform/audit`, `/platform/configuration` | Open the directory and subscription administration, revoke an institute’s existing sessions, and review administrative history. Configure DNS challenge validity and aggregate usage collection with an audit reason. |
+| 42 · Institute Control | `/platform/institutes` | Search and filter institutes. Review lifecycle, owners, usage, and subscription eligibility. Apply plan overrides and change status with an audit reason. |
+| 43 · Domain Management | `/dashboard/branding` or institute detail | Register one public subdomain per institute, copy DNS records, renew expired challenges, verify ownership and HTTPS, and disconnect the hostname. |
+| 44 · White Label and Branding | `/dashboard/branding` or institute detail | Preview or reset the display name, accent, logo and favicon. Branding appears on the dashboard, verified-host home and sign-in, student and parent payment receipts, and attendance reports. |
+| 45 · SaaS Analytics | `/platform/analytics` | Review collections, GST, refunds, subscription mix, recurring revenue, growth, retention, churn, trial conversions and aggregate engagement. Export the monthly financial series as CSV. |
 
 ## Access and data
 
-Platform administrators manage institutes and see platform analytics and audit history. Owners manage their institute’s identity. Signed-in members can read their institute’s branding. A suspended, inactive, pending, or archived institute cannot establish a session or access protected APIs with an existing session. Platform administrators can restore a suspended institute from the main DIKSHA host. Archiving in the directory has no restore action. Status changes include the prior status and a reason. PostgreSQL rejects updates and deletes to individual audit events.
+Platform administrators manage institutes and see platform analytics and audit history. Owners on eligible plans can update branding and choose tenant-scoped public images from the file service. Legacy logo URLs continue to work. Platform administrators can help with branding settings while file uploads remain an institute-owner operation. Active logo and favicon references must be detached before their files can be removed. SaaS tax invoices use DIKSHA’s legal seller information.
 
-Analytics uses Module 39’s paid subscription invoice records. It reports dates in UTC and amounts in INR. The CSV includes paid invoice counts and values in paise. Student fee transactions from Module 38 are outside the report. The date filter selects collections history. Subscription counts reflect the current state of active institutes.
+Suspension, archiving, and explicit revocation invalidate issued institute sessions. Reactivation requires an active owner, an eligible subscription, and usage within effective limits. It leaves previously revoked sessions expired. Module 07 entitlements govern capacity. New batch and plan-storage limits are optional for existing plans. The institute’s configured storage quota still applies. PostgreSQL rejects updates and deletes to audit events.
+
+## Analytics definitions
+
+- **Collections and refunds** use paid SaaS invoices and recorded gateway refund resolutions tied to SaaS invoices. Months and date filters use UTC. Amounts and the monthly financial CSV use INR paise. Student fee payments and refund records are tracked separately.
+- **MRR and ARR** use current INR catalog prices for subscriptions in effective active status at active customer institutes. ARR annualizes monthly prices and includes full yearly prices. MRR divides ARR by 12 and rounds to a paise. These are current recurring contract estimates. The collections date filter selects historical activity.
+- **Growth and retention** use institute registrations and paid-invoice activity. A returning customer paid before the selected period and again during it. Churn counts prior paying institutes with a recorded expiration or cancellation in the period and without an active period ending on or after the report boundary.
+- **Trial conversion** follows trial-start events in the selected period and counts cohort subscriptions with a paid invoice by the period end.
+- **Engagement** stores a daily marker per institute and feature for successful authenticated reads in classes, learning, assessments, and fees. It collects no user identifier. Collection is off by default, disabling it clears stored markers, and retention is 90 UTC days. The platform report suppresses results with fewer than five institutes for a feature.
 
 ## Custom domain deployment
 
@@ -21,7 +29,7 @@ Analytics uses Module 39’s paid subscription invoice records. It reports dates
 3. Ask the institute owner to add the provided `TXT` record at `_diksha-verification.<workspace-host>` and the `CNAME` record pointing the workspace host directly to the configured ingress. After DNS propagation, select **Verify domain**.
 4. Open the workspace once it shows **HTTPS ready**. Sessions are host-scoped. A user must belong to the verified institute to sign in on its hostname. Platform admin access uses a canonical DIKSHA host.
 
-The verification request checks all three requirements. Failed validation shows the current step. DIKSHA periodically rechecks verified hosts, and stops serving workspace access if a certificate expires or verification is more than 48 hours old. Ingress configuration and certificate issuance are handled by the deployment's domain provider.
+An unverified TXT challenge expires after 72 hours by default. Platform settings can change the validity period for newly issued challenges. Use **Renew DNS challenge** after expiration and replace the TXT value before verifying again. DIKSHA periodically rechecks verified hosts and stops serving workspace access if a certificate expires or verification is more than 48 hours old. Ingress configuration and certificate issuance are handled by the deployment’s domain provider.
 
 ## Verification
 

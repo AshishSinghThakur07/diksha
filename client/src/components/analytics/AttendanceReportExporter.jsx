@@ -6,6 +6,8 @@ import { Select } from '../forms';
 import { EmptyState } from '../data-display';
 import { Alert } from '../feedback';
 import { buildAnalyticsReportCsvString, buildAnalyticsReportPdfBytes } from '../../utils/attendanceExport';
+import { useWorkspaceBrand } from '../../services/platformOperationsService';
+import { WorkspaceMark } from '../ui/WorkspaceMark';
 
 const REPORT_TYPES = [
   { value: 'institute', label: 'Institute Summary Report' },
@@ -108,6 +110,7 @@ export const AttendanceReportExporter = ({
   exporting = false,
 }) => {
   const columns = useMemo(() => COLUMNS_BY_TYPE[reportType] || COLUMNS_BY_TYPE.daily, [reportType]);
+  const { data: brand } = useWorkspaceBrand();
   const rows = report?.rows || [];
   const pagination = report?.pagination || { page: 1, pages: 1, total: 0 };
 
@@ -119,7 +122,7 @@ export const AttendanceReportExporter = ({
       downloadFile(csv, 'text/csv;charset=utf-8;', `diksha-analytics-${reportType}.csv`);
     } else {
       const pdf = buildAnalyticsReportPdfBytes({
-        title: `DIKSHA Attendance Analytics — ${REPORT_TYPES.find((r) => r.value === reportType)?.label || reportType}`,
+        title: `${brand?.displayName || 'DIKSHA'} — ${REPORT_TYPES.find((r) => r.value === reportType)?.label || reportType}`,
         subtitle: `Period: ${report?.periodLabel || 'All'} | Avg: ${report?.summary?.averageAttendancePercentage ?? '-'}%`,
         columns,
         rows: sourceRows,
@@ -155,6 +158,9 @@ export const AttendanceReportExporter = ({
         </div>
       </Card.Header>
       <Card.Body className="space-y-4">
+        {brand && <div className="flex items-center gap-3 text-sm font-semibold text-ink">
+          <WorkspaceMark brand={brand} className="h-8 w-8" />{brand.displayName}
+        </div>}
         {report?.truncated && (
           <Alert variant="info" title="Controlled Export Limit Applied">
             Export capped safely at {report.maxExportRows} rows to protect performance. Narrow your date range or batch filter for full extracts.

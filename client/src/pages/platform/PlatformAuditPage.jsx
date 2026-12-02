@@ -8,10 +8,14 @@ import { IconTile, OperationsError, OperationsHeader, OperationsLoading, Status 
 
 const eventInfo = {
   'institute.status': ['Institute status changed', ShieldCheck, 'violet'],
+  'institute.sessions_revoked': ['Institute sessions revoked', ShieldCheck, 'amber'],
+  'institute.entitlement_updated': ['Entitlement override changed', ShieldCheck, 'blue'],
   'domain.requested': ['Custom domain requested', Globe, 'blue'],
   'domain.checked': ['Custom domain checked', Globe, 'teal'],
   'domain.removed': ['Custom domain removed', Globe, 'amber'],
+  'domain.challenge_renewed': ['DNS challenge renewed', Globe, 'blue'],
   'branding.updated': ['Branding updated', Palette, 'violet'],
+  'platform.configuration_updated': ['Platform settings updated', ShieldCheck, 'violet'],
 };
 const stamp = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
 
@@ -35,6 +39,12 @@ function AuditEntry({ event }) {
           <Status value={detail.to || detail.status} />
         </div>}
         {detail.reason && <p className="mt-2 break-words text-sm text-muted">{detail.reason}</p>}
+        {detail.key && <p className="mt-2 break-words font-mono text-xs text-muted">
+          {detail.key} · {JSON.stringify(detail.previous)} → {JSON.stringify(detail.value)}
+        </p>}
+        {detail.configuration && <p className="mt-2 text-xs text-muted">
+          DNS validity {detail.configuration.domainChallengeHours} hours · Usage collection {detail.configuration.collectUsage ? 'on' : 'off'}
+        </p>}
         {detail.hostname && <p className="mt-2 break-all font-mono text-xs text-muted">{detail.hostname}</p>}
       </div>
     </li>

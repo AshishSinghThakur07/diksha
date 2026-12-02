@@ -86,6 +86,8 @@ import InstituteSubscriptionPage from './pages/platform/InstituteSubscriptionPag
 import { PlatformInstitutePage, PlatformInstitutesPage } from './pages/platform/PlatformInstitutesPage';
 import PlatformAnalyticsPage from './pages/platform/PlatformAnalyticsPage';
 import PlatformAuditPage from './pages/platform/PlatformAuditPage';
+import PlatformConfigurationPage from './pages/platform/PlatformConfigurationPage';
+import { WorkspaceFavicon } from './components/ui/WorkspaceFavicon';
 import WorkspaceIdentityPage from './pages/platform/WorkspaceIdentityPage';
 import { PlatformOnly } from './components/layout/PlatformOnly';
 
@@ -138,6 +140,7 @@ const GuestRoute = ({ children }) => {
  */
 const AppRoutes = () => (
   <>
+    <WorkspaceFavicon />
     <OfflineBanner />
     <Routes>
       {/* Public Pages */}
@@ -283,6 +286,7 @@ const AppRoutes = () => (
       <Route path="/platform/institutes/:instituteId" element={<ProtectedRoute><PlatformOnly><PlatformInstitutePage /></PlatformOnly></ProtectedRoute>} />
       <Route path="/platform/analytics" element={<ProtectedRoute><PlatformOnly><PlatformAnalyticsPage /></PlatformOnly></ProtectedRoute>} />
       <Route path="/platform/audit" element={<ProtectedRoute><PlatformOnly><PlatformAuditPage /></PlatformOnly></ProtectedRoute>} />
+      <Route path="/platform/configuration" element={<ProtectedRoute><PlatformOnly><PlatformConfigurationPage /></PlatformOnly></ProtectedRoute>} />
 
       {/* Catch-all — 404 redirect to home */}
       <Route path="*" element={<Navigate to="/" replace />} />

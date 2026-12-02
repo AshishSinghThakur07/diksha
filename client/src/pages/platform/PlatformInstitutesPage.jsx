@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/data-display';
 import { operations, useOperations } from '../../services/platformOperationsService';
 import { IconTile, OperationsError, OperationsHeader, OperationsLoading, shortDate, Status } from './OperationsUi';
 import { WorkspaceIdentity } from './WorkspaceIdentityPage';
+import { InstituteUsage, RevokeSessions } from './InstituteControls';
 
 const statuses = ['active', 'pending', 'suspended', 'inactive', 'archived'];
 const label = (status) => status.charAt(0).toUpperCase() + status.slice(1);
@@ -129,6 +130,7 @@ function LifecycleForm({ record, base }) {
           </div>
         </form>
       ) : <p className="mt-4 text-sm text-muted">{record.platform_home ? 'This institute hosts platform accounts.' : 'Archived institutes have no available status changes.'}</p>}
+      {!record.platform_home && record.status !== 'archived' && <RevokeSessions base={base} revokedAt={record.sessions_revoked_at} />}
     </section>
   );
 }
@@ -162,6 +164,7 @@ export function PlatformInstitutePage() {
             )}
           </div>
           <LifecycleForm record={data} base={base} />
+          {!data.platform_home && <InstituteUsage base={base} />}
           <WorkspaceIdentity base={base} instituteId={instituteId} />
         </>}
       </div>

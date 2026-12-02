@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Navigate } from 'react-router-dom';
 import { ArrowUpRight, Copy, Globe, Palette, RefreshCw } from 'lucide-react';
@@ -8,6 +8,7 @@ import { Input } from '../../components/forms';
 import { Button } from '../../components/ui';
 import { WorkspaceMark } from '../../components/ui/WorkspaceMark';
 import { operations, useOperations } from '../../services/platformOperationsService';
+import { uploadFile } from '../../services/fileService';
 import { IconTile, OperationsError, OperationsHeader, OperationsLoading, shortDate, Status } from './OperationsUi';
 
 const logoPattern = /^https:\/\/[^/\s@]+\/[^?#]*\.(?:png|jpe?g|webp|avif)(?:\?[^#]*)?$/i;
@@ -15,28 +16,61 @@ const shadePattern = /^#[0-9a-f]{6}$/i;
 
 function BrandingForm({ base, initial, instituteId }) {
   const [form, setForm] = useState(initial);
+  const [resetting, setResetting] = useState(false);
+  const [uploads, setUploads] = useState({});
+  const [previewFile, setPreviewFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [uploadError, setUploadError] = useState(null);
   const client = useQueryClient();
   const save = useMutation({
-    mutationFn: () => operations.send('PUT', `${base}/branding`, form),
+    mutationFn: (reset) => {
+      if (reset) return operations.send('DELETE', `${base}/branding`);
+      const { displayName, accentColor, logoUrl, logoFileId, faviconFileId } = form;
+      return operations.send('PUT', `${base}/branding`, { displayName, accentColor, logoUrl, logoFileId, faviconFileId });
+    },
     onSuccess: async (brand) => {
       setForm(brand);
+      setUploads({});
+      setPreviewFile(null);
+      setResetting(false);
       await Promise.all([
         client.invalidateQueries({ queryKey: ['operations', `${base}/branding`, instituteId] }),
         client.invalidateQueries({ queryKey: ['operations', '/public/branding'] }),
       ]);
     },
   });
+  const assetUpload = useMutation({
+    mutationFn: async ({ key, file }) => {
+      const saved = await uploadFile(file, { category: 'institute_branding', accessLevel: 'public_branding' });
+      setForm((current) => ({ ...current, [key]: saved._id, ...(key === 'logoFileId' && { logoUrl: '' }) }));
+      setUploads((current) => ({ ...current, [key]: file.name }));
+      if (key === 'logoFileId') setPreviewFile(file);
+    },
+    onError: setUploadError,
+  });
+  useEffect(() => {
+    if (!previewFile) {
+      setPreviewUrl('');
+      return;
+    }
+    const url = URL.createObjectURL(previewFile);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [previewFile]);
   const change = (field) => (event) => {
     save.reset();
-    setForm((current) => ({ ...current, [field]: event.target.value }));
+    if (field === 'logoUrl') setPreviewFile(null);
+    setForm((current) => ({ ...current, [field]: event.target.value, ...(field === 'logoUrl' && { logoFileId: null }) }));
   };
   const valid = shadePattern.test(form.accentColor) && form.displayName.trim().length >= 2 &&
-    (!form.logoUrl || logoPattern.test(form.logoUrl.trim()));
-  const changed = Object.keys(initial).some((key) => form[key] !== initial[key]);
+    (form.logoFileId || !form.logoUrl || logoPattern.test(form.logoUrl.trim()));
+  const changed = Object.keys({ ...initial, ...form }).some((key) => form[key] !== initial[key]);
   const preview = {
     displayName: form.displayName.trim() || 'Institute workspace',
     accentColor: shadePattern.test(form.accentColor) ? form.accentColor : initial.accentColor,
-    logoUrl: logoPattern.test(form.logoUrl.trim()) ? form.logoUrl.trim() : '',
+    logoUrl: form.logoFileId
+      ? previewUrl || form.logoUrl
+      : (logoPattern.test(form.logoUrl.trim()) ? form.logoUrl.trim() : ''),
   };
   return (
     <form className="grid gap-4" onSubmit={(event) => { event.preventDefault(); if (valid && changed) save.mutate(); }}>
@@ -53,13 +87,42 @@ function BrandingForm({ base, initial, instituteId }) {
         <input aria-label="Choose accent color" type="color" value={preview.accentColor} onChange={change('accentColor')}
           disabled={save.isPending} className="focus-ring h-10 w-11 shrink-0 cursor-pointer rounded-lg border border-line bg-canvas p-1" />
       </div>
-      <Input label="Logo URL" value={form.logoUrl} onChange={change('logoUrl')} type="url" maxLength={1200} disabled={save.isPending}
-        helperText="Optional. Use a public HTTPS PNG, JPEG, WebP or AVIF image." />
+      <Input label="External logo URL" value={form.logoFileId ? '' : form.logoUrl} onChange={change('logoUrl')} type="url" maxLength={1200}
+        disabled={save.isPending || assetUpload.isPending} helperText="Optional. An uploaded logo replaces the external URL." />
+      {[['logoFileId', 'Logo image'], ['faviconFileId', 'Browser tab icon']].map(([key, label]) =>
+        <div key={key} className="grid gap-2">
+          {base === '/workspace' && <Input type="file" label={label} accept="image/png,image/jpeg,image/webp" disabled={save.isPending || assetUpload.isPending || resetting}
+            onChange={(event) => {
+              const file = event.target.files[0];
+              if (!file) return;
+              event.target.value = '';
+              setUploadError(null);
+              assetUpload.mutate({ key, file });
+            }} />}
+          {form[key] && <div className="flex items-center justify-between gap-2 text-xs text-muted">
+            <span>{uploads[key] || 'Managed image selected'}</span>
+            <Button size="sm" variant="ghost" onClick={() => {
+              if (key === 'logoFileId') setPreviewFile(null);
+              setForm((current) => ({ ...current, [key]: null, ...(key === 'logoFileId' && { logoUrl: '' }) }));
+            }}>Clear {label.toLowerCase()}</Button>
+          </div>}
+        </div>
+      )}
+      {assetUpload.isPending && <p role="status" className="text-sm text-muted">Uploading image…</p>}
+      {uploadError && <OperationsError error={uploadError} />}
       {save.error && <OperationsError error={save.error} />}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" className="ops-link" isLoading={save.isPending} disabled={!valid || !changed}>Save branding</Button>
+        <Button type="submit" className="ops-link" isLoading={save.isPending} disabled={!valid || !changed || assetUpload.isPending || resetting}>Save branding</Button>
+        <Button variant="secondary" onClick={() => setResetting(true)} disabled={save.isPending || assetUpload.isPending || resetting}>Reset to defaults</Button>
         <span aria-live="polite" className="text-sm text-muted">{save.isSuccess && 'Branding saved.'}</span>
       </div>
+      {resetting && <div className="ops-signal tone-amber space-y-2 rounded-xl p-3 text-sm">
+        <p>Restore the institute name, default accent, and DIKSHA browser icon?</p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="danger" onClick={() => save.mutate(true)} isLoading={save.isPending}>Confirm reset</Button>
+          <Button variant="secondary" onClick={() => setResetting(false)} disabled={save.isPending}>Cancel</Button>
+        </div>
+      </div>}
     </form>
   );
 }
@@ -94,6 +157,7 @@ function DomainForm({ base, result, refresh }) {
   const change = useMutation({
     mutationFn: (action) => {
       if (action === 'verify') return operations.send('POST', `${base}/domain/verify`, {}, { timeout: 20_000 });
+      if (action === 'renew') return operations.send('POST', `${base}/domain/renew-challenge`);
       if (action === 'remove') return operations.send('DELETE', `${base}/domain`);
       return operations.send('POST', `${base}/domain`, { hostname });
     },
@@ -123,8 +187,10 @@ function DomainForm({ base, result, refresh }) {
       {domain.lastCheckedAt && <p className="text-xs text-muted">Last checked {shortDate(domain.lastCheckedAt)}{domain.certificateExpiresAt && ` · HTTPS certificate expires ${shortDate(domain.certificateExpiresAt)}`}</p>}
       {change.error && <OperationsError error={change.error} />}
       <div className="flex flex-wrap items-center gap-2">
-        <Button className="ops-link" onClick={() => change.mutate('verify')} disabled={!ingressConfigured || confirm}
-          isLoading={change.isPending && change.variables === 'verify'} leftIcon={<RefreshCw size={15} />}>Verify domain</Button>
+        <Button className="ops-link" onClick={() => change.mutate(domain.challengeExpired ? 'renew' : 'verify')} disabled={!ingressConfigured || confirm}
+          isLoading={change.isPending && change.variables !== 'remove'} leftIcon={<RefreshCw size={15} />}>
+          {domain.challengeExpired ? 'Renew DNS challenge' : 'Verify domain'}
+        </Button>
         {domain.status === 'ready' && <a className="focus-ring inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-sm font-semibold text-[var(--signal-blue)]"
           href={`https://${domain.hostname}`}>Open workspace <ArrowUpRight size={15} aria-hidden="true" /></a>}
         {!confirm && <Button variant="ghost" onClick={() => setConfirm(true)} disabled={change.isPending}>Remove domain</Button>}

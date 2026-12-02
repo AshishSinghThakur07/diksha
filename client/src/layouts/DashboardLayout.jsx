@@ -13,14 +13,12 @@ import { NetworkStatus } from '../components/feedback/NetworkStatus';
 import { NotificationBell } from '../components/notifications/NotificationBell';
 import { AppearanceControl } from '../components/ui/AppearanceControl';
 import { WorkspaceMark } from '../components/ui/WorkspaceMark';
-import { useOperations } from '../services/platformOperationsService';
+import { useWorkspaceBrand } from '../services/platformOperationsService';
 
 export const DashboardLayout = ({ children, role = 'owner', instituteName: instituteNameProp }) => {
   const { user, logout } = useAuth();
   const { institute } = useBranches();
-  const { data: brand } = useOperations('/workspace/branding', undefined, {
-    key: user?.instituteId, enabled: Boolean(user && user.role !== 'super_admin'), staleTime: 60_000,
-  });
+  const { data: brand } = useWorkspaceBrand();
   const instituteName = instituteNameProp || brand?.displayName || institute?.name || 'DIKSHA';
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
