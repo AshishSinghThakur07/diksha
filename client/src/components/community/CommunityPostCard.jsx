@@ -54,7 +54,7 @@ export const CommunityPostCard = ({
   );
 
   return (
-    <Card className={post.isPinned ? 'border-primary-300 bg-primary-50/10' : ''}>
+    <Card className={post.isPinned ? 'border-l-2 border-l-slate-500' : ''}>
       <Card.Body className="space-y-3 p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -89,12 +89,12 @@ export const CommunityPostCard = ({
             <button
               type="button"
               onClick={() => onOpenThread?.(post)}
-              className="text-left text-base font-semibold text-slate-900 hover:text-primary-700 focus:outline-none focus:underline"
+              className="rounded text-left text-base font-semibold text-ink hover:underline focus-ring"
             >
               {post.title}
             </button>
           )}
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">{post.content}</p>
+          <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">{post.content}</p>
         </div>
 
         {post.attachments?.length > 0 && (

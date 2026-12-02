@@ -20,7 +20,7 @@ export const NotificationCard = ({
 
   return (
     <div
-      className={`p-4 rounded-xl border transition-all text-left ${
+      className={`rounded-xl border p-4 text-left transition-colors ${
         notification.read
           ? 'bg-white border-slate-200/90 hover:border-slate-300'
           : 'bg-primary-50/30 border-primary-200/80 hover:bg-primary-50/60 shadow-xs'
@@ -41,7 +41,7 @@ export const NotificationCard = ({
           )}
           {!notification.read && (
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary-700 bg-primary-100/70 px-2 py-0.5 rounded-full">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary-600 animate-pulse" />
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-ink" />
               Unread
             </span>
           )}
@@ -58,7 +58,7 @@ export const NotificationCard = ({
         <h3 className={`text-sm ${notification.read ? 'font-semibold text-slate-800' : 'font-bold text-slate-900'}`}>
           {notification.title}
         </h3>
-        <p className="text-xs text-slate-600 mt-1 whitespace-pre-wrap leading-relaxed">
+        <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted">
           {notification.message}
         </p>
       </div>

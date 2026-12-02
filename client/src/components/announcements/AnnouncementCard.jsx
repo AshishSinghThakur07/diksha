@@ -64,7 +64,7 @@ export const AnnouncementCard = ({
           <button
             type="button"
             onClick={() => onOpen?.(announcement)}
-            className="text-left text-base font-semibold text-slate-900 hover:text-primary-700 focus:outline-none focus:underline"
+            className="rounded text-left text-base font-semibold text-ink hover:underline focus-ring"
           >
             {announcement.title}
           </button>

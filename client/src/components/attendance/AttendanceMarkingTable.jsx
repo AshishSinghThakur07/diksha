@@ -275,7 +275,7 @@ export const AttendanceMarkingTable = ({
               description="Enroll students into the batch first before marking attendance."
             />
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-slate-200">
+            <div className="custom-scrollbar overflow-x-auto overscroll-x-contain rounded-xl border border-line" tabIndex={0} role="region" aria-label="Attendance roster">
               <table className="min-w-full divide-y divide-slate-200 text-sm">
                 <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
                   <tr>
@@ -316,13 +316,13 @@ export const AttendanceMarkingTable = ({
                                   disabled={saving}
                                   aria-pressed={active}
                                   onClick={() => setStudentField(row.studentId, { status: opt.value })}
-                                  className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${
+                                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors focus-ring ${
                                     active
-                                      ? opt.activeCls
+                                      ? `${opt.activeCls} border-slate-400 font-semibold`
                                       : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                                   }`}
                                 >
-                                  {opt.label}
+                                  {active && <span aria-hidden="true">✓</span>}{opt.label}
                                 </button>
                               );
                             })}
