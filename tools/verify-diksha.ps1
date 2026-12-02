@@ -1,6 +1,6 @@
 # ============================================================
 # DIKSHA MASTER ARCHITECTURE VERIFICATION
-# MERN + JAVASCRIPT + JSX + PWA
+# POSTGRESQL + JAVASCRIPT + JSX + PWA
 # ============================================================
 
 $ErrorActionPreference = "SilentlyContinue"
@@ -235,7 +235,7 @@ else {
         # Server package: check for backend deps
         # ----------------------------------------------------
         elseif ($isServerPkg) {
-            $backendRequired = @("express", "mongoose")
+            $backendRequired = @("express", "mongoose", "pg")
             foreach ($dep in $backendRequired) {
                 if ($allDependencies -contains $dep) {
                     PASS "$dep detected."
@@ -267,8 +267,8 @@ else {
             "supabase",
             "firebase",
             "firebase-admin",
-            "pg",
-            "postgres",
+            "mongodb",
+            "mongodb-memory-server",
             "prisma",
             "@prisma/client"
         )
@@ -390,41 +390,27 @@ else {
 }
 
 # ============================================================
-# 10. MONGODB CODE SCAN
+# 10. POSTGRESQL CONNECTION
 # ============================================================
 
-Write-Section "10. MONGODB CODE SCAN"
+Write-Section "10. DATABASE CONNECTION"
 
-$mongoUsage = Select-String `
-    -Path $files.FullName `
-    -Pattern "mongodb|mongoose.connect|MongoClient" `
-    -ErrorAction SilentlyContinue
-
-if ($mongoUsage.Count -gt 0) {
-    PASS "MongoDB/Mongoose connection references detected."
+$connectionFile = Join-Path $ROOT "server/src/database/postgres-connection.js"
+if ((Test-Path $connectionFile) -and (Select-String -Path $connectionFile -SimpleMatch "require('pg')")) {
+    PASS "PostgreSQL connection driver is configured."
     $PASS_COUNT++
-}
-else {
-    FAIL "MongoDB connection references not detected."
+} else {
+    FAIL "PostgreSQL connection driver is missing."
     $FAIL_COUNT++
 }
 
-# ============================================================
-# 11. POSTGRESQL / SUPABASE CONTAMINATION
-# ============================================================
+Write-Section "11. SCHEMA MIGRATIONS"
 
-Write-Section "11. POSTGRESQL / SUPABASE CONTAMINATION"
-
-$sqlFiles = @($files | Where-Object {$_.Extension -eq ".sql"})
-
+$migrationDir = Join-Path $ROOT "server/migrations/postgresql"
+$sqlFiles = @(Get-ChildItem -Path $migrationDir -Filter "*.sql" -File -ErrorAction SilentlyContinue)
 $supabaseUsage = Select-String `
     -Path $sourceFiles.FullName `
     -Pattern "supabase|@supabase|createClient" `
-    -ErrorAction SilentlyContinue
-
-$postgresUsage = Select-String `
-    -Path $sourceFiles.FullName `
-    -Pattern "postgres|PostgreSQL|pg_catalog|PL/pgSQL|CREATE TABLE" `
     -ErrorAction SilentlyContinue
 
 if ($supabaseUsage.Count -eq 0) {
@@ -436,21 +422,11 @@ else {
     $FAIL_COUNT++
 }
 
-if ($sqlFiles.Count -eq 0) {
-    PASS "No SQL migration files detected."
+if ($sqlFiles.Count -gt 0) {
+    PASS "$($sqlFiles.Count) PostgreSQL migration files detected."
     $PASS_COUNT++
-}
-else {
-    FAIL "$($sqlFiles.Count) SQL files detected."
-    $FAIL_COUNT++
-}
-
-if ($postgresUsage.Count -eq 0) {
-    PASS "No obvious PostgreSQL references detected."
-    $PASS_COUNT++
-}
-else {
-    FAIL "PostgreSQL references detected."
+} else {
+    FAIL "No PostgreSQL migrations found."
     $FAIL_COUNT++
 }
 
@@ -652,7 +628,7 @@ else {
 Write-Section "19. BASIC SECRET SCAN"
 
 $secretPatterns = @(
-    "mongodb\+srv://",
+    "postgres(?:ql)?://[^/:]+:[^/@]+@",
     "password\s*=",
     "JWT_SECRET\s*=",
     "api[_-]?key\s*=",
@@ -734,25 +710,6 @@ foreach ($dir in $frontendDirectories) {
     else {
         WARN "$dir not detected."
         $WARN_COUNT++
-    }
-}
-
-# ============================================================
-# 22. SQL / DATABASE CONTAMINATION
-# ============================================================
-
-Write-Section "22. DATABASE CONTAMINATION"
-
-$databaseFolders = @($projectDirs | Where-Object { $_.Name -match "database|migrations" })
-
-foreach ($folder in $databaseFolders) {
-
-    $sqlInside = Get-ChildItem $folder.FullName -Recurse -File |
-        Where-Object {$_.Extension -eq ".sql"}
-
-    if ($sqlInside.Count -gt 0) {
-        FAIL "SQL migrations detected in $($folder.FullName)"
-        $FAIL_COUNT++
     }
 }
 
@@ -884,7 +841,7 @@ Write-Host ""
 Write-Host "Approved Architecture:"
 Write-Host "React + Vite + JavaScript/JSX"
 Write-Host "Node.js + Express.js"
-Write-Host "MongoDB + Mongoose"
+Write-Host "PostgreSQL + pg + Mongoose model validation"
 Write-Host "React Router + Axios"
 Write-Host "PWA"
 Write-Host ""

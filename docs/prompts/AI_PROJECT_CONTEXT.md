@@ -19,11 +19,11 @@ original Next.js/Supabase design**; the *rules* (tenant isolation, server author
 |---|---|
 | Frontend | React 18 + Vite + Tailwind + vite-plugin-pwa (`client/`) |
 | Backend | Express 4 REST API (`server/`), route → controller → service → model |
-| Database | MongoDB + Mongoose; no migrations — idempotent scripts in `server/scripts/` |
+| Database | PostgreSQL 15+, pg and Mongoose model validation. Versioned SQL lives in `server/migrations/postgresql/` |
 | Row-level security | `tenantScope` Mongoose plugin: a query without a tenant throws (`server/src/utils/schema/tenantScope.js`) |
 | Authorization | `server/src/authorization/` (roles, `resource.action` permissions, AccessContext, `decide()`) |
 | Validation | zod (server), mirrored in `client/src/utils` for UX only |
-| Tests | `node:test` + real in-memory MongoDB, in the root `tests/` folder (`npm test`) |
+| Tests | `node:test` + isolated schemas in a PostgreSQL test database, in the root `tests/` folder (`npm test`) |
 
 Role vocabulary: `User.role` stores `super_admin | owner | admin | teacher | student | parent`; authorization translates it to the
 canonical `SUPER_ADMIN | INSTITUTE_ADMIN | BRANCH_ADMIN | TUTOR | STUDENT | PARENT` (`authorization/roles.js`). Legacy `admin`

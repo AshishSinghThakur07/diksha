@@ -1,7 +1,7 @@
 {
   "name": "diksha",
   "version": "1.0.0",
-  "description": "DIKSHA — Smart Coaching Management SaaS Platform for India (MERN Stack)",
+  "description": "DIKSHA — Smart Coaching Management SaaS Platform for India",
   "private": true,
   "scripts": {
     "dev:server": "cd server && npm run dev",
@@ -17,7 +17,7 @@
     "diksha",
     "coaching",
     "saas",
-    "mern",
+    "postgresql",
     "india"
   ],
   "author": "Ashish Singh",

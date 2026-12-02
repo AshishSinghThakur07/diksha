@@ -33,3 +33,25 @@ test('replaying migrations preserves tenant records, schema versions and physica
     client.release();
   }
 });
+
+test('every persistent model field maps to an installed SQL column', async () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { serverDir } = require('../helpers/server');
+  const modelsDir = path.join(serverDir, 'src/models');
+  for (const filename of fs.readdirSync(modelsDir).filter((name) => name.endsWith('.js'))) {
+    require(path.join(modelsDir, filename));
+  }
+  const { rows } = await db.mongoose.connection.pool.query(
+    'SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = current_schema()',
+  );
+  const columns = new Set(rows.map((row) => row.table_name + '.' + row.column_name));
+  const missing = [];
+  for (const model of Object.values(db.mongoose.models)) {
+    for (const field of model.collection.fields.values()) {
+      const qualified = model.collection.name + '.' + field.column;
+      if (!columns.has(qualified)) missing.push(qualified);
+    }
+  }
+  assert.deepEqual(missing, []);
+});

@@ -1,102 +1,14 @@
-# Database Architecture
+# DIKSHA database
 
-This document outlines the database architecture, schema design, and conventions for DIKSHA.
+DIKSHA uses PostgreSQL 15 or later. Express obtains a connection pool from the `pg` package. Mongoose models continue to supply validation, serialization, middleware and the query interface used by the services. The adapter in `server/src/database` maps these operations to PostgreSQL. Complex aggregation stages can also run in the Node process.
 
-## PostgreSQL via Supabase
+The versioned SQL in `server/migrations/postgresql` defines 73 application tables and their keys. Public identifiers are 24-character hexadecimal strings. Tenant-owned rows carry an institute identifier, and composite foreign keys enforce tenant consistency on mapped relationships. Application authorization still scopes each request. Embedded arrays and objects use JSONB, file bytes use bytea, and timestamp columns retain time-zone information.
 
-The platform leverages PostgreSQL hosted on Supabase, utilizing its core features: robust relational data modeling, Row Level Security (RLS), and built-in Auth integration.
+## Fresh installation
 
-## Schema Design Principles
+1. Create a database owned by the application user. Set `DATABASE_URL` in `server/.env`.
+2. In `server`, run `npm run migrate`. The migration runner records applied SQL files in `schema_migrations` and serializes concurrent startup attempts. The API runs the same check on startup.
+3. On a dedicated development database, run `npm run seed`. The seed replaces demo records and checks isolation between the two example institutes.
+4. Set `TEST_DATABASE_URL` to a dedicated test database before running `npm test`. Each backend test file that needs persistence gets its own schema.
 
-- **Relational Integrity**: Strict enforcement of foreign keys and constraints.
-- **Security First**: RLS enabled on all tables by default.
-- **Auditability**: Standard tracking columns (`created_at`, `updated_at`) on all tables.
-- **Extensibility**: Use of JSONB for flexible configuration data where appropriate.
-
-## Entity Relationship Model (Conceptual)
-
-```mermaid
-erDiagram
-    institutes ||--o{ branches : "has many"
-    institutes ||--o{ institute_members : "has many"
-    branches ||--o{ batches : "has many"
-    batches ||--o{ batch_members : "has many"
-    users ||--o{ user_roles : "has roles"
-    users ||--o{ institute_members : "member of"
-    users ||--o{ batch_members : "enrolled in"
-
-    institutes {
-        uuid id PK
-        string name
-    }
-    branches {
-        uuid id PK
-        uuid institute_id FK
-        string name
-    }
-    batches {
-        uuid id PK
-        uuid branch_id FK
-        string name
-    }
-    users {
-        uuid id PK
-        string email
-    }
-    institute_members {
-        uuid id PK
-        uuid institute_id FK
-        uuid user_id FK
-    }
-    user_roles {
-        uuid id PK
-        uuid user_id FK
-        string role
-    }
-    batch_members {
-        uuid id PK
-        uuid batch_id FK
-        uuid user_id FK
-    }
-```
-
-## Naming Conventions
-
-| Element | Convention | Example |
-| :--- | :--- | :--- |
-| **Tables** | Plural, snake_case | `institutes`, `branches`, `users` |
-| **Columns** | snake_case | `institute_id`, `created_at` |
-| **Primary Keys** | `id` (UUID) | `id` (default: `gen_random_uuid()`) |
-| **Foreign Keys** | `referenced_table_singular_id` | `institute_id`, `branch_id` |
-| **Timestamps** | `created_at`, `updated_at` | `timestamptz` (default: `now()`) |
-| **Soft Delete** | `deleted_at` | `timestamptz` (nullable) |
-| **Indexes** | `idx_tablename_columnname` | `idx_users_email` |
-| **Constraints** | `chk_tablename_desc`, `uq_tablename_cols` | `chk_batches_status`, `uq_users_email` |
-
-## Migration Strategy
-
-- Supabase migrations are used to manage database schema changes.
-- Migrations are version-controlled and applied sequentially.
-
-## Seed Data Strategy
-
-- Use Supabase seed files for local development to populate standard roles and mock data.
-
-## Database Functions and Triggers
-
-- **`updated_at` trigger**: A standard PostgreSQL function and trigger applied to tables to automatically update the `updated_at` timestamp on row modification.
-
-## Performance
-
-- **Indexing**: Strategic indexes on foreign keys and frequently queried columns (e.g., `institute_id`, `email`).
-- **Query Optimization**: Write efficient joins and leverage Supabase's generated APIs judiciously.
-
-## MongoDB implementation: branches (Module 06)
-
-The `branches` collection (fields, indexes, uniqueness per institute, lifecycle, settings inheritance, migration script) is documented in
-`docs/modules/module-06/DATA_MODEL.md`. Branch membership reuses the existing `memberships` collection (`branchIds[]`).
-
-## MongoDB implementation: plans and subscriptions (Module 07)
-
-`plans`, `plan_entitlements`, `subscriptions` and `subscription_events` (fields, indexes, the partial unique index that allows one
-effective subscription per institute, money as integer minor units, migration) are documented in `docs/modules/module-07/DATA_MODEL.md`.
+The SQL definitions are authoritative for indexes and referential integrity. Historical module audit reports describe the implementation at the time of each audit.

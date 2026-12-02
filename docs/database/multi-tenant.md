@@ -3,7 +3,7 @@
 ## Principle
 DIKSHA is a **shared-database, shared-schema** multi-tenant SaaS.
 
-All institutes share the same MongoDB collections. Tenant isolation is enforced
+All institutes share the same PostgreSQL tables. Tenant isolation is enforced
 at the **application layer** — every query for tenant-owned data must include
 `instituteId` as a filter condition.
 
@@ -15,7 +15,7 @@ Institute A (id: AAA)     Institute B (id: BBB)
   Users (instituteId: AAA)  Users (instituteId: BBB)
   Batches (instituteId: AAA) Batches (instituteId: BBB)
        |                         |
-       └──── Same MongoDB collection ────┘
+       └──── Same PostgreSQL table ────┘
 ```
 
 ## Tenant Context Flow
