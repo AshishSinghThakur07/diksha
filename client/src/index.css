@@ -120,6 +120,12 @@
 }
 
 @layer utilities {
+  .marketing-grid {
+    background-image: linear-gradient(90deg, rgb(var(--ui-200) / 0.35) 1px, transparent 1px),
+      linear-gradient(rgb(var(--ui-200) / 0.35) 1px, transparent 1px);
+    background-size: 56px 56px;
+    background-position: center top;
+  }
   /* Accessible focus ring */
   .focus-ring {
     @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface;

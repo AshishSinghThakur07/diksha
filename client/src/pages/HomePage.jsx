@@ -1,71 +1,245 @@
-﻿// client/src/pages/HomePage.jsx
-
-import React from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { BadgeCheck, Bell, BookOpen, CalendarDays, ChevronDown, ClipboardCheck, FileText, GraduationCap, LayoutGrid,
+  ListChecks, Menu, Receipt, ShieldCheck, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import Button from '../components/common/Button';
 import { AppearanceControl } from '../components/ui/AppearanceControl';
+import { MotionEntrance } from '../components/ui/MotionEntrance';
+import { Tabs, tabId, tabPanelId } from '../components/ui/Tabs';
 
-const HomePage = () => {
-  const { user, logout } = useAuth();
+const NAV = [['#workspace', 'Workspace'], ['#features', 'Features'], ['#faq', 'FAQ']];
+const wrapper = 'mx-auto w-full max-w-6xl px-5 sm:px-8';
+const linkStyle = 'rounded px-1 text-sm font-medium text-muted hover:text-ink focus-ring';
+const cta = 'inline-flex min-h-11 items-center justify-center rounded-[var(--ui-radius-control)] px-5 py-2.5 text-sm font-semibold transition-colors focus-ring';
+const solid = `${cta} bg-ink text-inverse hover:bg-slate-700`;
+const outline = `${cta} border border-line bg-surface text-ink hover:bg-canvas`;
 
+const previews = {
+  academics: { label: 'Academics', icon: CalendarDays, title: 'Upcoming sessions', intro: 'Class schedules connect tutors, rooms and batches.', caption: 'Day', items: [
+    ['Mathematics', 'Foundation batch · Room A', 'Monday', 'Scheduled'],
+    ['Physics', 'Senior batch · Room B', 'Tuesday', 'Scheduled'],
+    ['Revision session', 'Foundation batch · Room A', 'Friday', 'Scheduled'],
+  ] },
+  learning: { label: 'Learning', icon: BookOpen, title: 'Study materials', intro: 'Published materials are organized by subject and chapter.', caption: 'Type', items: [
+    ['Algebra practice', 'Mathematics · Linear equations', 'PDF', 'Published'],
+    ['Motion and forces', 'Physics · Fundamentals', 'Link', 'Published'],
+    ['Revision checklist', 'Mathematics · Exam preparation', 'PDF', 'Published'],
+  ] },
+  finance: { label: 'Fees', icon: Receipt, title: 'Fee records', intro: 'Fee status shows what is due and what has been confirmed.', caption: 'Fee type', items: [
+    ['Foundation tuition', 'Foundation batch', 'Tuition', 'Due'],
+    ['Senior tuition', 'Senior batch', 'Tuition', 'Paid'],
+    ['Learning materials', 'Foundation batch', 'Materials', 'Paid'],
+  ] },
+};
+
+const FEATURES = [
+  [Users, 'People and batches', 'Manage branches, admissions, teachers and guardian links. Keep batch membership connected to the right people.'],
+  [CalendarDays, 'Schedules and attendance', 'Publish timetables, record class attendance and review trends from recorded sessions.'],
+  [BookOpen, 'Materials and assignments', 'Share lessons by subject, collect submissions and give feedback. Students can save supported PDFs for offline study.'],
+  [ClipboardCheck, 'Assessments and results', 'Build quizzes and exams from a question bank. Review responses and publish results when they’re ready.'],
+  [Bell, 'Announcements and discussions', 'Send updates to the right audience and keep class discussions with the batch.'],
+  [Receipt, 'Fees and receipts', 'Track dues, installments, concessions and confirmed payments. Online checkout is available for configured institutes.'],
+];
+
+const ROLES = [
+  ['Owners and administrators', 'Set up branches and batches, manage users and review academic and fee activity.'],
+  ['Teachers', 'Work from assigned batches to mark attendance, share material and assess progress.'],
+  ['Students', 'Open your timetable and materials, submit assignments and view published results.'],
+  ['Parents', 'Follow your linked child’s schedule, published results, assigned work and fee records.'],
+];
+
+const FAQ = [
+  ['Who is DIKSHA for?', 'DIKSHA is designed for coaching institutes in India. Institute owners set up the workspace and give staff, students and guardians access to their work.'],
+  ['Can I manage more than one branch?', 'Yes. Institute administrators can configure branches and grant appropriate branch access to staff. Branch limits depend on your plan.'],
+  ['What can students use offline?', 'Students can save supported PDFs from the learning library for offline study. Other actions, such as submitting an assessment, depend on their connection and the assessment’s rules.'],
+  ['How do online fee payments work?', 'For configured institutes, eligible students or linked guardians can open Razorpay checkout from Fees. The balance and receipt update after the payment is confirmed.'],
+];
+
+function Mark() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-50 to-white">
-      <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-primary-700">DIKSHA</h1>
-        <div className="flex items-center gap-3">
-          {user ? (
-            <>
-              <Link to="/account/profile" className="text-sm text-gray-600 hover:text-primary-600">
-                {user.fullName}
-              </Link>
-              <Button variant="secondary" size="sm" onClick={logout}>
-                Sign out
-              </Button>
-            </>
-          ) : (
-            <>
-              <Link to="/auth/login">
-                <Button variant="ghost" size="sm">Sign in</Button>
-              </Link>
-              <Link to="/auth/signup">
-                <Button size="sm">Get started</Button>
-              </Link>
-            </>
-          )}
+    <Link to="/" aria-label="DIKSHA home" className="inline-flex shrink-0 items-center gap-2 rounded-md focus-ring">
+      <span className="grid h-8 w-8 place-items-center rounded-[0.6rem] bg-ink text-sm font-bold text-inverse" aria-hidden="true">D</span>
+      <span className="text-base font-bold tracking-tight text-ink">DIKSHA</span>
+    </Link>
+  );
+}
+
+function ProductPreview() {
+  const [mode, setMode] = useState('academics');
+  const current = previews[mode];
+  const tabs = Object.entries(previews).map(([id, item]) => ({ id, label: item.label }));
+  const CurrentIcon = current.icon;
+  return (
+    <section id="workspace" aria-label="Interactive workspace preview" className="scroll-mt-24">
+      <div className="overflow-hidden rounded-2xl border border-line bg-surface text-left shadow-elevated">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-6">
+          <span className="flex items-center gap-2 text-sm font-semibold text-ink"><LayoutGrid size={15} aria-hidden="true" /> Workspace preview</span>
+          <span className="text-xs text-muted">Illustrative data</span>
+        </div>
+        <div className="grid min-w-0 sm:grid-cols-[10.5rem_minmax(0,1fr)]">
+          <aside aria-label="Example workspace sections" className="hidden border-r border-line bg-canvas p-4 sm:block">
+            <p className="mb-3 text-xs font-semibold text-muted">Sample institute</p>
+            <ul className="space-y-1.5">
+              {Object.entries(previews).map(([id, { icon: Icon, label }]) => (
+                <li key={id} className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm ${mode === id ? 'bg-surface font-semibold text-ink' : 'text-muted'}`}>
+                  <Icon size={16} aria-hidden="true" /> {label}
+                </li>
+              ))}
+            </ul>
+          </aside>
+          <div className="min-w-0 px-4 py-4 sm:px-6">
+            <Tabs tabs={tabs} value={mode} onChange={setMode} idPrefix="product-preview" label="Workspace examples" />
+            <div role="tabpanel" id={tabPanelId('product-preview', mode)} aria-labelledby={tabId('product-preview', mode)} tabIndex={0} className="rounded-md pt-5 focus-ring">
+              <div className="mb-4 flex items-start gap-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line bg-canvas"><CurrentIcon aria-hidden="true" size={17} /></span>
+                <div>
+                  <h2 className="text-lg font-semibold text-ink">{current.title}</h2>
+                  <p className="text-sm text-muted">{current.intro}</p>
+                </div>
+              </div>
+              <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
+                {current.items.map(([title, description, meta, status]) => (
+                  <li key={title} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_7rem_6rem] sm:px-4">
+                    <div className="min-w-0"><p className="text-sm font-medium text-ink">{title}</p><p className="text-xs text-muted">{description}</p></div>
+                    <span className="hidden text-xs text-muted sm:block"><span className="sr-only">{current.caption}: </span>{meta}</span>
+                    <span className="justify-self-start rounded-full border border-line bg-canvas px-2 py-1 text-xs font-medium text-ink">{status}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default function HomePage() {
+  const { user, logout } = useAuth();
+  const startPath = user ? '/dashboard' : '/auth/signup';
+  const startText = user ? 'Open dashboard' : 'Set up your institute';
+  return (
+    <div className="min-h-screen bg-canvas text-ink">
+      <a href="#home-main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3 focus-ring">Skip to content</a>
+      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-sm">
+        <div className={`${wrapper} flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5`}>
+          <Mark />
+          <nav aria-label="Primary" className="hidden items-center gap-5 md:flex">
+            {NAV.map(([href, label]) => <a key={href} href={href} className={linkStyle}>{label}</a>)}
+          </nav>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <AppearanceControl />
+            {user ? <Link to="/account/profile" className={`${linkStyle} hidden sm:inline`}>Profile</Link> : <Link to="/auth/login" className={`${linkStyle} hidden sm:inline`}>Sign in</Link>}
+            <Link to={startPath} className={`${solid} hidden lg:inline-flex`}>{startText}</Link>
+            <details className="relative md:hidden" onKeyDown={(event) => {
+              if (event.key === 'Escape' && event.currentTarget.open) {
+                event.currentTarget.open = false;
+                event.currentTarget.querySelector('summary')?.focus();
+              }
+            }}>
+              <summary aria-label="Navigation menu" className="grid h-9 w-9 cursor-pointer list-none place-items-center rounded-lg border border-line bg-surface focus-ring [&::-webkit-details-marker]:hidden"><Menu aria-hidden="true" size={19} /></summary>
+              <nav aria-label="Mobile" className="absolute right-0 mt-2 grid w-48 gap-1 rounded-xl border border-line bg-surface p-2 shadow-elevated"
+                onClick={(event) => { if (event.target.closest('a, button')) event.currentTarget.parentElement.open = false; }}>
+                {NAV.map(([href, label]) => <a key={href} href={href} className="rounded-md p-2 text-sm font-medium hover:bg-canvas focus-ring">{label}</a>)}
+                <Link to={user ? '/account/profile' : '/auth/login'} className="rounded-md p-2 text-sm font-medium hover:bg-canvas focus-ring">{user ? 'Profile' : 'Sign in'}</Link>
+                {user && <button type="button" onClick={logout} className="rounded-md p-2 text-left text-sm font-medium hover:bg-canvas focus-ring">Sign out</button>}
+              </nav>
+            </details>
+            {user && <button type="button" onClick={logout} className={`${linkStyle} hidden md:inline`}>Sign out</button>}
+          </div>
         </div>
       </header>
 
-      <main className="flex flex-col items-center justify-center min-h-[calc(100vh-64px)] px-4 text-center">
-        <div className="max-w-3xl">
-          <h2 className="text-4xl font-extrabold text-gray-900 sm:text-5xl">
-            Smart Coaching Management
-            <span className="text-primary-600"> for India</span>
-          </h2>
-          <p className="mt-6 text-lg text-gray-600 max-w-xl mx-auto">
-            DIKSHA helps coaching institutes manage students, batches, attendance, fees, and more — all in one platform.
-          </p>
-          <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
-            {user ? (
-              <Link to="/account/profile">
-                <Button size="lg">Go to Dashboard</Button>
-              </Link>
-            ) : (
-              <>
-                <Link to="/auth/signup">
-                  <Button size="lg">Start free trial</Button>
-                </Link>
-                <Link to="/auth/login">
-                  <Button variant="secondary" size="lg">Sign in</Button>
-                </Link>
-              </>
-            )}
+      <main id="home-main" tabIndex={-1}>
+        <div className="marketing-grid border-b border-line">
+          <div className={`${wrapper} pb-12 pt-14 sm:pb-16 sm:pt-20 lg:pt-24`}>
+            <MotionEntrance className="mx-auto mb-10 max-w-[55rem] text-center sm:mb-12">
+              <p className="mb-4 text-sm font-semibold text-muted">For coaching institutes in India</p>
+              <h1 className="mx-auto max-w-4xl text-balance text-[clamp(2.8rem,7vw,6rem)] font-semibold leading-[1.01] tracking-[-0.067em] text-ink">Run your coaching institute in one place.</h1>
+              <p className="mx-auto mt-6 max-w-xl text-pretty text-base leading-relaxed text-muted sm:text-lg">From admissions and attendance to assessments and fees, bring your team, students and parents into one connected workspace.</p>
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5">
+                <Link to={startPath} className={solid}>{startText}</Link>
+                <a href="#workspace" className={outline}>Explore the workspace</a>
+              </div>
+            </MotionEntrance>
+            <MotionEntrance className="mx-auto max-w-4xl"><ProductPreview /></MotionEntrance>
           </div>
         </div>
+
+        <section id="features" className={`${wrapper} scroll-mt-24 py-16 sm:py-24`}>
+          <div className="max-w-2xl">
+            <h2 className="text-balance text-3xl font-semibold tracking-tight text-ink sm:text-4xl">The work of running a coaching institute</h2>
+            <p className="mt-3 text-base leading-relaxed text-muted">Keep academic and administrative work connected from the first enrollment to published results.</p>
+          </div>
+          <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map(([Icon, title, description]) => (
+              <article key={title} className="rounded-2xl border border-line bg-surface p-5 transition-shadow duration-200 hover:shadow-soft sm:p-6">
+                <span className="mb-5 grid h-10 w-10 place-items-center rounded-xl border border-line bg-canvas"><Icon size={19} aria-hidden="true" /></span>
+                <h3 className="text-base font-semibold text-ink">{title}</h3>
+                <p className="mt-2 text-base leading-relaxed text-muted">{description}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section aria-labelledby="roles-title" className="border-y border-line bg-surface">
+          <div className={`${wrapper} grid gap-8 py-14 sm:py-20 lg:grid-cols-[0.8fr_1.2fr]`}>
+            <div>
+              <Users size={25} aria-hidden="true" />
+              <h2 id="roles-title" className="mt-4 text-balance text-3xl font-semibold tracking-tight text-ink sm:text-4xl">A workspace for every role</h2>
+              <p className="mt-3 text-base leading-relaxed text-muted">Role-based access keeps each view focused on the work and information available to that person.</p>
+            </div>
+            <dl className="grid gap-x-7 gap-y-6 sm:grid-cols-2">
+              {ROLES.map(([role, description]) => <div key={role} className="border-t border-line pt-4"><dt className="font-semibold text-ink">{role}</dt><dd className="mt-2 text-base leading-relaxed text-muted">{description}</dd></div>)}
+            </dl>
+          </div>
+        </section>
+
+        <section aria-labelledby="setup-title" className={`${wrapper} py-14 sm:py-20`}>
+          <h2 id="setup-title" className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">From setup to the first class</h2>
+          <ol className="mt-7 grid gap-4 sm:grid-cols-3">
+            {[[GraduationCap, 'Register your institute', 'Create an owner account and set up your institute.'],
+              [ListChecks, 'Organize your classes', 'Add branches, courses, batches and the people who need access.'],
+              [FileText, 'Start tracking daily work', 'Publish a timetable, share material and record attendance as classes begin.']].map(([Icon, title, copy]) => (
+              <li key={title} className="rounded-xl border border-line bg-surface p-5">
+                <Icon aria-hidden="true" size={20} /><h3 className="mt-4 font-semibold text-ink">{title}</h3><p className="mt-2 text-base leading-relaxed text-muted">{copy}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-6 flex items-start gap-2 text-sm text-muted"><ShieldCheck aria-hidden="true" size={19} className="shrink-0" /> Institute records are scoped to the institute. Staff and guardian access is checked for the records they request.</p>
+        </section>
+
+        <section id="faq" aria-labelledby="faq-title" className="scroll-mt-24 border-y border-line bg-surface">
+          <div className={`${wrapper} grid gap-7 py-14 sm:py-20 lg:grid-cols-[0.8fr_1.2fr]`}>
+            <h2 id="faq-title" className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">Frequently asked questions</h2>
+            <div className="divide-y divide-line border-y border-line">
+              {FAQ.map(([question, answer]) => (
+                <details key={question} className="group">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md py-4 text-base font-semibold text-ink focus-ring [&::-webkit-details-marker]:hidden">
+                    {question}<ChevronDown size={17} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <p className="pb-5 text-base leading-relaxed text-muted">{answer}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className={`${wrapper} py-14 sm:py-20`}>
+          <div className="flex flex-col items-start justify-between gap-5 rounded-2xl border border-line bg-surface p-6 sm:flex-row sm:items-center sm:p-9">
+            <div className="flex items-start gap-3"><BadgeCheck size={22} aria-hidden="true" className="mt-1 shrink-0" /><h2 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Give your institute one place to work.</h2></div>
+            <Link to={startPath} className={`${solid} shrink-0`}>{startText}</Link>
+          </div>
+        </section>
       </main>
-      <footer className="mx-auto flex max-w-7xl justify-end p-4"><AppearanceControl /></footer>
+
+      <footer className="border-t border-line bg-surface">
+        <div className={`${wrapper} flex flex-wrap items-center justify-between gap-4 py-6`}>
+          <Mark />
+          <span className="text-sm text-muted">Coaching management for India</span>
+          <Link to={user ? '/account/profile' : '/auth/login'} className={linkStyle}>{user ? 'Account' : 'Sign in'}</Link>
+        </div>
+      </footer>
     </div>
   );
-};
-
-export default HomePage;
+}
