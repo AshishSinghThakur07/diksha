@@ -79,7 +79,7 @@ export const PlatformDashboardPage = () => {
       <div className="mx-auto max-w-6xl">
         <DashboardHeader
           title="Platform dashboard"
-          subtitle={asOf ? `Institutes, branches and subscriptions across DIKSHA · as of ${asOf}` : 'Institutes, branches and subscriptions across DIKSHA.'}
+          subtitle={asOf ? `Institutes, branches and subscriptions · updated ${asOf}` : 'Institutes, branches and subscriptions across DIKSHA.'}
           actions={data ? <RefreshButton onRefresh={reload} refreshing={status === 'refreshing'} /> : null}
         />
         <DashboardFrame status={status} error={error} onRetry={reload} skeleton={<DashboardBodySkeleton />} label="platform dashboard">

@@ -26,7 +26,7 @@ const InstituteLink = ({ id, name }) => (
 
 const Pager = ({ pagination, onPage }) => (
   pagination && pagination.pages > 1 ? (
-    <nav aria-label="Pagination" className="mt-4 flex items-center justify-between gap-3">
+    <nav aria-label="Pagination" className="mt-4 flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm text-slate-500" role="status">Page {pagination.page} of {pagination.pages} · {pagination.total} in total</p>
       <div className="flex gap-2">
         <Button variant="secondary" size="sm" disabled={pagination.page <= 1} onClick={() => onPage(pagination.page - 1)}>Previous</Button>
@@ -102,7 +102,7 @@ export const SubscriptionListPage = () => {
           <EmptyState title="Subscription management is for platform administrators" description="You do not have access to this area." />
         ) : (
           <>
-            <form role="search" aria-label="Filter subscriptions" onSubmit={(e) => e.preventDefault()} className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_12rem]">
+            <form role="search" aria-label="Filter subscriptions" onSubmit={(e) => e.preventDefault()} className="mb-5 grid grid-cols-1 gap-3 rounded-xl border border-line bg-surface p-3 shadow-card sm:grid-cols-[1fr_12rem]">
               <SearchInput
                 aria-label="Search institutes"
                 placeholder="Search by institute name or slug"
@@ -137,7 +137,7 @@ export const SubscriptionListPage = () => {
             )}
 
             {rows.length > 0 && (
-              <div className={main.status === 'refreshing' ? 'opacity-60 transition-opacity' : ''} aria-busy={main.status === 'refreshing'}>
+              <div className={main.status === 'refreshing' ? 'opacity-80 transition-opacity' : ''} aria-busy={main.status === 'refreshing'}>
                 <div className="hidden md:block">
                   <Table aria-label="Subscriptions">
                     <TableHeader>
@@ -165,7 +165,7 @@ export const SubscriptionListPage = () => {
                 </div>
                 <ul className="space-y-3 md:hidden" aria-label="Subscriptions">
                   {rows.map((s) => (
-                    <li key={s.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-card">
+                    <li key={s.id} className="rounded-xl border border-line bg-surface p-4 shadow-card">
                       <div className="flex items-start justify-between gap-3">
                         <InstituteLink id={s.institute.id} name={s.institute.name} />
                         <SubscriptionStatusBadge status={s.status} className="shrink-0" />

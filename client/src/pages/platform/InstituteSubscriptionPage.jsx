@@ -113,7 +113,7 @@ const InstituteSubscription = ({ instituteId }) => {
 
         {state.status === 'error' && <Alert variant="error" className="mb-4">{state.error.message}</Alert>}
 
-        <div className={`space-y-8 ${state.status === 'refreshing' ? 'opacity-60 transition-opacity' : ''}`} aria-busy={state.status === 'refreshing'}>
+        <div className={`space-y-8 ${state.status === 'refreshing' ? 'opacity-80 transition-opacity' : ''}`} aria-busy={state.status === 'refreshing'}>
           <section aria-labelledby="sub-heading">
             <h2 id="sub-heading" className="mb-3 text-lg font-semibold text-slate-900">Subscription</h2>
             <Card>
