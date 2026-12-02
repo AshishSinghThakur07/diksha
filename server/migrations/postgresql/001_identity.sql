@@ -10,7 +10,7 @@ CREATE TABLE institutes (
     id diksha_id PRIMARY KEY DEFAULT new_diksha_id(),
     name varchar(200) NOT NULL CHECK (char_length(trim(name)) >= 2),
     legal_name varchar(300) NOT NULL DEFAULT '',
-    slug text NOT NULL UNIQUE CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+    slug text NOT NULL CONSTRAINT idx_institute_slug_unique UNIQUE CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
     status text NOT NULL DEFAULT 'active'
         CHECK (status IN ('active', 'inactive', 'suspended', 'archived', 'pending')),
     subscription_plan text NOT NULL DEFAULT 'trial'
@@ -26,8 +26,8 @@ CREATE TABLE institutes (
     updated_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE INDEX institutes_status_idx ON institutes (status);
-CREATE INDEX institutes_created_idx ON institutes (created_at DESC);
+CREATE INDEX idx_institute_status ON institutes (status);
+CREATE INDEX idx_institute_created_desc ON institutes (created_at DESC);
 
 CREATE TABLE users (
     id diksha_id PRIMARY KEY DEFAULT new_diksha_id(),
@@ -57,15 +57,15 @@ CREATE TABLE users (
 );
 
 ALTER TABLE institutes
-    ADD FOREIGN KEY (id, created_by) REFERENCES users (institute_id, id) DEFERRABLE INITIALLY DEFERRED,
-    ADD FOREIGN KEY (id, updated_by) REFERENCES users (institute_id, id);
+    ADD FOREIGN KEY (created_by) REFERENCES users (id) DEFERRABLE INITIALLY DEFERRED,
+    ADD FOREIGN KEY (updated_by) REFERENCES users (id);
 
-CREATE UNIQUE INDEX users_institute_phone_idx ON users (institute_id, phone) WHERE phone <> '';
-CREATE UNIQUE INDEX users_institute_email_idx ON users (institute_id, email) WHERE email <> '';
+CREATE UNIQUE INDEX idx_user_institute_phone_unique ON users (institute_id, phone) WHERE phone <> '';
+CREATE UNIQUE INDEX idx_user_institute_email_unique ON users (institute_id, email) WHERE email <> '';
 ALTER TABLE users ADD COLUMN __v integer NOT NULL DEFAULT 0;
 ALTER TABLE institutes ADD COLUMN __v integer NOT NULL DEFAULT 0;
 
-CREATE INDEX users_email_lookup_idx ON users (email) WHERE email <> '';
-CREATE INDEX users_reset_token_idx ON users (password_reset_token) WHERE password_reset_token IS NOT NULL;
-CREATE INDEX users_institute_role_idx ON users (institute_id, role);
-CREATE INDEX users_institute_status_idx ON users (institute_id, status);
+CREATE INDEX idx_user_email_lookup ON users (email) WHERE email <> '';
+CREATE INDEX idx_user_password_reset_token ON users (password_reset_token) WHERE password_reset_token IS NOT NULL;
+CREATE INDEX idx_user_institute_role ON users (institute_id, role);
+CREATE INDEX idx_user_institute_status ON users (institute_id, status);

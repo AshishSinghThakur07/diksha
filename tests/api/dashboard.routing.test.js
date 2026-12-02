@@ -196,8 +196,9 @@ describe('missing, invalid or unusable organization context fails safely', () =>
     assert.equal((await get('/api/dashboard/platform', w.superAdmin)).status, 200);
   });
 
-  test('a user whose institute no longer exists is a 404 — never a crash and never someone else\'s data', async () => {
-    await Institute.deleteOne({ _id: w.B._id });
+  test('a user whose institute no longer exists is a 404 — never a crash and never someone else\'s data', async (t) => {
+    await assert.rejects(Institute.deleteOne({ _id: w.B._id }).exec(), { code: '23503' });
+    t.mock.method(Institute.collection, 'findOne', async () => null);
     for (const path of ['/api/dashboard', '/api/dashboard/institute']) assert.equal((await get(path, w.ownerB)).status, 404, path);
   });
 
@@ -219,8 +220,13 @@ describe('missing, invalid or unusable organization context fails safely', () =>
     assert.deepEqual([branch.status, branch.body.data.branch, branch.body.data.reason], [200, null, 'NO_BRANCHES']);
   });
 
-  test('a role the platform does not recognise resolves to nothing', async () => {
-    await User.collection.updateOne({ _id: w.ownerA._id }, { $set: { role: 'wizard' } });
+  test('a role the platform does not recognise resolves to nothing', async (t) => {
+    await assert.rejects(User.collection.updateOne({ _id: w.ownerA._id }, { $set: { role: 'wizard' } }), { code: '23514' });
+    const original = User.collection.findOne.bind(User.collection);
+    t.mock.method(User.collection, 'findOne', async (...args) => {
+      const user = await original(...args);
+      return user && { ...user, role: 'wizard' };
+    });
     const res = await get('/api/dashboard', w.ownerA);
     assert.ok([200, 403].includes(res.status));
     if (res.status === 200) assert.equal(res.body.data.dashboard, null);

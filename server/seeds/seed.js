@@ -94,17 +94,7 @@ const buildUsers = (instituteId, prefix) => [
   },
 ];
 
-const seed = async () => {
-  const uri = process.env.DATABASE_URL;
-  if (!uri) {
-    console.error('DATABASE_URL not set. Copy server/.env.example to server/.env');
-    process.exit(1);
-  }
-
-  console.log('Connecting to PostgreSQL...');
-  await connectDB(uri);
-  console.log('Connected.');
-
+const seedRows = async () => {
   // ── Clear existing seed data ───────────────────────────────────────────────
   console.log('\nClearing existing seed data...');
   const stale = await Institute.find({ slug: { $in: [...SEED_INSTITUTES.map((i) => i.slug), PLATFORM_INSTITUTE.slug] } }).select('_id');
@@ -215,8 +205,7 @@ const seed = async () => {
   // Cross-tenant check: Institute A users must not appear when querying Institute B
   const crossLeak = usersA.filter((u) => u.instituteId.toString() === instB._id.toString());
   if (crossLeak.length > 0) {
-    console.error('TENANT ISOLATION FAILURE: Institute A users found in Institute B query!');
-    process.exit(1);
+    throw new Error('Tenant isolation check failed');
   }
 
   console.log(`  Institute A users: ${usersA.length} ✓`);
@@ -224,7 +213,15 @@ const seed = async () => {
   console.log(`  Cross-tenant leakage: 0 ✓ ISOLATED`);
 
   console.log('\n✅ Seed complete. All data isolated correctly.\n');
-  await disconnectDB();
+};
+
+const seed = async () => {
+  await connectDB();
+  try {
+    await require('mongoose').connection.transactionForCollection('seed', seedRows);
+  } finally {
+    await disconnectDB();
+  }
 };
 
 module.exports = { seed };

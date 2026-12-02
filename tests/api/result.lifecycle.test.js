@@ -7,6 +7,7 @@ const db = require('../helpers/db');
 const { build } = require('../helpers/world');
 const { src } = require('../helpers/server');
 
+const Assessment = src('models/Assessment');
 const Result = src('models/Result');
 const ResultAuditHistory = src('models/ResultAuditHistory');
 const Student = src('models/Student');
@@ -49,7 +50,7 @@ describe('Module 33 Sprint 05 — Result Lifecycle & Finalization Guards', () =>
       createdBy: w.ownerA._id,
     });
 
-    const assessId = new Result.base.Types.ObjectId();
+    const assessId = (await Assessment.create({ instituteId: w.A._id, branchId: w.a1._id, title: 'Result fixture 1', createdBy: w.ownerA._id }))._id;
     completeDraft = await Result.create({
       instituteId: w.A._id,
       branchId: w.a1._id,

@@ -8,6 +8,8 @@ const crypto = require('node:crypto');
 const { mongoose, connect, clear, disconnect, syncIndexes } = require('../helpers/db');
 const { src } = require('../helpers/server');
 
+const { createInstitute, createUser } = require('../helpers/factories');
+
 const File = src('models/File');
 const StorageQuota = src('models/StorageQuota');
 const Institute = src('models/Institute');
@@ -27,8 +29,8 @@ describe('Module 21 Sprint 03 — File & StorageQuota Database Models', () => {
   });
 
   it('creates valid File documents, serializes safely without private binary/URL leaks, and builds all compound indexes', async () => {
-    const instId = new mongoose.Types.ObjectId();
-    const userId = new mongoose.Types.ObjectId();
+    const { _id: instId } = await createInstitute();
+    const { _id: userId } = await createUser(instId, 'teacher');
     const digest = crypto.createHash('sha256').update(Buffer.from('hello-pdf')).digest('hex');
 
     const created = await File.create({
@@ -95,9 +97,9 @@ describe('Module 21 Sprint 03 — File & StorageQuota Database Models', () => {
   });
 
   it('rejects invalid categories, invalid resourceId/None pairings, non-branding public access, and enforces tenantScope', async () => {
-    const instA = new mongoose.Types.ObjectId();
-    const instB = new mongoose.Types.ObjectId();
-    const userId = new mongoose.Types.ObjectId();
+    const { _id: instA } = await createInstitute();
+    const { _id: instB } = await createInstitute();
+    const { _id: userId } = await createUser(instA, 'teacher');
 
     await assert.rejects(
       () =>
@@ -172,12 +174,12 @@ describe('Module 21 Sprint 03 — File & StorageQuota Database Models', () => {
   });
 
   it('maintains unique StorageQuota per institute and initializes category byte counters cleanly', async () => {
-    const instId = new mongoose.Types.ObjectId();
     const inst = await Institute.create({
       name: 'Quota Institute',
       slug: `quota-inst-${Date.now()}`,
       settings: { storageQuotaBytes: 50 * 1024 * 1024 },
     });
+    const instId = inst._id;
     assert.equal(inst.settings.storageQuotaBytes, 50 * 1024 * 1024);
 
     const quota = await StorageQuota.create({

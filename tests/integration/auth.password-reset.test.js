@@ -242,8 +242,8 @@ describe('password reset', () => {
       const { rows } = await db.mongoose.connection.pool.query(
         "SELECT indexname, indexdef FROM pg_indexes WHERE schemaname = current_schema() AND tablename = 'users'"
       );
-      assert.ok(rows.some(i => i.indexname === 'users_reset_token_idx' && i.indexdef.includes('IS NOT NULL')));
-      assert.ok(rows.some(i => i.indexname === 'users_email_lookup_idx'));
+      assert.ok(rows.some(i => i.indexname === 'idx_user_password_reset_token' && i.indexdef.includes('IS NOT NULL')));
+      assert.ok(rows.some(i => i.indexname === 'idx_user_email_lookup'));
     });
 
     it('answers the reset-token query from the index, not a collection scan', async () => {
@@ -251,7 +251,7 @@ describe('password reset', () => {
         'EXPLAIN (FORMAT JSON) SELECT * FROM users WHERE password_reset_token = $1 AND password_reset_expires > now()',
         [sha256('x')]
       );
-      assert.match(JSON.stringify(rows), /users_reset_token_idx/);
+      assert.match(JSON.stringify(rows), /idx_user_password_reset_token/);
     });
   });
 });

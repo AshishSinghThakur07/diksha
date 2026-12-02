@@ -837,7 +837,16 @@ const requestResubmission = async ({ access, submissionId, payload }) => {
 
 module.exports = {
   hydrateSubmissions,
-  submitAssignment,
+  async submitAssignment(input) {
+    try {
+      return await Assignment.db.runTransaction(() => submitAssignment(input), { repeatableRead: true });
+    } catch (error) {
+      if (error.code === '40001' || error.code === 11000) {
+        throw new AppError(409, 'A concurrent submission was already recorded.', { code: 'SUBMISSION_CONFLICT' });
+      }
+      throw error;
+    }
+  },
   resubmitAssignment,
   getMySubmission,
   getMySubmissionHistory,

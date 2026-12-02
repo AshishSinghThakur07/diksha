@@ -14,8 +14,8 @@ const { recordEvent } = require('../src/subscription/events');
 /** Remove the seed institutes' subscriptions. The event log is append-only through Mongoose, so dev cleanup goes around it. */
 const clearDevSubscriptions = async (instituteIds) => {
   if (instituteIds.length === 0) return;
-  await Subscription.deleteMany({ instituteId: { $in: instituteIds } }).unscoped();
   await SubscriptionEvent.collection.deleteMany({ instituteId: { $in: instituteIds } });
+  await Subscription.deleteMany({ instituteId: { $in: instituteIds } }).unscoped();
 };
 
 /**

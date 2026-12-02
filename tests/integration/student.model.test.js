@@ -276,17 +276,18 @@ describe('vocabulary', () => {
   test('the indexes the data model documents exist on the collection', async () => {
     const names = (await Student.collection.indexes()).map((i) => i.name).sort();
     assert.deepEqual(names, [
-      '_id_',
+      'students_pkey',
+      'students_institute_id_id_key',
       'idx_student_branch_list',
       'idx_student_institute_admission_unique',
       'idx_student_institute_dedupe_unique',
       'idx_student_institute_list',
       'idx_student_institute_search',
-    ]);
+    ].sort());
     const byName = Object.fromEntries((await Student.collection.indexes()).map((i) => [i.name, i]));
     assert.equal(byName.idx_student_institute_admission_unique.unique, true);
     assert.equal(byName.idx_student_institute_dedupe_unique.unique, true);
-    assert.deepEqual(byName.idx_student_institute_dedupe_unique.partialFilterExpression, { dedupeKey: { $type: 'string' } });
+    assert.match(byName.idx_student_institute_dedupe_unique.predicate, /dedupe_key IS NOT NULL/i);
   });
 
   test('a second institute and branch are created through the same factories (sanity for later suites)', async () => {

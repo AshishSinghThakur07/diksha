@@ -109,19 +109,12 @@ const getPlatformDashboard = async (access) => {
     Branch.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }]).option({ skipTenantScope: true }),
     Subscription.aggregate([{ $match: { status: { $in: [...EFFECTIVE_STATUSES] } } }, { $group: { _id: '$status', n: { $sum: 1 } } }]).option({ skipTenantScope: true }),
     Subscription.aggregate([{ $match: { status: { $in: [...EFFECTIVE_STATUSES] } } }, { $group: { _id: '$planId', n: { $sum: 1 } } }]).option({ skipTenantScope: true }),
-    Institute.aggregate([
-      { $match: { status: { $ne: 'archived' } } },
-      {
-        $lookup: {
-          from: 'subscriptions',
-          let: { id: '$_id' },
-          pipeline: [{ $match: { $expr: { $and: [{ $eq: ['$instituteId', '$$id'] }, { $in: ['$status', [...EFFECTIVE_STATUSES]] }] } } }, { $limit: 1 }, { $project: { _id: 1 } }],
-          as: 'current',
-        },
-      },
-      { $match: { current: { $size: 0 } } },
-      { $count: 'n' },
-    ]),
+    Institute.db.pool.query(
+      `SELECT count(*)::integer AS n FROM institutes i
+        WHERE i.status <> 'archived'
+          AND NOT EXISTS (SELECT 1 FROM subscriptions s WHERE s.institute_id = i.id AND s.status = ANY($1))`,
+      [[...EFFECTIVE_STATUSES]]
+    ).then(result => result.rows),
     Subscription.countDocuments({ status: S.TRIALING, trialEnd: { $gt: now, $lte: soon } }).unscoped(),
     Subscription.countDocuments({ status: S.PAST_DUE }).unscoped(),
     Subscription.countDocuments({ status: S.TRIALING, trialEnd: { $lte: now } }).unscoped(),

@@ -180,16 +180,17 @@ describe('vocabulary', () => {
   test('the indexes the data model documents exist on the collection', async () => {
     const names = (await Tutor.collection.indexes()).map((i) => i.name).sort();
     assert.deepEqual(names, [
-      '_id_',
+      'tutors_pkey',
+      'tutors_institute_id_id_key',
       'idx_tutor_institute_code_unique',
       'idx_tutor_institute_linked_user_unique',
       'idx_tutor_institute_list',
       'idx_tutor_institute_search',
-    ]);
+    ].sort());
     const byName = Object.fromEntries((await Tutor.collection.indexes()).map((i) => [i.name, i]));
     assert.equal(byName.idx_tutor_institute_code_unique.unique, true);
     assert.equal(byName.idx_tutor_institute_linked_user_unique.unique, true);
-    assert.deepEqual(byName.idx_tutor_institute_linked_user_unique.partialFilterExpression, { linkedUserId: { $type: 'objectId' } });
+    assert.match(byName.idx_tutor_institute_linked_user_unique.predicate, /linked_user_id IS NOT NULL/i);
   });
 
   test('a second institute is created through the same factories (sanity for later suites)', async () => {

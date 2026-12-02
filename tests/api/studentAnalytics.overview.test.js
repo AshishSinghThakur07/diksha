@@ -161,7 +161,7 @@ describe('Module 34 Sprint 03 — Core Student Performance Aggregation', () => {
         instituteId: w.A._id,
         branchId: w.a1._id,
         studentId: stuA1._id,
-        assessmentId: new Result.base.Types.ObjectId(),
+        assessmentId: (await Assessment.create({ instituteId: w.A._id, branchId: w.a1._id, title: 'Result fixture 1', createdBy: w.ownerA._id }))._id,
         sourceType: 'assessment',
         sourceKey: `a:unpub:final`,
         title: 'Finalized Not Published',

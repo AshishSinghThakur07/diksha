@@ -1074,6 +1074,7 @@ CREATE TABLE "plans" (
 );
 
 CREATE TABLE "plan_entitlements" (
+    unlimited boolean NOT NULL DEFAULT false CHECK (NOT unlimited OR ("type" = 'number' AND "limit" IS NULL)),
     "plan_id" diksha_id NOT NULL,
     "key" text NOT NULL,
     "type" text NOT NULL CHECK ("type" IN ('boolean', 'number')),
@@ -1923,9 +1924,9 @@ ALTER TABLE "batch_analytics_snapshots" ADD FOREIGN KEY (institute_id, "batch_id
 
 ALTER TABLE "branches" ADD FOREIGN KEY ("institute_id") REFERENCES "institutes" (id);
 
-ALTER TABLE "branches" ADD FOREIGN KEY (institute_id, "created_by") REFERENCES "users" (institute_id, id);
+ALTER TABLE "branches" ADD FOREIGN KEY ("created_by") REFERENCES "users" (id);
 
-ALTER TABLE "branches" ADD FOREIGN KEY (institute_id, "updated_by") REFERENCES "users" (institute_id, id);
+ALTER TABLE "branches" ADD FOREIGN KEY ("updated_by") REFERENCES "users" (id);
 
 ALTER TABLE "communities" ADD FOREIGN KEY ("institute_id") REFERENCES "institutes" (id);
 
@@ -2467,9 +2468,9 @@ ALTER TABLE "subscriptions" ADD FOREIGN KEY ("institute_id") REFERENCES "institu
 
 ALTER TABLE "subscriptions" ADD FOREIGN KEY ("plan_id") REFERENCES "plans" (id);
 
-ALTER TABLE "subscriptions" ADD FOREIGN KEY (institute_id, "created_by") REFERENCES "users" (institute_id, id);
+ALTER TABLE "subscriptions" ADD FOREIGN KEY ("created_by") REFERENCES "users" (id);
 
-ALTER TABLE "subscriptions" ADD FOREIGN KEY (institute_id, "updated_by") REFERENCES "users" (institute_id, id);
+ALTER TABLE "subscriptions" ADD FOREIGN KEY ("updated_by") REFERENCES "users" (id);
 
 ALTER TABLE "subscription_events" ADD FOREIGN KEY ("institute_id") REFERENCES "institutes" (id);
 
@@ -2479,7 +2480,7 @@ ALTER TABLE "subscription_events" ADD FOREIGN KEY ("from_plan_id") REFERENCES "p
 
 ALTER TABLE "subscription_events" ADD FOREIGN KEY ("to_plan_id") REFERENCES "plans" (id);
 
-ALTER TABLE "subscription_events" ADD FOREIGN KEY (institute_id, "actor_id") REFERENCES "users" (institute_id, id);
+ALTER TABLE "subscription_events" ADD FOREIGN KEY ("actor_id") REFERENCES "users" (id);
 
 ALTER TABLE "timetables" ADD FOREIGN KEY ("institute_id") REFERENCES "institutes" (id);
 
@@ -2525,211 +2526,211 @@ ALTER TABLE "tutor_events" ADD FOREIGN KEY (institute_id, "branch_id") REFERENCE
 
 ALTER TABLE "tutor_events" ADD FOREIGN KEY (institute_id, "actor_id") REFERENCES "users" (institute_id, id);
 
-CREATE UNIQUE INDEX ON "academic_sessions" ("institute_id", "session_code") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_session_institute_code_unique" ON "academic_sessions" ("institute_id", "session_code") NULLS NOT DISTINCT;
 
-CREATE UNIQUE INDEX ON "academic_sessions" ("institute_id", "is_current") NULLS NOT DISTINCT WHERE "is_current" = true;
+CREATE UNIQUE INDEX "idx_session_institute_current_unique" ON "academic_sessions" ("institute_id", "is_current") NULLS NOT DISTINCT WHERE "is_current" = true;
 
-CREATE INDEX ON "academic_sessions" ("institute_id", "archived_at", "status", "start_date" DESC);
+CREATE INDEX "idx_session_institute_list" ON "academic_sessions" ("institute_id", "archived_at", "status", "start_date" DESC);
 
-CREATE INDEX ON "academic_sessions" ("institute_id", "branch_id", "archived_at", "start_date" DESC);
+CREATE INDEX "idx_session_branch_list" ON "academic_sessions" ("institute_id", "branch_id", "archived_at", "start_date" DESC);
 
-CREATE INDEX ON "academic_session_events" ("institute_id", "session_id", "created_at" DESC);
+CREATE INDEX "idx_session_event_session_time" ON "academic_session_events" ("institute_id", "session_id", "created_at" DESC);
 
-CREATE INDEX ON "academic_session_events" ("institute_id", "created_at" DESC);
+CREATE INDEX "idx_session_event_institute_time" ON "academic_session_events" ("institute_id", "created_at" DESC);
 
-CREATE INDEX ON "announcements" ("institute_id", "status", "archived_at", "is_pinned" DESC, "published_at" DESC);
+CREATE INDEX "idx_ann_institute_feed" ON "announcements" ("institute_id", "status", "archived_at", "is_pinned" DESC, "published_at" DESC);
 
-CREATE INDEX ON "announcements" ("institute_id", "status", "scheduled_at");
+CREATE INDEX "idx_ann_scheduled_due" ON "announcements" ("institute_id", "status", "scheduled_at");
 
-CREATE INDEX ON "announcements" ("institute_id", "status", "expires_at");
+CREATE INDEX "idx_ann_expires_due" ON "announcements" ("institute_id", "status", "expires_at");
 
-CREATE INDEX ON "announcements" ("institute_id", "created_by", "archived_at", "created_at" DESC);
+CREATE INDEX "idx_ann_creator_list" ON "announcements" ("institute_id", "created_by", "archived_at", "created_at" DESC);
 
-CREATE INDEX ON "announcement_attachments" ("institute_id", "announcement_id", "created_at");
+CREATE INDEX "idx_ann_attachment_lookup" ON "announcement_attachments" ("institute_id", "announcement_id", "created_at");
 
-CREATE INDEX ON "announcement_events" ("institute_id", "announcement_id", "created_at" DESC);
+CREATE INDEX "idx_ann_event_ann_time" ON "announcement_events" ("institute_id", "announcement_id", "created_at" DESC);
 
-CREATE UNIQUE INDEX ON "announcement_receipts" ("institute_id", "announcement_id", "user_id") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_ann_receipt_unique" ON "announcement_receipts" ("institute_id", "announcement_id", "user_id") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "announcement_receipts" ("institute_id", "announcement_id", "status");
+CREATE INDEX "idx_ann_receipt_ann_status" ON "announcement_receipts" ("institute_id", "announcement_id", "status");
 
-CREATE INDEX ON "announcement_receipts" ("institute_id", "user_id", "status");
+CREATE INDEX "idx_ann_receipt_user_status" ON "announcement_receipts" ("institute_id", "user_id", "status");
 
-CREATE INDEX ON "assessments" ("institute_id", "status", "created_at" DESC);
+CREATE INDEX "idx_asm_inst_status_created" ON "assessments" ("institute_id", "status", "created_at" DESC);
 
-CREATE INDEX ON "assessments" ("institute_id", "subject_id", "course_id", "status");
+CREATE INDEX "idx_asm_inst_subj_course" ON "assessments" ("institute_id", "subject_id", "course_id", "status");
 
-CREATE INDEX ON "assessments" ("institute_id", "created_by", "status");
+CREATE INDEX "idx_asm_inst_creator" ON "assessments" ("institute_id", "created_by", "status");
 
-CREATE INDEX ON "assessments" ("institute_id", "status", "scheduled_publish_at");
+CREATE INDEX "idx_asm_inst_sched_pub" ON "assessments" ("institute_id", "status", "scheduled_publish_at");
 
-CREATE INDEX ON "assessments" ("institute_id", "status", "starts_at", "ends_at");
+CREATE INDEX "idx_asm_inst_window" ON "assessments" ("institute_id", "status", "starts_at", "ends_at");
 
-CREATE UNIQUE INDEX ON "assessments" ("institute_id", "created_by", "client_request_id") NULLS NOT DISTINCT WHERE "client_request_id" IS NOT NULL;
+CREATE UNIQUE INDEX "idx_asm_idempotency" ON "assessments" ("institute_id", "created_by", "client_request_id") NULLS NOT DISTINCT WHERE "client_request_id" IS NOT NULL;
 
-CREATE UNIQUE INDEX ON "assessment_attempts" ("institute_id", "assessment_id", "student_id", "attempt_number") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_attempt_unique_number" ON "assessment_attempts" ("institute_id", "assessment_id", "student_id", "attempt_number") NULLS NOT DISTINCT;
 
-CREATE UNIQUE INDEX ON "assessment_attempts" ("institute_id", "assessment_id", "student_id") NULLS NOT DISTINCT WHERE "status" = 'in_progress';
+CREATE UNIQUE INDEX "idx_attempt_single_active" ON "assessment_attempts" ("institute_id", "assessment_id", "student_id") NULLS NOT DISTINCT WHERE "status" = 'in_progress';
 
-CREATE INDEX ON "assessment_attempts" ("institute_id", "student_id", "status", "created_at" DESC);
+CREATE INDEX "idx_attempt_student_status" ON "assessment_attempts" ("institute_id", "student_id", "status", "created_at" DESC);
 
-CREATE INDEX ON "assessment_attempts" ("institute_id", "assessment_id", "status");
+CREATE INDEX "idx_attempt_assessment_status" ON "assessment_attempts" ("institute_id", "assessment_id", "status");
 
-CREATE INDEX ON "assessment_attempts" ("status", "expires_at");
+CREATE INDEX "idx_attempt_expiry_sweep" ON "assessment_attempts" ("status", "expires_at");
 
-CREATE UNIQUE INDEX ON "assessment_attempts" ("institute_id", "started_by_user_id", "client_start_request_id") NULLS NOT DISTINCT WHERE "client_start_request_id" IS NOT NULL;
+CREATE UNIQUE INDEX "idx_attempt_start_idem" ON "assessment_attempts" ("institute_id", "started_by_user_id", "client_start_request_id") NULLS NOT DISTINCT WHERE "client_start_request_id" IS NOT NULL;
 
-CREATE UNIQUE INDEX ON "assessment_evaluations" ("institute_id", "attempt_id") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_aeval_attempt_unique" ON "assessment_evaluations" ("institute_id", "attempt_id") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "assessment_evaluations" ("institute_id", "assessment_id", "student_id", "attempt_number" DESC);
+CREATE INDEX "idx_aeval_asm_student" ON "assessment_evaluations" ("institute_id", "assessment_id", "student_id", "attempt_number" DESC);
 
-CREATE INDEX ON "assessment_evaluations" ("institute_id", "evaluation_status", "updated_at" DESC);
+CREATE INDEX "idx_aeval_status" ON "assessment_evaluations" ("institute_id", "evaluation_status", "updated_at" DESC);
 
-CREATE INDEX ON "assessment_evaluations" ("institute_id", "student_id", "evaluated_at" DESC);
+CREATE INDEX "idx_aeval_student" ON "assessment_evaluations" ("institute_id", "student_id", "evaluated_at" DESC);
 
-CREATE UNIQUE INDEX ON "assessment_questions" ("institute_id", "assessment_id", "assessment_version", "question_id") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_aq_unique_item" ON "assessment_questions" ("institute_id", "assessment_id", "assessment_version", "question_id") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "assessment_questions" ("institute_id", "assessment_id", "assessment_version", "order");
+CREATE INDEX "idx_aq_ordered" ON "assessment_questions" ("institute_id", "assessment_id", "assessment_version", "order");
 
-CREATE INDEX ON "assessment_questions" ("institute_id", "question_id");
+CREATE INDEX "idx_aq_question_lookup" ON "assessment_questions" ("institute_id", "question_id");
 
-CREATE UNIQUE INDEX ON "assessment_responses" ("institute_id", "attempt_id", "question_id") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_resp_attempt_question_unique" ON "assessment_responses" ("institute_id", "attempt_id", "question_id") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "assessment_responses" ("institute_id", "attempt_id", "order");
+CREATE INDEX "idx_resp_attempt_order" ON "assessment_responses" ("institute_id", "attempt_id", "order");
 
-CREATE INDEX ON "assignments" ("institute_id", "status", "due_at");
+CREATE INDEX "idx_asg_inst_status_due" ON "assignments" ("institute_id", "status", "due_at");
 
-CREATE INDEX ON "assignments" ("institute_id", "subject_id", "status", "due_at");
+CREATE INDEX "idx_asg_inst_subject" ON "assignments" ("institute_id", "subject_id", "status", "due_at");
 
-CREATE INDEX ON "assignments" ("institute_id", "created_by", "status", "created_at" DESC);
+CREATE INDEX "idx_asg_creator" ON "assignments" ("institute_id", "created_by", "status", "created_at" DESC);
 
-CREATE INDEX ON "assignments" ("status", "scheduled_at");
+CREATE INDEX "idx_asg_scheduled" ON "assignments" ("status", "scheduled_at");
 
-CREATE UNIQUE INDEX ON "assignments" ("institute_id", "created_by", "client_request_id") NULLS NOT DISTINCT WHERE "client_request_id" IS NOT NULL;
+CREATE UNIQUE INDEX "idx_asg_idempotency" ON "assignments" ("institute_id", "created_by", "client_request_id") NULLS NOT DISTINCT WHERE "client_request_id" IS NOT NULL;
 
-CREATE UNIQUE INDEX ON "assignment_submissions" ("institute_id", "assignment_id", "student_id", "attempt_number") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_sub_unique_attempt" ON "assignment_submissions" ("institute_id", "assignment_id", "student_id", "attempt_number") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "assignment_submissions" ("institute_id", "assignment_id", "status", "submitted_at" DESC);
+CREATE INDEX "idx_sub_asg_status" ON "assignment_submissions" ("institute_id", "assignment_id", "status", "submitted_at" DESC);
 
-CREATE INDEX ON "assignment_submissions" ("institute_id", "student_id", "submitted_at" DESC);
+CREATE INDEX "idx_sub_student_date" ON "assignment_submissions" ("institute_id", "student_id", "submitted_at" DESC);
 
-CREATE UNIQUE INDEX ON "assignment_submissions" ("institute_id", "assignment_id", "student_id", "client_request_id") NULLS NOT DISTINCT WHERE "client_request_id" IS NOT NULL;
+CREATE UNIQUE INDEX "idx_sub_idempotency" ON "assignment_submissions" ("institute_id", "assignment_id", "student_id", "client_request_id") NULLS NOT DISTINCT WHERE "client_request_id" IS NOT NULL;
 
-CREATE INDEX ON "attendance_events" ("institute_id", "session_id", "created_at" DESC);
+CREATE INDEX "idx_att_event_session_time" ON "attendance_events" ("institute_id", "session_id", "created_at" DESC);
 
-CREATE INDEX ON "attendance_events" ("institute_id", "batch_id", "created_at" DESC);
+CREATE INDEX "idx_att_event_batch_time" ON "attendance_events" ("institute_id", "batch_id", "created_at" DESC);
 
-CREATE UNIQUE INDEX ON "attendance_sessions" ("institute_id", "batch_id", "date_key", "timetable_entry_id") NULLS NOT DISTINCT WHERE "archived_at" IS NULL;
+CREATE UNIQUE INDEX "idx_att_session_unique" ON "attendance_sessions" ("institute_id", "batch_id", "date_key", "timetable_entry_id") NULLS NOT DISTINCT WHERE "archived_at" IS NULL;
 
-CREATE INDEX ON "attendance_sessions" ("institute_id", "branch_id", "archived_at", "attendance_date" DESC);
+CREATE INDEX "idx_att_branch_date" ON "attendance_sessions" ("institute_id", "branch_id", "archived_at", "attendance_date" DESC);
 
-CREATE INDEX ON "attendance_sessions" ("institute_id", "batch_id", "archived_at", "attendance_date" DESC);
+CREATE INDEX "idx_att_batch_date" ON "attendance_sessions" ("institute_id", "batch_id", "archived_at", "attendance_date" DESC);
 
-CREATE INDEX ON "attendance_sessions" ("institute_id", "teacher_id", "archived_at", "attendance_date" DESC);
+CREATE INDEX "idx_att_teacher_date" ON "attendance_sessions" ("institute_id", "teacher_id", "archived_at", "attendance_date" DESC);
 
-CREATE INDEX ON "attendance_sessions" ("institute_id", "academic_session_id", "archived_at", "attendance_date" DESC);
+CREATE INDEX "idx_att_acad_date" ON "attendance_sessions" ("institute_id", "academic_session_id", "archived_at", "attendance_date" DESC);
 
-CREATE INDEX ON "attendance_sessions" ("institute_id", "subject_id", "archived_at", "attendance_date" DESC);
+CREATE INDEX "idx_att_subject_date" ON "attendance_sessions" ("institute_id", "subject_id", "archived_at", "attendance_date" DESC);
 
-CREATE INDEX ON "attendance_sessions" ("institute_id", "archived_at", "date_key" DESC, "session_status");
+CREATE INDEX "idx_att_datekey_status" ON "attendance_sessions" ("institute_id", "archived_at", "date_key" DESC, "session_status");
 
-CREATE UNIQUE INDEX ON "batches" ("institute_id", "branch_id", "batch_code") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_batch_branch_code_unique" ON "batches" ("institute_id", "branch_id", "batch_code") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "batches" ("institute_id", "branch_id", "archived_at", "status", "created_at" DESC);
+CREATE INDEX "idx_batch_branch_list" ON "batches" ("institute_id", "branch_id", "archived_at", "status", "created_at" DESC);
 
-CREATE UNIQUE INDEX ON "batch_analytics_snapshots" ("institute_id", "batch_id", "scope_key") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_banalytics_unique_scope" ON "batch_analytics_snapshots" ("institute_id", "batch_id", "scope_key") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "batch_analytics_snapshots" ("expires_at");
+CREATE INDEX "idx_banalytics_ttl" ON "batch_analytics_snapshots" ("expires_at");
 
-CREATE UNIQUE INDEX ON "branches" ("institute_id", "slug") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_branch_institute_slug_unique" ON "branches" ("institute_id", "slug") NULLS NOT DISTINCT;
 
-CREATE UNIQUE INDEX ON "branches" ("institute_id", "code") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_branch_institute_code_unique" ON "branches" ("institute_id", "code") NULLS NOT DISTINCT;
 
-CREATE UNIQUE INDEX ON "branches" ("institute_id") NULLS NOT DISTINCT WHERE "is_head_office" = true;
+CREATE UNIQUE INDEX "idx_branch_institute_headoffice_unique" ON "branches" ("institute_id") NULLS NOT DISTINCT WHERE "is_head_office" = true;
 
-CREATE INDEX ON "branches" ("institute_id", "status");
+CREATE INDEX "idx_branch_institute_status" ON "branches" ("institute_id", "status");
 
-CREATE INDEX ON "branches" ("institute_id", "name");
+CREATE INDEX "idx_branch_institute_name" ON "branches" ("institute_id", "name");
 
-CREATE UNIQUE INDEX ON "communities" ("institute_id", "batch_id") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_community_batch_unique" ON "communities" ("institute_id", "batch_id") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "communities" ("institute_id", "branch_id", "status", "archived_at", "updated_at" DESC);
+CREATE INDEX "idx_community_branch_status" ON "communities" ("institute_id", "branch_id", "status", "archived_at", "updated_at" DESC);
 
-CREATE INDEX ON "community_attachments" ("institute_id", "post_id", "created_at");
+CREATE INDEX "idx_comm_attachment_post" ON "community_attachments" ("institute_id", "post_id", "created_at");
 
-CREATE INDEX ON "community_comments" ("institute_id", "post_id", "parent_comment_id", "status", "created_at");
+CREATE INDEX "idx_comm_comment_thread" ON "community_comments" ("institute_id", "post_id", "parent_comment_id", "status", "created_at");
 
-CREATE INDEX ON "community_comments" ("institute_id", "community_id", "author_id", "created_at" DESC);
+CREATE INDEX "idx_comm_comment_author" ON "community_comments" ("institute_id", "community_id", "author_id", "created_at" DESC);
 
-CREATE UNIQUE INDEX ON "community_comments" ("institute_id", "post_id", "author_id", "client_request_id") NULLS NOT DISTINCT WHERE "client_request_id" > '';
+CREATE UNIQUE INDEX "idx_comm_comment_idempotency" ON "community_comments" ("institute_id", "post_id", "author_id", "client_request_id") NULLS NOT DISTINCT WHERE "client_request_id" > '';
 
-CREATE INDEX ON "community_moderation_logs" ("institute_id", "community_id", "created_at" DESC);
+CREATE INDEX "idx_comm_modlog_time" ON "community_moderation_logs" ("institute_id", "community_id", "created_at" DESC);
 
-CREATE INDEX ON "community_moderation_logs" ("institute_id", "community_id", "target_user_id", "action");
+CREATE INDEX "idx_comm_modlog_warnings" ON "community_moderation_logs" ("institute_id", "community_id", "target_user_id", "action");
 
-CREATE INDEX ON "community_posts" ("institute_id", "community_id", "status", "is_pinned" DESC, "created_at" DESC);
+CREATE INDEX "idx_comm_post_feed" ON "community_posts" ("institute_id", "community_id", "status", "is_pinned" DESC, "created_at" DESC);
 
-CREATE INDEX ON "community_posts" ("institute_id", "community_id", "post_type", "status", "created_at" DESC);
+CREATE INDEX "idx_comm_post_type" ON "community_posts" ("institute_id", "community_id", "post_type", "status", "created_at" DESC);
 
-CREATE INDEX ON "community_posts" ("institute_id", "batch_id", "author_id", "created_at" DESC);
+CREATE INDEX "idx_comm_post_author" ON "community_posts" ("institute_id", "batch_id", "author_id", "created_at" DESC);
 
-CREATE UNIQUE INDEX ON "community_posts" ("institute_id", "author_id", "client_request_id") NULLS NOT DISTINCT WHERE "client_request_id" > '';
+CREATE UNIQUE INDEX "idx_comm_post_idempotency" ON "community_posts" ("institute_id", "author_id", "client_request_id") NULLS NOT DISTINCT WHERE "client_request_id" > '';
 
-CREATE UNIQUE INDEX ON "community_reactions" ("institute_id", "target_type", "target_id", "user_id") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_comm_reaction_unique" ON "community_reactions" ("institute_id", "target_type", "target_id", "user_id") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "community_reactions" ("institute_id", "target_type", "target_id", "reaction_type");
+CREATE INDEX "idx_comm_reaction_counts" ON "community_reactions" ("institute_id", "target_type", "target_id", "reaction_type");
 
-CREATE UNIQUE INDEX ON "community_reports" ("institute_id", "reporter_id", "target_type", "target_id") NULLS NOT DISTINCT WHERE "status" = 'pending';
+CREATE UNIQUE INDEX "idx_comm_report_unique_pending" ON "community_reports" ("institute_id", "reporter_id", "target_type", "target_id") NULLS NOT DISTINCT WHERE "status" = 'pending';
 
-CREATE INDEX ON "community_reports" ("institute_id", "community_id", "status", "created_at" DESC);
+CREATE INDEX "idx_comm_report_queue" ON "community_reports" ("institute_id", "community_id", "status", "created_at" DESC);
 
-CREATE UNIQUE INDEX ON "counters" ("institute_id", "key") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_counter_institute_key_unique" ON "counters" ("institute_id", "key") NULLS NOT DISTINCT;
 
-CREATE UNIQUE INDEX ON "courses" ("institute_id", "course_code") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_course_institute_code_unique" ON "courses" ("institute_id", "course_code") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "courses" ("institute_id", "status", "name");
+CREATE INDEX "idx_course_institute_list" ON "courses" ("institute_id", "status", "name");
 
-CREATE UNIQUE INDEX ON "course_subjects" ("institute_id", "course_id", "subject_id") NULLS NOT DISTINCT WHERE "status" = 'active';
+CREATE UNIQUE INDEX "idx_coursesubject_active_unique" ON "course_subjects" ("institute_id", "course_id", "subject_id") NULLS NOT DISTINCT WHERE "status" = 'active';
 
-CREATE UNIQUE INDEX ON "course_subjects" ("institute_id", "course_id", "order") NULLS NOT DISTINCT WHERE "status" = 'active';
+CREATE UNIQUE INDEX "idx_coursesubject_active_order_unique" ON "course_subjects" ("institute_id", "course_id", "order") NULLS NOT DISTINCT WHERE "status" = 'active';
 
-CREATE INDEX ON "course_subjects" ("institute_id", "course_id", "status", "order");
+CREATE INDEX "idx_coursesubject_course_list" ON "course_subjects" ("institute_id", "course_id", "status", "order");
 
-CREATE INDEX ON "course_subjects" ("institute_id", "subject_id", "status");
+CREATE INDEX "idx_coursesubject_subject_list" ON "course_subjects" ("institute_id", "subject_id", "status");
 
-CREATE UNIQUE INDEX ON "fee_adjustments" ("institute_id", "idempotency_key") NULLS NOT DISTINCT WHERE "idempotency_key" IS NOT NULL;
+CREATE UNIQUE INDEX "idx_fee_adjustment_idempotency" ON "fee_adjustments" ("institute_id", "idempotency_key") NULLS NOT DISTINCT WHERE "idempotency_key" IS NOT NULL;
 
-CREATE INDEX ON "fee_adjustments" ("institute_id", "student_fee_id", "created_at" DESC);
+CREATE INDEX "idx_fee_adjustment_fee_history" ON "fee_adjustments" ("institute_id", "student_fee_id", "created_at" DESC);
 
-CREATE INDEX ON "fee_adjustments" ("institute_id", "approval_status", "created_at" DESC);
+CREATE INDEX "idx_fee_adjustment_status" ON "fee_adjustments" ("institute_id", "approval_status", "created_at" DESC);
 
-CREATE UNIQUE INDEX ON "fee_installments" ("institute_id", "student_fee_id", "installment_number") NULLS NOT DISTINCT WHERE "archived_at" IS NULL;
+CREATE UNIQUE INDEX "idx_fee_installment_unique_seq" ON "fee_installments" ("institute_id", "student_fee_id", "installment_number") NULLS NOT DISTINCT WHERE "archived_at" IS NULL;
 
-CREATE INDEX ON "fee_installments" ("institute_id", "student_id", "status", "due_date");
+CREATE INDEX "idx_fee_installment_student_due" ON "fee_installments" ("institute_id", "student_id", "status", "due_date");
 
-CREATE INDEX ON "fee_installments" ("institute_id", "status", "due_date");
+CREATE INDEX "idx_fee_installment_due_status" ON "fee_installments" ("institute_id", "status", "due_date");
 
-CREATE UNIQUE INDEX ON "fee_structures" ("institute_id", "structure_code") NULLS NOT DISTINCT WHERE "archived_at" IS NULL;
+CREATE UNIQUE INDEX "idx_fee_structure_unique_code" ON "fee_structures" ("institute_id", "structure_code") NULLS NOT DISTINCT WHERE "archived_at" IS NULL;
 
-CREATE INDEX ON "fee_structures" ("institute_id", "academic_session_id", "status");
+CREATE INDEX "idx_fee_structure_session_status" ON "fee_structures" ("institute_id", "academic_session_id", "status");
 
-CREATE INDEX ON "fee_structures" ("institute_id", "branch_id", "status");
+CREATE INDEX "idx_fee_structure_branch_status" ON "fee_structures" ("institute_id", "branch_id", "status");
 
-CREATE INDEX ON "files" ("institute_id", "category", "status", "created_at" DESC);
+CREATE INDEX "idx_file_inst_cat_status" ON "files" ("institute_id", "category", "status", "created_at" DESC);
 
-CREATE INDEX ON "files" ("institute_id", "branch_id", "status", "created_at" DESC);
+CREATE INDEX "idx_file_inst_branch_status" ON "files" ("institute_id", "branch_id", "status", "created_at" DESC);
 
-CREATE INDEX ON "files" ("institute_id", "resource_type_ref", "resource_id", "status");
+CREATE INDEX "idx_file_resource" ON "files" ("institute_id", "resource_type_ref", "resource_id", "status");
 
-CREATE INDEX ON "files" ("institute_id", "uploaded_by", "status", "created_at" DESC);
+CREATE INDEX "idx_file_uploader" ON "files" ("institute_id", "uploaded_by", "status", "created_at" DESC);
 
-CREATE UNIQUE INDEX ON "files" ("institute_id", "public_id") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_file_public_id" ON "files" ("institute_id", "public_id") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "files" ("institute_id", "checksum_sha256", "status");
+CREATE INDEX "idx_file_checksum" ON "files" ("institute_id", "checksum_sha256", "status");
 
-CREATE UNIQUE INDEX ON "files" ("institute_id", "uploaded_by", "client_request_id") NULLS NOT DISTINCT WHERE "client_request_id" IS NOT NULL;
+CREATE UNIQUE INDEX "idx_file_idempotency" ON "files" ("institute_id", "uploaded_by", "client_request_id") NULLS NOT DISTINCT WHERE "client_request_id" IS NOT NULL;
 
-CREATE INDEX ON "files" ("status", "deleted_at");
+CREATE INDEX "idx_file_lifecycle_cleanup" ON "files" ("status", "deleted_at");
 
 CREATE UNIQUE INDEX ON "memberships" ("user_id", "institute_id", "role") NULLS NOT DISTINCT;
 
@@ -2747,237 +2748,237 @@ CREATE INDEX ON "notifications" ("archived");
 
 CREATE INDEX ON "notifications" ("expires_at");
 
-CREATE INDEX ON "notifications" ("institute_id", "recipient_user_id", "read", "created_at" DESC);
+CREATE INDEX "idx_notif_user_unread" ON "notifications" ("institute_id", "recipient_user_id", "read", "created_at" DESC);
 
-CREATE INDEX ON "notifications" ("institute_id", "recipient_user_id", "category", "created_at" DESC);
+CREATE INDEX "idx_notif_user_cat" ON "notifications" ("institute_id", "recipient_user_id", "category", "created_at" DESC);
 
-CREATE INDEX ON "notifications" ("institute_id", "recipient_user_id", "archived", "created_at" DESC);
+CREATE INDEX "idx_notif_user_archived" ON "notifications" ("institute_id", "recipient_user_id", "archived", "created_at" DESC);
 
-CREATE UNIQUE INDEX ON "notifications" ("institute_id", "recipient_user_id", "client_request_id") NULLS NOT DISTINCT WHERE "client_request_id" IS NOT NULL;
+CREATE UNIQUE INDEX "idx_notif_idempotency" ON "notifications" ("institute_id", "recipient_user_id", "client_request_id") NULLS NOT DISTINCT WHERE "client_request_id" IS NOT NULL;
 
 CREATE INDEX ON "notification_preferences" ("user_id");
 
-CREATE UNIQUE INDEX ON "notification_preferences" ("institute_id", "user_id") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_notif_pref_user" ON "notification_preferences" ("institute_id", "user_id") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "parents" ("institute_id", "status", "last_name", "first_name");
+CREATE INDEX "idx_parent_institute_list" ON "parents" ("institute_id", "status", "last_name", "first_name");
 
-CREATE UNIQUE INDEX ON "parents" ("institute_id", "linked_user_id") NULLS NOT DISTINCT WHERE "linked_user_id" IS NOT NULL;
+CREATE UNIQUE INDEX "idx_parent_institute_linked_user_unique" ON "parents" ("institute_id", "linked_user_id") NULLS NOT DISTINCT WHERE "linked_user_id" IS NOT NULL;
 
-CREATE INDEX ON "parent_events" ("institute_id", "parent_id", "created_at" DESC);
+CREATE INDEX "idx_parent_event_parent_time" ON "parent_events" ("institute_id", "parent_id", "created_at" DESC);
 
-CREATE INDEX ON "parent_events" ("institute_id", "student_id", "created_at" DESC);
+CREATE INDEX "idx_parent_event_student_time" ON "parent_events" ("institute_id", "student_id", "created_at" DESC);
 
-CREATE INDEX ON "parent_events" ("institute_id", "created_at" DESC);
+CREATE INDEX "idx_parent_event_institute_time" ON "parent_events" ("institute_id", "created_at" DESC);
 
-CREATE UNIQUE INDEX ON "payments" ("institute_id", "receipt_number") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_payment_unique_receipt" ON "payments" ("institute_id", "receipt_number") NULLS NOT DISTINCT;
 
-CREATE UNIQUE INDEX ON "payments" ("institute_id", "idempotency_key") NULLS NOT DISTINCT WHERE "idempotency_key" IS NOT NULL;
+CREATE UNIQUE INDEX "idx_payment_idempotency" ON "payments" ("institute_id", "idempotency_key") NULLS NOT DISTINCT WHERE "idempotency_key" IS NOT NULL;
 
-CREATE INDEX ON "payments" ("institute_id", "student_id", "received_at" DESC);
+CREATE INDEX "idx_payment_student_history" ON "payments" ("institute_id", "student_id", "received_at" DESC);
 
-CREATE INDEX ON "payments" ("institute_id", "student_fee_id", "status");
+CREATE INDEX "idx_payment_fee_status" ON "payments" ("institute_id", "student_fee_id", "status");
 
-CREATE INDEX ON "payments" ("institute_id", "status", "payment_method", "received_at" DESC);
+CREATE INDEX "idx_payment_reporting" ON "payments" ("institute_id", "status", "payment_method", "received_at" DESC);
 
-CREATE INDEX ON "payments" ("institute_id", "branch_id", "received_at" DESC);
+CREATE INDEX "idx_payment_branch_date" ON "payments" ("institute_id", "branch_id", "received_at" DESC);
 
-CREATE UNIQUE INDEX ON "payment_allocations" ("institute_id", "payment_id", "installment_id") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_payment_alloc_unique_pair" ON "payment_allocations" ("institute_id", "payment_id", "installment_id") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "payment_allocations" ("institute_id", "student_fee_id", "status");
+CREATE INDEX "idx_payment_alloc_fee_status" ON "payment_allocations" ("institute_id", "student_fee_id", "status");
 
-CREATE INDEX ON "payment_audit_logs" ("institute_id", "payment_id", "occurred_at" DESC);
+CREATE INDEX "idx_payment_audit_history" ON "payment_audit_logs" ("institute_id", "payment_id", "occurred_at" DESC);
 
-CREATE INDEX ON "payment_corrections" ("institute_id", "payment_id", "status");
+CREATE INDEX "idx_payment_corr_payment_status" ON "payment_corrections" ("institute_id", "payment_id", "status");
 
-CREATE INDEX ON "payment_corrections" ("institute_id", "status", "created_at" DESC);
+CREATE INDEX "idx_payment_corr_status_date" ON "payment_corrections" ("institute_id", "status", "created_at" DESC);
 
-CREATE UNIQUE INDEX ON "payment_receipt_counters" ("institute_id", "period_key") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_payment_receipt_counter_unique" ON "payment_receipt_counters" ("institute_id", "period_key") NULLS NOT DISTINCT;
 
-CREATE UNIQUE INDEX ON "payment_refunds" ("institute_id", "idempotency_key") NULLS NOT DISTINCT WHERE "idempotency_key" IS NOT NULL;
+CREATE UNIQUE INDEX "idx_payment_refund_idempotency" ON "payment_refunds" ("institute_id", "idempotency_key") NULLS NOT DISTINCT WHERE "idempotency_key" IS NOT NULL;
 
-CREATE INDEX ON "payment_refunds" ("institute_id", "payment_id", "status");
+CREATE INDEX "idx_payment_refund_payment_status" ON "payment_refunds" ("institute_id", "payment_id", "status");
 
-CREATE INDEX ON "payment_refunds" ("institute_id", "status", "created_at" DESC);
+CREATE INDEX "idx_payment_refund_status_date" ON "payment_refunds" ("institute_id", "status", "created_at" DESC);
 
-CREATE UNIQUE INDEX ON "plans" ("code") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_plan_code_unique" ON "plans" ("code") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "plans" ("status", "sort_order");
+CREATE INDEX "idx_plan_status_sort" ON "plans" ("status", "sort_order");
 
-CREATE UNIQUE INDEX ON "plan_entitlements" ("plan_id", "key") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_plan_entitlement_unique" ON "plan_entitlements" ("plan_id", "key") NULLS NOT DISTINCT;
 
 CREATE INDEX ON "push_subscriptions" ("user_id");
 
-CREATE UNIQUE INDEX ON "push_subscriptions" ("institute_id", "user_id", "endpoint") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_push_sub_unique" ON "push_subscriptions" ("institute_id", "user_id", "endpoint") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "push_subscriptions" ("institute_id", "user_id");
+CREATE INDEX "idx_push_sub_user" ON "push_subscriptions" ("institute_id", "user_id");
 
 CREATE INDEX ON "questions" ("duplicate_signature");
 
-CREATE INDEX ON "questions" ("institute_id", "status", "created_at" DESC);
+CREATE INDEX "idx_q_inst_status_created" ON "questions" ("institute_id", "status", "created_at" DESC);
 
-CREATE INDEX ON "questions" ("institute_id", "subject_id", "difficulty", "question_type", "status");
+CREATE INDEX "idx_q_inst_subj_diff_type" ON "questions" ("institute_id", "subject_id", "difficulty", "question_type", "status");
 
-CREATE INDEX ON "questions" ("institute_id", "course_id", "chapter_number", "status");
+CREATE INDEX "idx_q_inst_course_ch" ON "questions" ("institute_id", "course_id", "chapter_number", "status");
 
-CREATE INDEX ON "questions" ("institute_id", "created_by", "status", "created_at" DESC);
+CREATE INDEX "idx_q_creator" ON "questions" ("institute_id", "created_by", "status", "created_at" DESC);
 
-CREATE INDEX ON "questions" ("institute_id", "duplicate_signature", "status");
+CREATE INDEX "idx_q_duplicate_sig" ON "questions" ("institute_id", "duplicate_signature", "status");
 
-CREATE UNIQUE INDEX ON "questions" ("institute_id", "created_by", "client_request_id") NULLS NOT DISTINCT WHERE "client_request_id" IS NOT NULL;
+CREATE UNIQUE INDEX "idx_q_idempotency" ON "questions" ("institute_id", "created_by", "client_request_id") NULLS NOT DISTINCT WHERE "client_request_id" IS NOT NULL;
 
-CREATE UNIQUE INDEX ON "question_banks" ("institute_id", "name", "owner_id") NULLS NOT DISTINCT WHERE "status" = 'active';
+CREATE UNIQUE INDEX "idx_qb_active_name_owner" ON "question_banks" ("institute_id", "name", "owner_id") NULLS NOT DISTINCT WHERE "status" = 'active';
 
-CREATE INDEX ON "question_banks" ("institute_id", "status", "visibility", "created_at" DESC);
+CREATE INDEX "idx_qb_inst_list" ON "question_banks" ("institute_id", "status", "visibility", "created_at" DESC);
 
-CREATE INDEX ON "question_banks" ("institute_id", "subject_id", "status");
+CREATE INDEX "idx_qb_subject" ON "question_banks" ("institute_id", "subject_id", "status");
 
-CREATE INDEX ON "question_banks" ("institute_id", "owner_id", "status");
+CREATE INDEX "idx_qb_owner" ON "question_banks" ("institute_id", "owner_id", "status");
 
-CREATE UNIQUE INDEX ON "question_banks" ("institute_id", "created_by", "client_request_id") NULLS NOT DISTINCT WHERE "client_request_id" IS NOT NULL;
+CREATE UNIQUE INDEX "idx_qb_idempotency" ON "question_banks" ("institute_id", "created_by", "client_request_id") NULLS NOT DISTINCT WHERE "client_request_id" IS NOT NULL;
 
-CREATE UNIQUE INDEX ON "question_bank_items" ("institute_id", "question_bank_id", "question_id") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_qbi_unique" ON "question_bank_items" ("institute_id", "question_bank_id", "question_id") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "question_bank_items" ("institute_id", "question_bank_id", "order", "added_at");
+CREATE INDEX "idx_qbi_bank_order" ON "question_bank_items" ("institute_id", "question_bank_id", "order", "added_at");
 
-CREATE INDEX ON "question_bank_items" ("institute_id", "question_id");
+CREATE INDEX "idx_qbi_question_lookup" ON "question_bank_items" ("institute_id", "question_id");
 
-CREATE UNIQUE INDEX ON "question_evaluations" ("institute_id", "attempt_id", "question_id") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_qeval_attempt_question_unique" ON "question_evaluations" ("institute_id", "attempt_id", "question_id") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "question_evaluations" ("institute_id", "evaluation_id", "order");
+CREATE INDEX "idx_qeval_eval_order" ON "question_evaluations" ("institute_id", "evaluation_id", "order");
 
-CREATE INDEX ON "question_evaluations" ("institute_id", "assessment_id", "status");
+CREATE INDEX "idx_qeval_asm_status" ON "question_evaluations" ("institute_id", "assessment_id", "status");
 
-CREATE INDEX ON "question_evaluations" ("institute_id", "status", "requires_manual_review");
+CREATE INDEX "idx_qeval_manual_queue" ON "question_evaluations" ("institute_id", "status", "requires_manual_review");
 
-CREATE UNIQUE INDEX ON "question_versions" ("institute_id", "question_id", "version") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_qver_unique" ON "question_versions" ("institute_id", "question_id", "version") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "question_versions" ("institute_id", "question_id", "created_at" DESC);
+CREATE INDEX "idx_qver_history" ON "question_versions" ("institute_id", "question_id", "created_at" DESC);
 
-CREATE INDEX ON "quizzes" ("institute_id", "status", "created_at" DESC);
+CREATE INDEX "idx_quiz_status_created" ON "quizzes" ("institute_id", "status", "created_at" DESC);
 
-CREATE INDEX ON "quizzes" ("institute_id", "owner_student_id", "is_self_practice", "status");
+CREATE INDEX "idx_quiz_self_practice" ON "quizzes" ("institute_id", "owner_student_id", "is_self_practice", "status");
 
-CREATE INDEX ON "quizzes" ("institute_id", "subject_id", "quiz_type", "status");
+CREATE INDEX "idx_quiz_subject_type" ON "quizzes" ("institute_id", "subject_id", "quiz_type", "status");
 
-CREATE UNIQUE INDEX ON "quiz_attempts" ("institute_id", "quiz_id", "student_id", "attempt_number") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_qatt_attempt_num_unique" ON "quiz_attempts" ("institute_id", "quiz_id", "student_id", "attempt_number") NULLS NOT DISTINCT;
 
-CREATE UNIQUE INDEX ON "quiz_attempts" ("institute_id", "quiz_id", "student_id") NULLS NOT DISTINCT WHERE "status" = 'in_progress';
+CREATE UNIQUE INDEX "idx_qatt_single_active_unique" ON "quiz_attempts" ("institute_id", "quiz_id", "student_id") NULLS NOT DISTINCT WHERE "status" = 'in_progress';
 
-CREATE UNIQUE INDEX ON "quiz_attempts" ("institute_id", "started_by_user_id", "client_start_request_id") NULLS NOT DISTINCT WHERE "client_start_request_id" IS NOT NULL;
+CREATE UNIQUE INDEX "idx_qatt_client_start_unique" ON "quiz_attempts" ("institute_id", "started_by_user_id", "client_start_request_id") NULLS NOT DISTINCT WHERE "client_start_request_id" IS NOT NULL;
 
-CREATE INDEX ON "quiz_attempts" ("institute_id", "student_id", "submitted_at" DESC);
+CREATE INDEX "idx_qatt_student_history" ON "quiz_attempts" ("institute_id", "student_id", "submitted_at" DESC);
 
-CREATE UNIQUE INDEX ON "results" ("institute_id", "source_key") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_res_source_key_unique" ON "results" ("institute_id", "source_key") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "results" ("institute_id", "status", "academic_session_id", "batch_id");
+CREATE INDEX "idx_res_scope_status" ON "results" ("institute_id", "status", "academic_session_id", "batch_id");
 
-CREATE INDEX ON "results" ("institute_id", "student_id", "status", "published_at" DESC);
+CREATE INDEX "idx_res_student_pub" ON "results" ("institute_id", "student_id", "status", "published_at" DESC);
 
-CREATE INDEX ON "results" ("institute_id", "assessment_id", "student_id");
+CREATE INDEX "idx_res_assessment_stu" ON "results" ("institute_id", "assessment_id", "student_id");
 
-CREATE INDEX ON "results" ("institute_id", "quiz_id", "student_id");
+CREATE INDEX "idx_res_quiz_stu" ON "results" ("institute_id", "quiz_id", "student_id");
 
-CREATE INDEX ON "results" ("institute_id", "batch_id", "subject_id", "status");
+CREATE INDEX "idx_res_batch_subj" ON "results" ("institute_id", "batch_id", "subject_id", "status");
 
-CREATE INDEX ON "result_audit_histories" ("institute_id", "result_id", "version" DESC);
+CREATE INDEX "idx_raudit_res_ver" ON "result_audit_histories" ("institute_id", "result_id", "version" DESC);
 
-CREATE INDEX ON "result_audit_histories" ("institute_id", "student_id", "occurred_at" DESC);
+CREATE INDEX "idx_raudit_stu_time" ON "result_audit_histories" ("institute_id", "student_id", "occurred_at" DESC);
 
-CREATE UNIQUE INDEX ON "storage_quotas" ("institute_id") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_quota_inst_unique" ON "storage_quotas" ("institute_id") NULLS NOT DISTINCT;
 
-CREATE UNIQUE INDEX ON "students" ("institute_id", "admission_number") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_student_institute_admission_unique" ON "students" ("institute_id", "admission_number") NULLS NOT DISTINCT;
 
-CREATE UNIQUE INDEX ON "students" ("institute_id", "dedupe_key") NULLS NOT DISTINCT WHERE "dedupe_key" IS NOT NULL;
+CREATE UNIQUE INDEX "idx_student_institute_dedupe_unique" ON "students" ("institute_id", "dedupe_key") NULLS NOT DISTINCT WHERE "dedupe_key" IS NOT NULL;
 
-CREATE INDEX ON "students" ("institute_id", "archived_at", "status", "admission_date" DESC);
+CREATE INDEX "idx_student_institute_list" ON "students" ("institute_id", "archived_at", "status", "admission_date" DESC);
 
-CREATE INDEX ON "students" ("institute_id", "branch_id", "archived_at", "status", "admission_date" DESC);
+CREATE INDEX "idx_student_branch_list" ON "students" ("institute_id", "branch_id", "archived_at", "status", "admission_date" DESC);
 
-CREATE UNIQUE INDEX ON "student_analytics_snapshots" ("institute_id", "student_id", "scope_key") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_sanalytics_unique_scope" ON "student_analytics_snapshots" ("institute_id", "student_id", "scope_key") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "student_analytics_snapshots" ("expires_at");
+CREATE INDEX "idx_sanalytics_ttl" ON "student_analytics_snapshots" ("expires_at");
 
-CREATE INDEX ON "student_events" ("institute_id", "student_id", "created_at" DESC);
+CREATE INDEX "idx_student_event_student_time" ON "student_events" ("institute_id", "student_id", "created_at" DESC);
 
-CREATE INDEX ON "student_events" ("institute_id", "created_at" DESC);
+CREATE INDEX "idx_student_event_institute_time" ON "student_events" ("institute_id", "created_at" DESC);
 
-CREATE UNIQUE INDEX ON "student_fees" ("institute_id", "student_id", "fee_structure_id", "academic_session_id") NULLS NOT DISTINCT WHERE "archived_at" IS NULL AND "status" IN ('pending', 'partially_paid', 'paid', 'overdue', 'waived');
+CREATE UNIQUE INDEX "idx_student_fee_unique_assignment" ON "student_fees" ("institute_id", "student_id", "fee_structure_id", "academic_session_id") NULLS NOT DISTINCT WHERE "archived_at" IS NULL AND "status" IN ('pending', 'partially_paid', 'paid', 'overdue', 'waived');
 
-CREATE INDEX ON "student_fees" ("institute_id", "student_id", "status");
+CREATE INDEX "idx_student_fee_student_status" ON "student_fees" ("institute_id", "student_id", "status");
 
-CREATE INDEX ON "student_fees" ("institute_id", "academic_session_id", "batch_id", "status");
+CREATE INDEX "idx_student_fee_cohort_status" ON "student_fees" ("institute_id", "academic_session_id", "batch_id", "status");
 
-CREATE UNIQUE INDEX ON "student_guardians" ("institute_id", "student_id", "parent_id") NULLS NOT DISTINCT WHERE "status" = 'active';
+CREATE UNIQUE INDEX "idx_guardian_link_unique_active" ON "student_guardians" ("institute_id", "student_id", "parent_id") NULLS NOT DISTINCT WHERE "status" = 'active';
 
-CREATE UNIQUE INDEX ON "student_guardians" ("institute_id", "student_id", "is_primary") NULLS NOT DISTINCT WHERE "is_primary" = true AND "status" = 'active';
+CREATE UNIQUE INDEX "idx_guardian_primary_unique_active" ON "student_guardians" ("institute_id", "student_id", "is_primary") NULLS NOT DISTINCT WHERE "is_primary" = true AND "status" = 'active';
 
-CREATE INDEX ON "student_guardians" ("institute_id", "parent_id", "status");
+CREATE INDEX "idx_guardian_parent_students" ON "student_guardians" ("institute_id", "parent_id", "status");
 
-CREATE INDEX ON "student_guardians" ("institute_id", "student_id", "status");
+CREATE INDEX "idx_guardian_student_guardians" ON "student_guardians" ("institute_id", "student_id", "status");
 
-CREATE INDEX ON "study_materials" ("institute_id", "status", "published_at" DESC, "created_at" DESC);
+CREATE INDEX "idx_mat_inst_status_pub" ON "study_materials" ("institute_id", "status", "published_at" DESC, "created_at" DESC);
 
-CREATE INDEX ON "study_materials" ("institute_id", "subject_id", "status", "chapter_number", "published_at" DESC);
+CREATE INDEX "idx_mat_inst_subject" ON "study_materials" ("institute_id", "subject_id", "status", "chapter_number", "published_at" DESC);
 
-CREATE INDEX ON "study_materials" ("institute_id", "course_id", "status", "published_at" DESC);
+CREATE INDEX "idx_mat_inst_course" ON "study_materials" ("institute_id", "course_id", "status", "published_at" DESC);
 
-CREATE INDEX ON "study_materials" ("institute_id", "academic_session_id", "status", "published_at" DESC);
+CREATE INDEX "idx_mat_inst_session" ON "study_materials" ("institute_id", "academic_session_id", "status", "published_at" DESC);
 
-CREATE INDEX ON "study_materials" ("institute_id", "category", "status", "published_at" DESC);
+CREATE INDEX "idx_mat_inst_category" ON "study_materials" ("institute_id", "category", "status", "published_at" DESC);
 
-CREATE INDEX ON "study_materials" ("institute_id", "created_by", "status", "created_at" DESC);
+CREATE INDEX "idx_mat_creator" ON "study_materials" ("institute_id", "created_by", "status", "created_at" DESC);
 
-CREATE INDEX ON "study_materials" ("status", "scheduled_at");
+CREATE INDEX "idx_mat_scheduled" ON "study_materials" ("status", "scheduled_at");
 
-CREATE UNIQUE INDEX ON "study_materials" ("institute_id", "created_by", "client_request_id") NULLS NOT DISTINCT WHERE "client_request_id" IS NOT NULL;
+CREATE UNIQUE INDEX "idx_mat_idempotency" ON "study_materials" ("institute_id", "created_by", "client_request_id") NULLS NOT DISTINCT WHERE "client_request_id" IS NOT NULL;
 
-CREATE UNIQUE INDEX ON "study_material_access_logs" ("institute_id", "user_id", "material_id") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_sm_access_unique" ON "study_material_access_logs" ("institute_id", "user_id", "material_id") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "study_material_access_logs" ("institute_id", "user_id", "last_accessed_at" DESC);
+CREATE INDEX "idx_sm_access_recent" ON "study_material_access_logs" ("institute_id", "user_id", "last_accessed_at" DESC);
 
-CREATE UNIQUE INDEX ON "study_material_bookmarks" ("institute_id", "user_id", "material_id") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_sm_bookmark_unique" ON "study_material_bookmarks" ("institute_id", "user_id", "material_id") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "study_material_bookmarks" ("institute_id", "user_id", "created_at" DESC);
+CREATE INDEX "idx_sm_bookmark_user_recent" ON "study_material_bookmarks" ("institute_id", "user_id", "created_at" DESC);
 
-CREATE UNIQUE INDEX ON "subjects" ("institute_id", "subject_code") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_subject_institute_code_unique" ON "subjects" ("institute_id", "subject_code") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "subjects" ("institute_id", "status", "name");
+CREATE INDEX "idx_subject_institute_list" ON "subjects" ("institute_id", "status", "name");
 
-CREATE UNIQUE INDEX ON "subscriptions" ("institute_id") NULLS NOT DISTINCT WHERE "status" IN ('trialing', 'active', 'past_due', 'paused');
+CREATE UNIQUE INDEX "idx_subscription_one_effective" ON "subscriptions" ("institute_id") NULLS NOT DISTINCT WHERE "status" IN ('trialing', 'active', 'past_due', 'paused');
 
-CREATE INDEX ON "subscriptions" ("institute_id", "created_at" DESC);
+CREATE INDEX "idx_subscription_institute_history" ON "subscriptions" ("institute_id", "created_at" DESC);
 
-CREATE INDEX ON "subscriptions" ("status", "trial_end");
+CREATE INDEX "idx_subscription_status_trial_end" ON "subscriptions" ("status", "trial_end");
 
-CREATE INDEX ON "subscriptions" ("status", "current_period_end");
+CREATE INDEX "idx_subscription_status_period_end" ON "subscriptions" ("status", "current_period_end");
 
-CREATE INDEX ON "subscriptions" ("plan_id");
+CREATE INDEX "idx_subscription_plan" ON "subscriptions" ("plan_id");
 
-CREATE INDEX ON "subscription_events" ("institute_id", "created_at" DESC);
+CREATE INDEX "idx_subscription_event_institute_time" ON "subscription_events" ("institute_id", "created_at" DESC);
 
-CREATE INDEX ON "subscription_events" ("subscription_id", "created_at" DESC);
+CREATE INDEX "idx_subscription_event_subscription_time" ON "subscription_events" ("subscription_id", "created_at" DESC);
 
-CREATE INDEX ON "timetables" ("institute_id", "batch_id", "day_of_week", "start_minutes");
+CREATE INDEX "idx_timetable_batch_day" ON "timetables" ("institute_id", "batch_id", "day_of_week", "start_minutes");
 
-CREATE INDEX ON "timetables" ("institute_id", "teacher_id", "day_of_week", "start_minutes");
+CREATE INDEX "idx_timetable_teacher_day" ON "timetables" ("institute_id", "teacher_id", "day_of_week", "start_minutes");
 
-CREATE INDEX ON "timetables" ("institute_id", "branch_id", "day_of_week", "status");
+CREATE INDEX "idx_timetable_branch_day_status" ON "timetables" ("institute_id", "branch_id", "day_of_week", "status");
 
-CREATE UNIQUE INDEX ON "tutors" ("institute_id", "tutor_code") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_tutor_institute_code_unique" ON "tutors" ("institute_id", "tutor_code") NULLS NOT DISTINCT;
 
-CREATE UNIQUE INDEX ON "tutors" ("institute_id", "linked_user_id") NULLS NOT DISTINCT WHERE "linked_user_id" IS NOT NULL;
+CREATE UNIQUE INDEX "idx_tutor_institute_linked_user_unique" ON "tutors" ("institute_id", "linked_user_id") NULLS NOT DISTINCT WHERE "linked_user_id" IS NOT NULL;
 
-CREATE INDEX ON "tutors" ("institute_id", "archived_at", "status", "created_at" DESC);
+CREATE INDEX "idx_tutor_institute_list" ON "tutors" ("institute_id", "archived_at", "status", "created_at" DESC);
 
-CREATE UNIQUE INDEX ON "tutor_branch_assignments" ("institute_id", "tutor_id", "branch_id") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX "idx_tutor_branch_assignment_unique" ON "tutor_branch_assignments" ("institute_id", "tutor_id", "branch_id") NULLS NOT DISTINCT;
 
-CREATE INDEX ON "tutor_branch_assignments" ("institute_id", "tutor_id");
+CREATE INDEX "idx_tutor_branch_assignment_tutor" ON "tutor_branch_assignments" ("institute_id", "tutor_id");
 
-CREATE INDEX ON "tutor_branch_assignments" ("institute_id", "branch_id");
+CREATE INDEX "idx_tutor_branch_assignment_branch" ON "tutor_branch_assignments" ("institute_id", "branch_id");
 
-CREATE INDEX ON "tutor_events" ("institute_id", "tutor_id", "created_at" DESC);
+CREATE INDEX "idx_tutor_event_tutor_time" ON "tutor_events" ("institute_id", "tutor_id", "created_at" DESC);
 
-CREATE INDEX ON "tutor_events" ("institute_id", "created_at" DESC);
+CREATE INDEX "idx_tutor_event_institute_time" ON "tutor_events" ("institute_id", "created_at" DESC);
 
 ALTER TABLE users ADD COLUMN linked_student_id diksha_id, ADD FOREIGN KEY (institute_id, linked_student_id) REFERENCES students (institute_id, id);
 

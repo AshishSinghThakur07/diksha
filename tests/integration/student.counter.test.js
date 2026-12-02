@@ -4,7 +4,7 @@ const { test, before, after, beforeEach, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../helpers/db');
 const { build } = require('../helpers/world');
-const { Student } = require('../helpers/factories');
+const { Student, createStudent } = require('../helpers/factories');
 const { src } = require('../helpers/server');
 
 const Counter = src('models/Counter');
@@ -68,8 +68,10 @@ describe('Counter.next — the admission-number sequence', () => {
 });
 
 describe('StudentEvent — append-only audit trail', () => {
+  let student;
+  beforeEach(async () => { student = await createStudent(w.A._id, w.a1._id); });
   const event = (overrides = {}) => ({
-    instituteId: w.A._id, branchId: w.a1._id, studentId: '64b64b64b64b64b64b64b64b',
+    instituteId: w.A._id, branchId: w.a1._id, studentId: student._id,
     type: 'STUDENT_CREATED', actorId: w.ownerA._id, actorRole: 'INSTITUTE_ADMIN', ...overrides,
   });
   const reject = (promise, path) => assert.rejects(promise, (err) => err.name === 'ValidationError' && Object.hasOwn(err.errors, path), path);

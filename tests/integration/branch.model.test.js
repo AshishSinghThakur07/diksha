@@ -3,7 +3,7 @@
 const { test, before, after, beforeEach, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../helpers/db');
-const { Branch, createInstitute, createBranch } = require('../helpers/factories');
+const { Branch, createInstitute, createUser, createBranch } = require('../helpers/factories');
 const { isOperational, BRANCH_STATUS } = require('../helpers/server').src('models/Branch');
 
 let instA;
@@ -203,8 +203,8 @@ describe('protected ownership fields', () => {
   });
 
   test('createdBy is immutable once set', async () => {
-    const creator = instA._id; // any ObjectId works for the immutability check
-    const other = instB._id;
+    const { _id: creator } = await createUser(instA._id, 'teacher');
+    const { _id: other } = await createUser(instB._id, 'teacher');
     const b = await createBranch(instA._id, { createdBy: creator });
     await Branch.updateOne({ _id: b._id }, { $set: { createdBy: other } }).byTenant(instA._id);
     const reloaded = await Branch.findById(b._id).byTenant(instA._id);

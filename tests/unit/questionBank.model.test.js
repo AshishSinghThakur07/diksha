@@ -3,9 +3,11 @@
 
 const { describe, it, before, after, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
-const { mongoose, connect, clear, disconnect, syncIndexes } = require('../helpers/db');
+const { connect, clear, disconnect, syncIndexes } = require('../helpers/db');
 const { src } = require('../helpers/server');
 
+const { createInstitute, createUser } = require('../helpers/factories');
+const Subject = src('models/Subject');
 const Question = src('models/Question');
 const QuestionVersion = src('models/QuestionVersion');
 const QuestionBank = src('models/QuestionBank');
@@ -26,9 +28,9 @@ describe('Module 26 Sprint 02 — Question Bank Models, Indexes, Validation & Te
   });
 
   it('creates Question with protected select:false answerKey/explanation, computes duplicateSignature, and strips secrets in toSafeJSON()', async () => {
-    const instId = new mongoose.Types.ObjectId();
-    const userId = new mongoose.Types.ObjectId();
-    const subjectId = new mongoose.Types.ObjectId();
+    const { _id: instId } = await createInstitute();
+    const { _id: userId } = await createUser(instId, 'teacher');
+    const { _id: subjectId } = await Subject.create({ instituteId: instId, name: 'Physics', subjectCode: 'PHY', createdBy: userId });
 
     const q = await Question.create({
       instituteId: instId,
@@ -87,8 +89,8 @@ describe('Module 26 Sprint 02 — Question Bank Models, Indexes, Validation & Te
   });
 
   it('enforces type-specific validation (true_false option count, negativeMarks <= marks, valid optionIds, fill_blank answers)', async () => {
-    const instId = new mongoose.Types.ObjectId();
-    const userId = new mongoose.Types.ObjectId();
+    const { _id: instId } = await createInstitute();
+    const { _id: userId } = await createUser(instId, 'teacher');
 
     await assert.rejects(
       () =>
@@ -151,9 +153,9 @@ describe('Module 26 Sprint 02 — Question Bank Models, Indexes, Validation & Te
   });
 
   it('enforces tenantScope, unique QuestionVersion, and unique QuestionBankItem M:N associations', async () => {
-    const instA = new mongoose.Types.ObjectId();
-    const instB = new mongoose.Types.ObjectId();
-    const userId = new mongoose.Types.ObjectId();
+    const { _id: instA } = await createInstitute();
+    const { _id: instB } = await createInstitute();
+    const { _id: userId } = await createUser(instA, 'teacher');
 
     await assert.rejects(() => Question.find({}), /TenantScopeError/);
     await assert.rejects(() => QuestionBank.find({}), /TenantScopeError/);
@@ -203,7 +205,7 @@ describe('Module 26 Sprint 02 — Question Bank Models, Indexes, Validation & Te
             status: q.status,
           },
         }),
-      /E11000/
+      { code: 11000 }
     );
 
     const bank1 = await QuestionBank.create({ instituteId: instA, name: 'Chemistry Core', ownerId: userId, createdBy: userId });
@@ -215,7 +217,7 @@ describe('Module 26 Sprint 02 — Question Bank Models, Indexes, Validation & Te
     // Duplicate same question in same bank rejected
     await assert.rejects(
       () => QuestionBankItem.create({ instituteId: instA, questionBankId: bank1._id, questionId: q._id, order: 2, addedBy: userId }),
-      /E11000/
+      { code: 11000 }
     );
 
     const instBCount = await Question.countDocuments({}).byTenant(instB);

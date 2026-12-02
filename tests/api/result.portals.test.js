@@ -11,6 +11,7 @@ const { src } = require('../helpers/server');
 
 const Batch = src('models/Batch');
 const Parent = src('models/Parent');
+const Assessment = src('models/Assessment');
 const Result = src('models/Result');
 const Student = src('models/Student');
 const StudentGuardian = src('models/StudentGuardian');
@@ -58,7 +59,7 @@ describe('Module 33 Sprint 08 — Student & Parent Published Result Portals', ()
       f.createGuardianLink(w.A._id, childDoc._id, parentDoc._id, { relationshipType: 'MOTHER', isPrimary: true }),
     ]);
 
-    const aId = new Result.base.Types.ObjectId();
+    const aId = (await Assessment.create({ instituteId: w.A._id, branchId: w.a1._id, title: 'Result fixture 1', createdBy: w.ownerA._id }))._id;
     draftRes = await Result.create({
       instituteId: w.A._id,
       branchId: w.a1._id,
@@ -76,7 +77,7 @@ describe('Module 33 Sprint 08 — Student & Parent Published Result Portals', ()
       updatedBy: w.ownerA._id,
     });
 
-    const aId2 = new Result.base.Types.ObjectId();
+    const aId2 = (await Assessment.create({ instituteId: w.A._id, branchId: w.a1._id, title: 'Result fixture 2', createdBy: w.ownerA._id }))._id;
     pubRes = await Result.create({
       instituteId: w.A._id,
       branchId: w.a1._id,

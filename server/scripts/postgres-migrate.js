@@ -9,7 +9,9 @@ async function migrate(client) {
     .sort();
   await client.query('BEGIN');
   try {
-    await client.query("SELECT pg_advisory_xact_lock(hashtext('diksha_schema_migrations')::bigint)");
+    await client.query(
+      "SELECT pg_advisory_xact_lock(hashtext('diksha_schema_migrations')::bigint)",
+    );
     await client.query(`
       CREATE TABLE IF NOT EXISTS schema_migrations (
         name text PRIMARY KEY,

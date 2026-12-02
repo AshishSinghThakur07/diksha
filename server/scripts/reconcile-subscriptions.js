@@ -8,7 +8,7 @@
 //   node server/scripts/reconcile-subscriptions.js
 
 const path = require('path');
-const mongoose = require('mongoose');
+const { connectDB, disconnectDB } = require('../src/config/database');
 const { reconcileSubscriptions } = require('../src/services/subscription.service');
 
 module.exports = { reconcileSubscriptions };
@@ -16,14 +16,14 @@ module.exports = { reconcileSubscriptions };
 if (require.main === module) {
   require('dotenv').config({ path: path.join(__dirname, '../.env') });
   (async () => {
-    if (!process.env.MONGODB_URI) {
-      console.error('MONGODB_URI not set. Copy server/.env.example to server/.env');
+    if (!process.env.DATABASE_URL) {
+      console.error('DATABASE_URL not set. Copy server/.env.example to server/.env');
       process.exit(1);
     }
-    await mongoose.connect(process.env.MONGODB_URI);
+    await connectDB();
     const result = await reconcileSubscriptions();
     console.log('[reconcile-subscriptions]', result);
-    await mongoose.connection.close();
+    await disconnectDB();
   })().catch((err) => {
     console.error('[reconcile-subscriptions] failed:', err.message);
     process.exit(1);

@@ -170,10 +170,11 @@ describe('the subscription state decides, using the SERVER clock', () => {
 });
 
 describe('deny by default when the data is not trustworthy', () => {
-  test('a subscription whose plan is gone grants nothing', async () => {
+  test('a subscription whose plan is gone grants nothing', async (t) => {
     const plan = await planWith({ 'ai_assistant.enabled': true });
     await subscribe(w.A._id, plan);
-    await Plan.deleteOne({ _id: plan._id });
+    await assert.rejects(Plan.deleteOne({ _id: plan._id }).exec(), { code: '23503' });
+    t.mock.method(Plan.collection, 'candidates', async () => []);
     const ctx = await gating.loadSubscriptionContext(w.A._id);
     assert.equal(ctx.active, false);
     assert.equal(await code(gating.assertEntitlement(access(w.A._id), 'ai_assistant.enabled')), 'SUBSCRIPTION_REQUIRED');

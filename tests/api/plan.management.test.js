@@ -221,7 +221,7 @@ describe('editing plans', () => {
     // an unused plan can still be repriced
     assert.equal((await http.patch(`/api/plans/${plan._id}`, { as: w.superAdmin, body: { priceMinor: 120000 } })).status, 200);
 
-    await mongoose.connection.collection('subscriptions').insertOne({ instituteId: w.A._id, planId: plan._id, status: 'cancelled' }); // history counts too
+    await mongoose.connection.collection('subscriptions').insertOne({ instituteId: w.A._id, planId: plan._id, startedAt: new Date(), status: 'cancelled' }); // history counts too
     const blocked = await http.patch(`/api/plans/${plan._id}`, { as: w.superAdmin, body: { priceMinor: 1, currency: 'USD', billingInterval: 'yearly' } });
     assert.equal(blocked.status, 409);
     assert.equal(blocked.body.code, 'PLAN_IN_USE');

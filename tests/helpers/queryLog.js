@@ -14,14 +14,29 @@ const { mongoose } = require('./db');
  */
 const recordQueries = async (fn) => {
   const ops = [];
-  mongoose.set('debug', (collection, method, ...args) => {
-    ops.push({ collection, method, args });
-  });
+  const sql = [];
+  const pool = mongoose.connection.pool;
+  const query = pool.query;
+  pool.query = function(statement, ...args) {
+    sql.push(typeof statement === 'string' ? statement : statement.text);
+    return query.call(this, statement, ...args);
+  };
+  const prototype = Object.getPrototypeOf(mongoose.connection.collection('users'));
+  const originals = new Map();
+  for (const method of ['find', 'findOne', 'countDocuments', 'aggregate', 'distinct', 'insertOne', 'insertMany', 'updateOne', 'updateMany', 'findOneAndUpdate', 'deleteOne', 'deleteMany']) {
+    const original = prototype[method];
+    originals.set(method, original);
+    prototype[method] = function (...args) {
+      ops.push({ collection: this.name, method, args });
+      return original.apply(this, args);
+    };
+  }
   try {
     const result = await fn();
-    return { ops, result };
+    return { ops, sql, result };
   } finally {
-    mongoose.set('debug', false);
+    pool.query = query;
+    for (const [method, original] of originals) prototype[method] = original;
   }
 };
 

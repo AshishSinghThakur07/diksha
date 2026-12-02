@@ -7,6 +7,8 @@ const db = require('../helpers/db');
 const { src, serverRequire } = require('../helpers/server');
 
 const mongoose = serverRequire('mongoose');
+const { createInstitute, createUser } = require('../helpers/factories');
+const File = src('models/File');
 const StudyMaterial = src('models/StudyMaterial');
 const Institute = src('models/Institute');
 const { TenantScopeError } = src('utils/schema/tenantScope');
@@ -90,9 +92,13 @@ describe('Module 22 Sprint 02 — StudyMaterial Model & Indexes', () => {
   });
 
   it('validates audience scope invariants, deduplicates tags, and enforces clientRequestId idempotency', async () => {
-    const instId = oid();
-    const userId = oid();
-    const fileId = oid();
+    const { _id: instId } = await createInstitute();
+    const { _id: userId } = await createUser(instId, 'teacher');
+    const { _id: fileId } = await File.create({
+      instituteId: instId, uploadedBy: userId, originalName: 'notes.pdf', storedName: 'notes.pdf',
+      extension: 'pdf', mimeType: 'application/pdf', sizeBytes: 12, checksumSha256: '0'.repeat(64),
+      category: 'study_material', storageProvider: 'cloudinary', publicId: 'notes', resourceType: 'raw',
+    });
 
     await assert.rejects(
       () =>

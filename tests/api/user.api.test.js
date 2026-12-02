@@ -215,11 +215,8 @@ describe('tenant isolation, search, pagination & account provisioning', () => {
   });
 
   test('student profile account linking enforces RBAC, tenant isolation, uniqueness, and role-change lock', async () => {
-    const { Student, createStudent, createPlan, provisionSubscription } = require('../helpers/factories');
-    const dbHelpers = require('../helpers/db');
-    await dbHelpers.syncIndexes(Student);
-    const plan = await createPlan({ code: 'USERLINK' }, { 'branches.max': 10, 'students.max': 100, 'tutors.max': 10, 'admins.max': 10 });
-    await provisionSubscription(w.A._id, plan);
+    const { Student, createStudent } = require('../helpers/factories');
+    await db.syncIndexes(Student);
 
     const s1 = await createStudent(w.A._id, w.a1._id, { firstName: 'Aarav', lastName: 'Mehta', admissionNumber: 'STU-UL-1' });
     const sB = await createStudent(w.B._id, w.b1._id, { firstName: 'Other', lastName: 'Tenant', admissionNumber: 'STU-UL-B' });

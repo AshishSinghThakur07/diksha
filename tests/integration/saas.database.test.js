@@ -1,10 +1,5 @@
 // Module 07 / Sprint 10 — database verification: indexes, unique rules, migration replay and the integrity audit.
 //
-// MongoDB has no foreign keys or check constraints, so the "constraints" of the subscription domain are (a) real unique and
-// partial-unique indexes, (b) schema validators and (c) the audit in server/scripts/verify-subscription-data.js. This file proves
-// all three: the indexes exist and behave, syncing them again changes nothing, a healthy database passes the audit, and every
-// kind of corruption we can think of is detected by it.
-
 const { test, before, after, beforeEach, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
@@ -53,7 +48,7 @@ beforeEach(healthy);
 
 const audit = async () => verifySubscriptionData();
 const flagged = (report, name) => report.checks.find((c) => c.name === name);
-const indexesOf = async (Model) => (await Model.collection.indexes()).map((ix) => ({ name: ix.name, key: ix.key, unique: !!ix.unique, partial: ix.partialFilterExpression || null }));
+const indexesOf = async (Model) => (await Model.collection.indexes()).map((ix) => ({ name: ix.name, key: ix.key, unique: !!ix.unique, partial: ix.predicate || null }));
 
 describe('indexes', () => {
   test('every collection has its documented indexes', async () => {
@@ -67,7 +62,7 @@ describe('indexes', () => {
     const oneEffective = subs.find((i) => i.name === 'idx_subscription_one_effective');
     assert.ok(oneEffective, 'the one-effective-subscription index');
     assert.equal(oneEffective.unique, true);
-    assert.deepEqual(oneEffective.partial, { status: { $in: [...EFFECTIVE_STATUSES] } });
+    assert.deepEqual([...oneEffective.partial.matchAll(/'([^']+)'/g)].map(match => match[1]).sort(), [...EFFECTIVE_STATUSES].sort());
     for (const name of ['idx_subscription_institute_history', 'idx_subscription_status_trial_end', 'idx_subscription_status_period_end', 'idx_subscription_plan']) {
       assert.ok(subs.some((i) => i.name === name), name);
     }
@@ -158,16 +153,15 @@ describe('the integrity audit', () => {
     ['event → institute exists', async () => SubscriptionEvent.collection.updateOne({ subscriptionId: subA._id }, { $set: { instituteId: new Plan()._id } })],
     ['plan entitlement → plan exists', async () => PlanEntitlement.collection.insertOne({ planId: new Plan()._id, key: 'branches.max', type: 'number', limit: 1 })],
     ['at most one effective subscription per institute', async () => {
-      await Subscription.collection.dropIndex('idx_subscription_one_effective');
+      await db.mongoose.connection.pool.query('DROP INDEX idx_subscription_one_effective');
       await Subscription.collection.insertOne({ instituteId: w.A._id, planId: plan._id, status: 'active', startedAt: new Date() });
     }],
     ['plan codes are unique (case-insensitive)', async () => {
-      await Plan.collection.dropIndex('code_1');
+      await db.mongoose.connection.pool.query('DROP INDEX idx_plan_code_unique');
       await Plan.collection.insertOne({ name: 'Dup', code: 'growth', currency: 'INR', priceMinor: 1, status: 'inactive', billingInterval: 'monthly' });
     }],
     ['one entitlement row per plan and key', async () => {
-      const name = (await PlanEntitlement.collection.indexes()).find((i) => i.unique && 'planId' in i.key).name;
-      await PlanEntitlement.collection.dropIndex(name);
+      await db.mongoose.connection.pool.query('DROP INDEX idx_plan_entitlement_unique');
       await PlanEntitlement.collection.insertOne({ planId: plan._id, key: 'branches.max', type: 'number', limit: 2 });
     }],
     ['subscription status ⇄ dates', async () => Subscription.collection.updateOne({ _id: subA._id }, { $set: { status: 'trialing' } })],
@@ -186,18 +180,31 @@ describe('the integrity audit', () => {
     ['plan entitlements match the catalog', async () => PlanEntitlement.collection.updateOne({ planId: plan._id, key: 'branches.max' }, { $set: { type: 'boolean' } })],
     ['an active plan grants something', async () => PlanEntitlement.collection.deleteMany({ planId: plan._id })],
     ['every subscription has history', async () => SubscriptionEvent.collection.deleteMany({ subscriptionId: subB._id })],
-    ['required indexes exist', async () => Subscription.collection.dropIndex('idx_subscription_one_effective')],
+    ['required indexes exist', async () => db.mongoose.connection.pool.query('DROP INDEX idx_subscription_one_effective')],
   ];
 
   CASES.forEach(([name, corrupt], i) => {
     test(`detects corruption #${i + 1}: ${name}`, async () => {
-      await corrupt();
+      const connection = db.mongoose.connection;
+      const client = await connection.pool.connect();
+      try {
+        await client.query('BEGIN');
+        await connection.sessions.run(client, async () => {
+      try { await corrupt(); } catch (error) {
+        assert.ok(['23503','23514','23502','22P02'].includes(error.code), error.message);
+        return;
+      }
       const report = await audit();
       const hit = flagged(report, name);
       assert.ok(hit, `no such check: ${name}`);
       assert.ok(hit.count > 0, `"${name}" did not notice (report: ${JSON.stringify(report.checks.filter((c) => c.count))})`);
       assert.equal(report.ok, false);
       assert.ok(hit.samples.length > 0 && hit.samples.every((s) => typeof s === 'string'));
+        });
+      } finally {
+        await client.query('ROLLBACK');
+        client.release();
+      }
     });
   });
 

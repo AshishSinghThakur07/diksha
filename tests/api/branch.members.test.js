@@ -208,7 +208,7 @@ describe('assignment cannot be abused', () => {
     const patch = await http.patch(`/api/branches/${w.a2._id}`, { as: w.studentA1, body: { name: 'pwned' } });
     assert.equal(patch.status, 403);
     // …and a membership naming another institute grants nothing either
-    await Membership.create({ userId: w.adminNoBranch._id, instituteId: w.B._id, role: 'BRANCH_ADMIN', branchIds: [w.a2._id, w.b1._id], status: 'active' });
+    await assert.rejects(Membership.create({ userId: w.adminNoBranch._id, instituteId: w.B._id, role: 'BRANCH_ADMIN', branchIds: [w.a2._id, w.b1._id], status: 'active' }), { code: '23503' });
     assert.equal((await http.get(`/api/branches/${w.a2._id}`, { as: w.adminNoBranch })).status, 404);
     assert.equal((await http.get(`/api/branches/${w.b1._id}`, { as: w.adminNoBranch })).status, 404);
   });

@@ -9,20 +9,27 @@ class PostgresConnection extends mongoose.Connection {
     this.sessions = new AsyncLocalStorage();
   }
 
-  get pool() { return this.sessions.getStore() || this.connectionPool; }
+  get pool() {
+    return this.sessions.getStore() || this.connectionPool;
+  }
 
   async openDatabase(connectionString, schema = 'public') {
     if (!connectionString) throw new Error('DATABASE_URL must identify a PostgreSQL database');
     if (!/^[a-z][a-z0-9_]*$/.test(schema)) throw new Error('Invalid PostgreSQL schema');
     this.schema = schema;
-    this.connectionPool = new Pool({connectionString, options: '-c search_path='+schema});
-    const client = await this.connectionPool.connect();
+    this.connectionPool = new Pool({
+      connectionString,
+      allowExitOnIdle: process.env.NODE_ENV === 'test',
+      options: '-c search_path=' + schema,
+    });
+    let client;
     try {
-      if (schema !== 'public') await client.query('CREATE SCHEMA IF NOT EXISTS "'+schema+'"');
-      await migrate({query:client.query.bind(client), exec:client.query.bind(client)});
+      client = await this.connectionPool.connect();
+      if (schema !== 'public') await client.query('CREATE SCHEMA IF NOT EXISTS "' + schema + '"');
+      await migrate({ query: client.query.bind(client), exec: client.query.bind(client) });
       this.onOpen();
     } catch (error) {
-      client.release();
+      client?.release();
       await this.connectionPool.end();
       throw error;
     }
@@ -30,12 +37,12 @@ class PostgresConnection extends mongoose.Connection {
     return this;
   }
 
-  async runTransaction(work) {
+  async runTransaction(work, { repeatableRead = false } = {}) {
     const active = this.sessions.getStore();
     if (active) return work(active);
     const client = await this.connectionPool.connect();
     try {
-      await client.query('BEGIN');
+      await client.query(repeatableRead ? 'BEGIN ISOLATION LEVEL REPEATABLE READ' : 'BEGIN');
       const result = await this.sessions.run(client, () => work(client));
       await client.query('COMMIT');
       return result;
@@ -44,20 +51,26 @@ class PostgresConnection extends mongoose.Connection {
       if (error.code === '23505') {
         const fields = error.detail?.match(/^Key \(([^)]+)\)/)?.[1].split(', ') || [];
         error.code = 11000;
-        error.keyPattern = Object.fromEntries(fields.map((field) => [field.replace(/_([a-z])/g, (_, c) => c.toUpperCase()), 1]));
+        error.keyPattern = Object.fromEntries(
+          fields.map((field) => [field.replace(/_([a-z])/g, (_, c) => c.toUpperCase()), 1]),
+        );
       }
       throw error;
-    } finally { client.release(); }
+    } finally {
+      client.release();
+    }
   }
 
   transactionForCollection(name, work) {
     return this.runTransaction(async (client) => {
-      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [this.schema+'.'+name]);
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [this.schema + '.' + name]);
       return work(client);
     });
   }
 
-  async doClose() { await this.connectionPool?.end(); }
+  async doClose() {
+    await this.connectionPool?.end();
+  }
 }
 
 module.exports = PostgresConnection;

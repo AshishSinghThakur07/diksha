@@ -57,8 +57,8 @@ const BUDGET_OF = { platform: BUDGET.platform, institute: BUDGET.institute, owne
 
 const measure = async (kind) => {
   const access = await ofAccess[kind](); // a fresh context per measurement: nothing memoized from the previous one
-  const { ops, result } = await recordQueries(() => run[kind](access));
-  return { count: ops.length, signature: ops.map((o) => `${o.collection}.${o.method}`).sort(), ops, result };
+  const { ops, sql, result } = await recordQueries(() => run[kind](access));
+  return { count: sql.length, signature: sql.sort(), ops, result };
 };
 
 const grow = {

@@ -15,6 +15,7 @@
 //   node server/scripts/verify-subscription-data.js          # exit code 1 when a problem is found
 
 const path = require('path');
+const { connectDB, disconnectDB } = require('../src/config/database');
 const mongoose = require('mongoose');
 const Plan = require('../src/models/Plan');
 const PlanEntitlement = require('../src/models/PlanEntitlement');
@@ -137,7 +138,7 @@ const verifySubscriptionData = async () => {
     const hit = found.find((ix) => JSON.stringify(ix.key) === JSON.stringify(wanted.key) && (!wanted.name || ix.name === wanted.name));
     if (!hit) indexProblems.push(`${wanted.collection}: index ${JSON.stringify(wanted.key)} is missing`);
     else if (wanted.unique && !hit.unique) indexProblems.push(`${wanted.collection}: index ${JSON.stringify(wanted.key)} is not unique`);
-    else if (wanted.partial && !hit.partialFilterExpression) indexProblems.push(`${wanted.collection}: index ${JSON.stringify(wanted.key)} is not partial`);
+    else if (wanted.partial && !hit.predicate) indexProblems.push(`${wanted.collection}: index ${JSON.stringify(wanted.key)} is not partial`);
   }
   check('required indexes exist', indexProblems);
 
@@ -153,11 +154,11 @@ module.exports = { verifySubscriptionData };
 if (require.main === module) {
   require('dotenv').config({ path: path.join(__dirname, '../.env') });
   (async () => {
-    if (!process.env.MONGODB_URI) {
-      console.error('MONGODB_URI not set. Copy server/.env.example to server/.env');
+    if (!process.env.DATABASE_URL) {
+      console.error('DATABASE_URL not set. Copy server/.env.example to server/.env');
       process.exit(1);
     }
-    await mongoose.connect(process.env.MONGODB_URI);
+    await connectDB();
     const report = await verifySubscriptionData();
     console.log('[verify-subscription-data] totals', JSON.stringify(report.totals));
     for (const c of report.checks) {
@@ -165,7 +166,7 @@ if (require.main === module) {
       for (const sample of c.samples) console.log(`         ${sample}`);
     }
     console.log(report.ok ? '[verify-subscription-data] PASS' : '[verify-subscription-data] FAIL');
-    await mongoose.connection.close();
+    await disconnectDB();
     process.exit(report.ok ? 0 : 1);
   })().catch((err) => {
     console.error('[verify-subscription-data] failed:', err.message);
