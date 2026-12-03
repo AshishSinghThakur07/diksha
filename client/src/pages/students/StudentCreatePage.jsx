@@ -4,7 +4,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '../../layouts';
-import { PageTitle } from '../../components/ui';
+import { Button, PageTitle } from '../../components/ui';
 import { EmptyState } from '../../components/data-display';
 import { useToast } from '../../components/feedback';
 import { StudentForm } from '../../components/students';
@@ -15,11 +15,13 @@ import { studentPath } from '../../utils/studentPresentation';
 export const StudentCreatePage = () => {
   const navigate = useNavigate();
   const toast = useToast();
-  const { can, status, branches } = useBranches();
+  const { can, status, role, branches, reload } = useBranches();
   const plan = useSubscription();
 
-  // UI convenience only: the server refuses admission for anyone without student.create.
-  const allowed = status !== 'ready' || can('student.create');
+  // Context already scopes the branches. Match the server's admission status gate.
+  const eligibleBranches = branches.filter((branch) => branch.status === 'active' ||
+    (role === 'INSTITUTE_ADMIN' && branch.status === 'suspended'));
+  const loading = status === 'idle' || status === 'loading';
 
   return (
     <DashboardLayout>
@@ -31,23 +33,46 @@ export const StudentCreatePage = () => {
         </nav>
         <PageTitle subtitle="Admit a student to one of your branches.">Add student</PageTitle>
 
-        {allowed ? (
+        {loading ? (
+          <p role="status" className="text-sm text-slate-600">Loading branches…</p>
+        ) : status === 'error' ? (
+          <EmptyState
+            headingLevel={2}
+            title="Could not load branches"
+            description="Retry to load the branches available to you."
+            action={<Button onClick={reload}>Retry</Button>}
+          />
+        ) : !can('student.create') ? (
+          <EmptyState
+            headingLevel={2}
+            title="You can’t admit students"
+            description="Only institute and branch administrators can admit students."
+            action={<Link to="/dashboard/students" className="text-sm font-medium text-primary-700 hover:underline">Back to students</Link>}
+          />
+        ) : eligibleBranches.length === 0 ? (
+          <EmptyState
+            headingLevel={2}
+            title="No branches available for admission"
+            description={can('branch.create')
+              ? 'Create or reactivate a branch before admitting a student. If your plan does not allow a branch yet, check your subscription.'
+              : 'Ask your institute owner to give you access to an active branch.'}
+            action={can('branch.create') && (
+              <div className="flex flex-wrap justify-center gap-4 text-sm font-medium text-primary-700">
+                <Link to="/dashboard/branches" className="focus-ring hover:underline">Manage branches</Link>
+                {can('subscription.read') && <Link to="/dashboard/subscription" className="focus-ring hover:underline">View subscription</Link>}
+              </div>
+            )}
+          />
+        ) : (
           <StudentForm
             mode="create"
-            branches={branches}
+            branches={eligibleBranches}
             onCancel={() => navigate('/dashboard/students')}
             onSaved={async (student) => {
               toast.success(`${student.fullName} admitted — admission number ${student.admissionNumber}.`);
               await plan.reload(); // the plan usage changed
               navigate(studentPath(student.id) || '/dashboard/students'); // the new student's own page
             }}
-          />
-        ) : (
-          <EmptyState
-            headingLevel={2}
-            title="You can’t admit students"
-            description="Only institute and branch administrators can admit students."
-            action={<Link to="/dashboard/students" className="text-sm font-medium text-primary-700 hover:underline">Back to students</Link>}
           />
         )}
       </div>

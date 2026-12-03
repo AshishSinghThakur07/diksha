@@ -79,6 +79,34 @@ async function checkLanding(browser, baseURL) {
   } finally { await context.close(); }
 }
 
+async function checkAdmissionBranches(page) {
+  const contextRoute = '**/api/branches/context';
+  const response = await page.request.get('/api/branches/context');
+  assert.equal(response.status(), 200);
+  const contextBody = await response.json();
+  const branch = contextBody.data.branches.find((item) => item.status === 'active');
+  assert.ok(branch, 'The demo owner has a branch that accepts admissions.');
+
+  await page.route(contextRoute, async (route) => {
+    await page.getByRole('status').filter({ hasText: 'Loading branches' }).waitFor();
+    const forbidden = { ...branch, id: '111111111111111111111111', name: 'Unavailable branch', status: 'archived' };
+    await route.fulfill({ json: { ...contextBody, data: { ...contextBody.data, branches: [branch, forbidden] } } });
+  });
+  await page.goto('/dashboard/students/new');
+  const picker = page.getByRole('form', { name: 'Admit a student' }).getByRole('combobox', { name: 'Branch', exact: true });
+  await picker.waitFor();
+  assert.equal(await picker.inputValue(), branch.id);
+  assert.equal(await picker.locator('option').count(), 2);
+  await page.unroute(contextRoute);
+
+  await page.route(contextRoute, (route) => route.fulfill({ json: { ...contextBody, data: { ...contextBody.data, branches: [] } } }));
+  await page.reload();
+  await page.getByRole('heading', { name: 'No branches available for admission' }).waitFor();
+  assert.equal(await picker.count(), 0);
+  assert.equal(await page.getByRole('link', { name: 'Manage branches' }).getAttribute('href'), '/dashboard/branches');
+  await page.unroute(contextRoute);
+}
+
 async function checkRole(browser, baseURL, role, materialId) {
   const context = await browser.newContext({ baseURL, reducedMotion: 'reduce', viewport: { width: 1440, height: 960 } });
   try {
@@ -102,6 +130,7 @@ async function checkRole(browser, baseURL, role, materialId) {
     await page.getByRole('button', { name: 'Open sidebar menu' }).waitFor();
     assert.equal(new URL(page.url()).pathname, roles[role]);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    if (role === 'owner') await checkAdmissionBranches(page);
     if (role === 'student') {
       await page.goto(`/dashboard/learn/materials/${materialId}`);
       await page.getByRole('heading', { name: 'Release offline exercise PDF' }).waitFor();
