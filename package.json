@@ -11,7 +11,8 @@
     "install:all": "npm run install:server && npm run install:client",
     "audit": "powershell -ExecutionPolicy Bypass -File ./tools/verify-diksha.ps1",
     "test": "cd server && npm test",
-    "lint": "node server/node_modules/eslint/bin/eslint.js server/src server/scripts server/seeds tests eslint.config.js"
+    "lint": "node server/node_modules/eslint/bin/eslint.js server/src server/scripts server/seeds tests eslint.config.js",
+    "build": "npm --prefix client run build"
   },
   "keywords": [
     "diksha",

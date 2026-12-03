@@ -1,0 +1,84 @@
+name: DIKSHA Neon migration and smoke
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diksha-neon-production
+  cancel-in-progress: false
+
+jobs:
+  migrate-and-smoke:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            client/package-lock.json
+
+      - name: Install dependencies and build DIKSHA
+        run: |
+          npm ci --prefix server --no-fund
+          npm ci --prefix client --no-fund
+          npm run build
+          node tools/check-release-assets.cjs
+
+      - name: Apply migrations and smoke-test DIKSHA against Neon
+        env:
+          NEON_SECRET_URL: ${{ secrets.DIKSHA_NEON_DIRECT_URL }}
+          NODE_ENV: production
+          DIKSHA_SERVE_CLIENT: 'true'
+          DIKSHA_WORKERS: 'false'
+          CLIENT_URL: https://diksha-neon-check.test
+          PG_CONNECT_TIMEOUT_MS: '20000'
+          PORT: '5098'
+        run: |
+          DIRECT_DATABASE_URL="$(node <<'NODE'
+          const raw = process.env.NEON_SECRET_URL;
+          if (!raw) {
+            console.error('Set the DIKSHA_NEON_DIRECT_URL GitHub Actions secret before running this workflow.');
+            process.exit(1);
+          }
+          const url = URL.canParse(raw) ? new URL(raw) : null;
+          if (!url || !['postgres:', 'postgresql:'].includes(url.protocol) ||
+              !url.hostname.endsWith('.neon.tech') || url.hostname.includes('-pooler.') ||
+              url.pathname !== '/neondb' || !url.password) {
+            console.error('Use the direct Neon connection URL for the neondb database.');
+            process.exit(1);
+          }
+          url.searchParams.set('sslmode', 'verify-full');
+          process.stdout.write(url.toString());
+          NODE
+          )"
+          unset NEON_SECRET_URL
+          printf '::add-mask::%s\n' "$DIRECT_DATABASE_URL"
+          export DIRECT_DATABASE_URL
+          node server/scripts/postgres-migrate.js
+          node server/scripts/postgres-migrate.js --check
+          export DATABASE_URL="$DIRECT_DATABASE_URL"
+          unset DIRECT_DATABASE_URL
+          export JWT_SECRET="$(openssl rand -hex 32)"
+
+          node server/src/server.js > "$RUNNER_TEMP/diksha-neon-smoke.log" 2>&1 &
+          server_pid=$!
+          trap 'kill -TERM "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..40}; do
+            if curl --fail --silent http://127.0.0.1:5098/api/ready > /dev/null; then break; fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then
+              cat "$RUNNER_TEMP/diksha-neon-smoke.log"
+              exit 1
+            fi
+            sleep 1
+          done
+          node server/scripts/smoke-release.js http://127.0.0.1:5098 diksha-neon-check.test
