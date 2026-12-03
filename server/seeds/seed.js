@@ -12,6 +12,9 @@ const Institute = require('../src/models/Institute');
 const User = require('../src/models/User');
 const Branch = require('../src/models/Branch');
 const Membership = require('../src/models/Membership');
+const Student = require('../src/models/Student');
+const Parent = require('../src/models/Parent');
+const StudentGuardian = require('../src/models/StudentGuardian');
 const { seedDevPlans } = require('./devPlans');
 const { seedDevSubscriptions, clearDevSubscriptions } = require('./devSubscriptions');
 
@@ -100,6 +103,12 @@ const seedRows = async () => {
   const stale = await Institute.find({ slug: { $in: [...SEED_INSTITUTES.map((i) => i.slug), PLATFORM_INSTITUTE.slug] } }).select('_id');
   const staleIds = stale.map((i) => i._id);
   // Branch and Membership are tenant-scoped models: platform tooling opts out explicitly.
+  for (const instituteId of staleIds) {
+    await StudentGuardian.deleteMany({}).byTenant(instituteId);
+    await User.updateMany({ instituteId, role: 'student' }, { $set: { linkedStudentId: null } });
+    await Student.deleteMany({}).byTenant(instituteId);
+    await Parent.deleteMany({}).byTenant(instituteId);
+  }
   await Branch.deleteMany({ instituteId: { $in: staleIds } }).unscoped();
   await Membership.deleteMany({ instituteId: { $in: staleIds } }).unscoped();
   await clearDevSubscriptions(staleIds);
@@ -165,6 +174,7 @@ const seedRows = async () => {
     const users = buildUsers(inst._id, prefix);
     const [main, north] = branchesByInstitute.get(String(inst._id));
     const MEMBERSHIP_ROLE = { admin: 'BRANCH_ADMIN', teacher: 'TUTOR', student: 'STUDENT', parent: 'PARENT' };
+    let student;
     for (const userData of users) {
       const user = await User.create(userData);
       console.log(`  [USER] ${user.role.padEnd(8)} ${user.fullName} → ${user._id}`);
@@ -176,6 +186,23 @@ const seedRows = async () => {
         // (so the owner can demonstrate assigning them to North).
         const branchIds = user.role === 'teacher' && north ? [main._id, north._id] : [main._id];
         await Membership.create({ userId: user._id, instituteId: inst._id, role, branchIds, status: 'active', joinedAt: new Date() });
+      }
+      if (user.role === 'student') {
+        student = await Student.create({
+          instituteId: inst._id, branchId: main._id, admissionNumber: 'DEMO-001', firstName: prefix,
+          lastName: 'Student', email: user.email,
+        });
+        user.linkedStudentId = student._id;
+        await user.save();
+      }
+      if (user.role === 'parent') {
+        const parent = await Parent.create({
+          instituteId: inst._id, firstName: prefix, lastName: 'Parent', email: user.email, linkedUserId: user._id,
+        });
+        await StudentGuardian.create({
+          instituteId: inst._id, studentId: student._id, parentId: parent._id,
+          relationshipType: 'LEGAL_GUARDIAN', isPrimary: true,
+        });
       }
     }
   }

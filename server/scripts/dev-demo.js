@@ -1,6 +1,7 @@
 require('dotenv').config();
 
 const main = async () => {
+  if (process.env.NODE_ENV === 'production') throw new Error('Demo accounts can only be seeded outside production.');
   process.env.NODE_ENV = process.env.NODE_ENV || 'development';
   process.env.JWT_SECRET = process.env.JWT_SECRET || 'demo-only-secret-not-for-production';
   process.env.PORT = process.env.PORT || '5000';

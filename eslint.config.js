@@ -49,4 +49,17 @@ module.exports = [
       'prefer-const': 'error',
     },
   },
+  {
+    files: ['tests/e2e/**/*.cjs'],
+    languageOptions: {
+      globals: {
+        ...nodeGlobals,
+        document: 'readonly',
+        window: 'readonly',
+        navigator: 'readonly',
+        caches: 'readonly',
+        innerWidth: 'readonly',
+      },
+    },
+  },
 ];

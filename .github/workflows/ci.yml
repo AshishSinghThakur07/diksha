@@ -2,13 +2,22 @@ name: DIKSHA CI
 
 on:
   push:
-    branches: [main, 'module-*']
+    branches: [main, 'module-*', 'feature/**', 'release/**']
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
 
     services:
       postgres:
@@ -23,18 +32,26 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: |
             server/package-lock.json
             client/package-lock.json
 
       - name: Install dependencies
-        run: npm ci --prefix server && npm ci --prefix client
+        run: npm ci --prefix server --no-fund && npm ci --prefix client --no-fund
+
+      - name: Audit dependencies and secrets
+        run: |
+          npm --prefix server audit --audit-level=moderate
+          npm --prefix client audit --audit-level=moderate
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.0 git /repo --redact=100 --log-opts=--all --gitleaks-ignore-path=/repo/.gitleaksignore
 
       - name: Lint server and shared code
         run: npm run lint
@@ -43,12 +60,38 @@ jobs:
         run: npm --prefix client run lint
 
       - name: Build client PWA bundle
-        run: npm --prefix client run build
+        run: npm --prefix client run build && node tools/check-release-assets.cjs
+
+      - name: Verify PostgreSQL migrations
+        run: npm --prefix server run verify:postgres
 
       - name: Run server, integration, API, unit, and security tests
         run: npm --prefix server test
         env:
           JWT_SECRET: ci-test-jwt-secret-minimum-32-characters
-          JWT_REFRESH_SECRET: ci-test-refresh-secret-minimum-32-chars
           NODE_ENV: test
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/diksha_test
+
+      - name: Verify the deployable image and isolated database restore
+        run: |
+          docker build --tag diksha-release:candidate .
+          bash tools/release-drill.sh
+
+      - name: Install Chromium for release browser checks
+        run: npm --prefix client exec -- playwright install --with-deps chromium
+
+      - name: Verify roles, appearance, accessibility and offline learning
+        env:
+          DEMO_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/diksha_release_demo
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -c 'CREATE DATABASE diksha_release_demo'
+          DIKSHA_SERVE_CLIENT=true DIKSHA_WORKERS=false PORT=5098 CLIENT_URL=http://127.0.0.1:5098 node server/scripts/dev-demo.js > "$RUNNER_TEMP/diksha-demo.log" 2>&1 &
+          demo_pid=$!
+          trap 'kill -TERM "$demo_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..60}; do
+            if curl --fail --silent http://127.0.0.1:5098/api/ready > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:5098/api/ready > /dev/null
+          node tests/e2e/release.cjs http://127.0.0.1:5098
