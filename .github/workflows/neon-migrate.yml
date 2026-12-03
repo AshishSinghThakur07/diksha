@@ -46,18 +46,23 @@ jobs:
           PORT: '5098'
         run: |
           DIRECT_DATABASE_URL="$(node <<'NODE'
-          const raw = process.env.NEON_SECRET_URL;
+          const fail = (message) => { console.error(message); process.exit(1); };
+          const raw = process.env.NEON_SECRET_URL?.trim();
           if (!raw) {
-            console.error('Set the DIKSHA_NEON_DIRECT_URL GitHub Actions secret before running this workflow.');
-            process.exit(1);
+            fail('Set the DIKSHA_NEON_DIRECT_URL GitHub Actions secret before running this workflow.');
           }
-          const url = URL.canParse(raw) ? new URL(raw) : null;
-          if (!url || !['postgres:', 'postgresql:'].includes(url.protocol) ||
-              !url.hostname.endsWith('.neon.tech') || url.hostname.includes('-pooler.') ||
-              url.pathname !== '/neondb' || !url.password) {
-            console.error('Use the direct Neon connection URL for the neondb database.');
-            process.exit(1);
+          const connection = raw.replace(/^(?:psql\s+|DATABASE_URL\s*=\s*|DIRECT_DATABASE_URL\s*=\s*)/, '')
+            .replace(/^(['"])([^\r\n]+)\1$/, '$2');
+          const url = URL.canParse(connection) ? new URL(connection) : null;
+          if (!url || !['postgres:', 'postgresql:'].includes(url.protocol)) {
+            fail('The secret must contain a PostgreSQL URL that starts with postgresql://.');
           }
+          if (!url.hostname.endsWith('.neon.tech')) fail('The secret does not point to a Neon hostname.');
+          if (url.pathname !== '/neondb') fail('Select the neondb database when copying its URL.');
+          if (!url.password || /^(?:\*|%2a)+$/i.test(url.password)) {
+            fail('Copy the full Neon URL using the Copy button so it includes the unmasked password.');
+          }
+          url.hostname = url.hostname.replace(/-pooler\./, '.');
           url.searchParams.set('sslmode', 'verify-full');
           process.stdout.write(url.toString());
           NODE
