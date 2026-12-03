@@ -5,21 +5,14 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192x192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f7f7f7" />
-    <script>
-      (() => {
-        let appearance = 'system';
-        try {
-          const stored = localStorage.getItem('diksha.appearance');
-          if (stored === 'light' || stored === 'dark') appearance = stored;
-        } catch { /* storage is optional */ }
-        const dark = appearance === 'dark' || (appearance === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-        document.documentElement.dataset.appearance = appearance;
-        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-        document.querySelector('meta[name="theme-color"]').content = dark ? '#121212' : '#f7f7f7';
-      })();
-    </script>
+    <script src="/appearance.js"></script>
     <style>html{background:#f7f7f7;color-scheme:light}html[data-theme=dark]{background:#121212;color-scheme:dark}</style>
     <meta name="description" content="Manage coaching institute admissions, batches, attendance, study materials, assessments and fees with DIKSHA." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="DIKSHA — Coaching Management" />
+    <meta property="og:description" content="One workspace for coaching institute admissions, classes, learning, assessments, and fees." />
+    <meta name="twitter:card" content="summary" />
+    <!-- diksha-canonical -->
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
     <title>DIKSHA — Coaching Management</title>

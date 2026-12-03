@@ -10,86 +10,90 @@ import { BranchProvider } from './context/BranchContext';
 import { SubscriptionProvider } from './context/SubscriptionContext';
 import { ToastProvider } from './components/feedback/Toast';
 import { OfflineBanner } from './components/feedback/OfflineBanner';
+import { RouteLoadBoundary } from './components/feedback/RouteLoadBoundary';
 import { PwaInstallPrompt } from './components/feedback/PwaInstallPrompt';
 import { UpdateAvailablePrompt } from './components/feedback/UpdateAvailablePrompt';
 
 // Pages
 import HomePage from './pages/HomePage';
-import LoginPage from './pages/LoginPage';
-import SignupPage from './pages/SignupPage';
-import ForgotPasswordPage from './pages/ForgotPasswordPage';
-import ResetPasswordPage from './pages/ResetPasswordPage';
-import ProfilePage from './pages/ProfilePage';
-import DashboardEntryPage from './pages/dashboard/DashboardEntryPage';
-import PlatformDashboardPage from './pages/dashboard/PlatformDashboardPage';
-import InstituteDashboardPage from './pages/dashboard/InstituteDashboardPage';
-import BranchDashboardPage from './pages/dashboard/BranchDashboardPage';
-import DesignSystemShowcasePage from './pages/DesignSystemShowcasePage';
-import BranchListPage from './pages/branches/BranchListPage';
-import BranchCreatePage from './pages/branches/BranchCreatePage';
-import BranchDetailsPage from './pages/branches/BranchDetailsPage';
-import BranchEditPage from './pages/branches/BranchEditPage';
-import StudentListPage from './pages/students/StudentListPage';
-import StudentCreatePage from './pages/students/StudentCreatePage';
-import StudentDetailsPage from './pages/students/StudentDetailsPage';
-import StudentEditPage from './pages/students/StudentEditPage';
-import ParentListPage from './pages/parents/ParentListPage';
-import ParentCreatePage from './pages/parents/ParentCreatePage';
-import ParentDetailsPage from './pages/parents/ParentDetailsPage';
-import ParentEditPage from './pages/parents/ParentEditPage';
-import ParentChildDetailsPage from './pages/parents/ParentChildDetailsPage';
-import UserListPage from './pages/users/UserListPage';
-import TimetablePage from './pages/timetables/TimetablePage';
-import AttendancePage from './pages/attendance/AttendancePage';
-import AttendanceAnalyticsPage from './pages/attendance/AttendanceAnalyticsPage';
-import StudentPerformanceAnalyticsPage from './pages/analytics/StudentPerformanceAnalyticsPage';
-import BatchAnalyticsPage from './pages/analytics/BatchAnalyticsPage';
-import AnnouncementsPage from './pages/announcements/AnnouncementsPage';
-import CommunityPage from './pages/community/CommunityPage';
-import FilesPage from './pages/files/FilesPage';
-import StudyMaterialsPage from './pages/studyMaterials/StudyMaterialsPage';
-import AssignmentsPage from './pages/assignments/AssignmentsPage';
-import AssessmentsPage from './pages/assessments/AssessmentsPage';
-import ExamWorkspacePage from './pages/assessments/ExamWorkspacePage';
-import QuizzesPage from './pages/quizzes/QuizzesPage';
-import QuizPlayPage from './pages/quizzes/QuizPlayPage';
-import ResultsPage from './pages/results/ResultsPage';
-import QuestionBankPage from './pages/questionBank/QuestionBankPage';
-import FeesPage from './pages/fees/FeesPage';
-import NotificationsPage from './pages/notifications/NotificationsPage';
-import LearningDashboardPage from './pages/learning/LearningDashboardPage';
-import SubjectLibraryPage from './pages/learning/SubjectLibraryPage';
-import MaterialDetailPage from './pages/learning/MaterialDetailPage';
-import OfflineLibraryPage from './pages/learning/OfflineLibraryPage';
-import OfflineFallbackPage from './pages/learning/OfflineFallbackPage';
-import TutorListPage from './pages/tutors/TutorListPage';
-import TutorCreatePage from './pages/tutors/TutorCreatePage';
-import TutorDetailsPage from './pages/tutors/TutorDetailsPage';
-import TutorEditPage from './pages/tutors/TutorEditPage';
-import CourseListPage from './pages/courses/CourseListPage';
-import CourseFormPage from './pages/courses/CourseFormPage';
-import CourseDetailPage from './pages/courses/CourseDetailPage';
-import SubjectListPage from './pages/subjects/SubjectListPage';
-import SubjectFormPage from './pages/subjects/SubjectFormPage';
-import AcademicSessionListPage from './pages/academicSessions/AcademicSessionListPage';
-import AcademicSessionCreatePage from './pages/academicSessions/AcademicSessionCreatePage';
-import AcademicSessionDetailsPage from './pages/academicSessions/AcademicSessionDetailsPage';
-import AcademicSessionEditPage from './pages/academicSessions/AcademicSessionEditPage';
-import BatchListPage from './pages/batches/BatchListPage';
-import BatchCreatePage from './pages/batches/BatchCreatePage';
-import BatchDetailsPage from './pages/batches/BatchDetailsPage';
-import SubscriptionPage from './pages/subscription/SubscriptionPage';
-import PlanListPage from './pages/platform/PlanListPage';
-import PlanEditorPage from './pages/platform/PlanEditorPage';
-import SubscriptionListPage from './pages/platform/SubscriptionListPage';
-import InstituteSubscriptionPage from './pages/platform/InstituteSubscriptionPage';
-import { PlatformInstitutePage, PlatformInstitutesPage } from './pages/platform/PlatformInstitutesPage';
-import PlatformAnalyticsPage from './pages/platform/PlatformAnalyticsPage';
-import PlatformAuditPage from './pages/platform/PlatformAuditPage';
-import PlatformConfigurationPage from './pages/platform/PlatformConfigurationPage';
 import { WorkspaceFavicon } from './components/ui/WorkspaceFavicon';
-import WorkspaceIdentityPage from './pages/platform/WorkspaceIdentityPage';
 import { PlatformOnly } from './components/layout/PlatformOnly';
+
+const LoginPage = React.lazy(() => import('./pages/LoginPage'));
+const SignupPage = React.lazy(() => import('./pages/SignupPage'));
+const ForgotPasswordPage = React.lazy(() => import('./pages/ForgotPasswordPage'));
+const ResetPasswordPage = React.lazy(() => import('./pages/ResetPasswordPage'));
+const ProfilePage = React.lazy(() => import('./pages/ProfilePage'));
+const DashboardEntryPage = React.lazy(() => import('./pages/dashboard/DashboardEntryPage'));
+const PlatformDashboardPage = React.lazy(() => import('./pages/dashboard/PlatformDashboardPage'));
+const InstituteDashboardPage = React.lazy(() => import('./pages/dashboard/InstituteDashboardPage'));
+const BranchDashboardPage = React.lazy(() => import('./pages/dashboard/BranchDashboardPage'));
+const DesignSystemShowcasePage = React.lazy(() => import('./pages/DesignSystemShowcasePage'));
+const BranchListPage = React.lazy(() => import('./pages/branches/BranchListPage'));
+const BranchCreatePage = React.lazy(() => import('./pages/branches/BranchCreatePage'));
+const BranchDetailsPage = React.lazy(() => import('./pages/branches/BranchDetailsPage'));
+const BranchEditPage = React.lazy(() => import('./pages/branches/BranchEditPage'));
+const StudentListPage = React.lazy(() => import('./pages/students/StudentListPage'));
+const StudentCreatePage = React.lazy(() => import('./pages/students/StudentCreatePage'));
+const StudentDetailsPage = React.lazy(() => import('./pages/students/StudentDetailsPage'));
+const StudentEditPage = React.lazy(() => import('./pages/students/StudentEditPage'));
+const ParentListPage = React.lazy(() => import('./pages/parents/ParentListPage'));
+const ParentCreatePage = React.lazy(() => import('./pages/parents/ParentCreatePage'));
+const ParentDetailsPage = React.lazy(() => import('./pages/parents/ParentDetailsPage'));
+const ParentEditPage = React.lazy(() => import('./pages/parents/ParentEditPage'));
+const ParentChildDetailsPage = React.lazy(() => import('./pages/parents/ParentChildDetailsPage'));
+const UserListPage = React.lazy(() => import('./pages/users/UserListPage'));
+const TimetablePage = React.lazy(() => import('./pages/timetables/TimetablePage'));
+const AttendancePage = React.lazy(() => import('./pages/attendance/AttendancePage'));
+const AttendanceAnalyticsPage = React.lazy(() => import('./pages/attendance/AttendanceAnalyticsPage'));
+const StudentPerformanceAnalyticsPage = React.lazy(() => import('./pages/analytics/StudentPerformanceAnalyticsPage'));
+const BatchAnalyticsPage = React.lazy(() => import('./pages/analytics/BatchAnalyticsPage'));
+const AnnouncementsPage = React.lazy(() => import('./pages/announcements/AnnouncementsPage'));
+const CommunityPage = React.lazy(() => import('./pages/community/CommunityPage'));
+const FilesPage = React.lazy(() => import('./pages/files/FilesPage'));
+const StudyMaterialsPage = React.lazy(() => import('./pages/studyMaterials/StudyMaterialsPage'));
+const AssignmentsPage = React.lazy(() => import('./pages/assignments/AssignmentsPage'));
+const AssessmentsPage = React.lazy(() => import('./pages/assessments/AssessmentsPage'));
+const ExamWorkspacePage = React.lazy(() => import('./pages/assessments/ExamWorkspacePage'));
+const QuizzesPage = React.lazy(() => import('./pages/quizzes/QuizzesPage'));
+const QuizPlayPage = React.lazy(() => import('./pages/quizzes/QuizPlayPage'));
+const ResultsPage = React.lazy(() => import('./pages/results/ResultsPage'));
+const QuestionBankPage = React.lazy(() => import('./pages/questionBank/QuestionBankPage'));
+const FeesPage = React.lazy(() => import('./pages/fees/FeesPage'));
+const NotificationsPage = React.lazy(() => import('./pages/notifications/NotificationsPage'));
+const LearningDashboardPage = React.lazy(() => import('./pages/learning/LearningDashboardPage'));
+const SubjectLibraryPage = React.lazy(() => import('./pages/learning/SubjectLibraryPage'));
+const MaterialDetailPage = React.lazy(() => import('./pages/learning/MaterialDetailPage'));
+const OfflineLibraryPage = React.lazy(() => import('./pages/learning/OfflineLibraryPage'));
+const OfflineFallbackPage = React.lazy(() => import('./pages/learning/OfflineFallbackPage'));
+const SupportPage = React.lazy(() => import('./pages/SupportPage'));
+const TutorListPage = React.lazy(() => import('./pages/tutors/TutorListPage'));
+const TutorCreatePage = React.lazy(() => import('./pages/tutors/TutorCreatePage'));
+const TutorDetailsPage = React.lazy(() => import('./pages/tutors/TutorDetailsPage'));
+const TutorEditPage = React.lazy(() => import('./pages/tutors/TutorEditPage'));
+const CourseListPage = React.lazy(() => import('./pages/courses/CourseListPage'));
+const CourseFormPage = React.lazy(() => import('./pages/courses/CourseFormPage'));
+const CourseDetailPage = React.lazy(() => import('./pages/courses/CourseDetailPage'));
+const SubjectListPage = React.lazy(() => import('./pages/subjects/SubjectListPage'));
+const SubjectFormPage = React.lazy(() => import('./pages/subjects/SubjectFormPage'));
+const AcademicSessionListPage = React.lazy(() => import('./pages/academicSessions/AcademicSessionListPage'));
+const AcademicSessionCreatePage = React.lazy(() => import('./pages/academicSessions/AcademicSessionCreatePage'));
+const AcademicSessionDetailsPage = React.lazy(() => import('./pages/academicSessions/AcademicSessionDetailsPage'));
+const AcademicSessionEditPage = React.lazy(() => import('./pages/academicSessions/AcademicSessionEditPage'));
+const BatchListPage = React.lazy(() => import('./pages/batches/BatchListPage'));
+const BatchCreatePage = React.lazy(() => import('./pages/batches/BatchCreatePage'));
+const BatchDetailsPage = React.lazy(() => import('./pages/batches/BatchDetailsPage'));
+const SubscriptionPage = React.lazy(() => import('./pages/subscription/SubscriptionPage'));
+const PlanListPage = React.lazy(() => import('./pages/platform/PlanListPage'));
+const PlanEditorPage = React.lazy(() => import('./pages/platform/PlanEditorPage'));
+const SubscriptionListPage = React.lazy(() => import('./pages/platform/SubscriptionListPage'));
+const InstituteSubscriptionPage = React.lazy(() => import('./pages/platform/InstituteSubscriptionPage'));
+const PlatformInstitutePage = React.lazy(() => import('./pages/platform/PlatformInstitutesPage').then((module) => ({ default: module.PlatformInstitutePage })));
+const PlatformInstitutesPage = React.lazy(() => import('./pages/platform/PlatformInstitutesPage').then((module) => ({ default: module.PlatformInstitutesPage })));
+const PlatformAnalyticsPage = React.lazy(() => import('./pages/platform/PlatformAnalyticsPage'));
+const PlatformAuditPage = React.lazy(() => import('./pages/platform/PlatformAuditPage'));
+const PlatformConfigurationPage = React.lazy(() => import('./pages/platform/PlatformConfigurationPage'));
+const WorkspaceIdentityPage = React.lazy(() => import('./pages/platform/WorkspaceIdentityPage'));
 
 /**
  * ProtectedRoute — redirects to login if not authenticated
@@ -142,9 +146,12 @@ const AppRoutes = () => (
   <>
     <WorkspaceFavicon />
     <OfflineBanner />
+    <RouteLoadBoundary>
+    <React.Suspense fallback={<main className="grid min-h-screen place-items-center text-sm text-muted" role="status">Loading page…</main>}>
     <Routes>
       {/* Public Pages */}
       <Route path="/" element={<HomePage />} />
+      <Route path="/support" element={<SupportPage />} />
       <Route path="/design-system" element={<DesignSystemShowcasePage />} />
       <Route path="/offline" element={<OfflineFallbackPage />} />
 
@@ -291,6 +298,8 @@ const AppRoutes = () => (
       {/* Catch-all — 404 redirect to home */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </React.Suspense>
+    </RouteLoadBoundary>
     <PwaInstallPrompt />
     <UpdateAvailablePrompt />
   </>

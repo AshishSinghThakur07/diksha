@@ -255,6 +255,7 @@ function MarketingHome() {
         <div className={`${wrapper} flex flex-wrap items-center justify-between gap-4 py-6`}>
           <Mark />
           <span className="text-sm text-muted">Coaching management for India</span>
+          <Link to="/support" className={linkStyle}>Support</Link>
           <Link to={user ? '/account/profile' : '/auth/login'} className={linkStyle}>{user ? 'Account' : 'Sign in'}</Link>
         </div>
       </footer>

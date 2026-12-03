@@ -102,9 +102,12 @@ describe('Module 23 — PWA Learning Security, Account Isolation & Revocation', 
     const swExt = fs.readFileSync(path.join(clientRoot, 'public/diksha-sw-ext.js'), 'utf8');
     const offlineJs = fs.readFileSync(path.join(clientRoot, 'src/utils/offlineStorage.js'), 'utf8');
     const cleanupJs = fs.readFileSync(path.join(clientRoot, 'src/utils/sessionCleanup.js'), 'utf8');
+    const viteConfig = fs.readFileSync(path.join(clientRoot, 'vite.config.js'), 'utf8');
     const manifest = JSON.parse(fs.readFileSync(path.join(clientRoot, 'public/manifest.json'), 'utf8'));
 
-    assert.ok(swExt.includes("url.pathname.startsWith('/api')"));
+    assert.match(viteConfig, /url\.pathname\.startsWith\('\/api\/'\)[\s\S]*?handler: 'NetworkOnly'/);
+    assert.match(swExt, /caches\.delete\('api-cache'\)/);
+    assert.doesNotMatch(swExt, /addEventListener\('fetch'/);
     assert.ok(swExt.includes('CLEAR_USER_CACHES'));
     assert.ok(!offlineJs.includes('localStorage'));
     assert.ok(!offlineJs.includes('JWT') && !offlineJs.includes('Authorization'));

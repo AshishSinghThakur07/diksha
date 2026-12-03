@@ -11,8 +11,9 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       manifest: false, // Single authoritative manifest served from client/public/manifest.json
-      includeAssets: ['apple-touch-icon.png', 'icons/*.png', 'offline.html', 'diksha-sw-ext.js'],
+      includeAssets: ['apple-touch-icon.png', 'icons/*.png', 'offline.html', 'diksha-sw-ext.js', 'appearance.js', 'manifest.json'],
       workbox: {
+        clientsClaim: true,
         cleanupOutdatedCaches: true,
         importScripts: ['/diksha-sw-ext.js'],
         navigateFallback: '/index.html',
@@ -21,21 +22,10 @@ export default defineConfig({
         runtimeCaching: [
           // API responses are personal, per-caller data — dashboards, branches, subscriptions and STUDENT RECORDS (about minors). The API answers
           // `Cache-Control: no-store`, which Workbox does NOT honour. So the service worker never stores or replays an API response, whatever
-          // host the API lives on: this rule is first, and the first match wins (the generic rule below is kept only for compatibility).
+          // host the API lives on. Offline PDFs use the account-scoped service-worker path instead.
           {
             urlPattern: ({ url }) => url.pathname === '/api' || url.pathname.startsWith('/api/'),
             handler: 'NetworkOnly',
-          },
-          {
-            urlPattern: /^https:\/\/api\./,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'api-cache',
-              expiration: {
-                maxEntries: 100,
-                maxAgeSeconds: 60 * 60 * 24, // 24 hours
-              },
-            },
           },
         ],
       },
@@ -51,14 +41,16 @@ export default defineConfig({
     },
   },
   build: {
+    manifest: true,
     outDir: 'dist',
     sourcemap: false,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          'vendor-query': ['@tanstack/react-query', 'zustand', 'axios'],
-          'vendor-charts': ['recharts'],
+        codeSplitting: {
+          groups: [
+            { name: 'react-runtime', test: /[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/ },
+            { name: 'client-data', test: /[\\/]node_modules[\\/](@tanstack|axios|zustand)[\\/]/ },
+          ],
         },
       },
     },

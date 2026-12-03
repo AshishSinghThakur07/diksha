@@ -294,6 +294,7 @@ export const MaterialViewer = ({
           <iframe
             src={embedUrl}
             title={material.title}
+            referrerPolicy="strict-origin-when-cross-origin"
             className="w-full aspect-video max-h-[70vh] rounded-lg border border-slate-200 bg-black"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen

@@ -24,21 +24,8 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// Fallback handler if navigation fails when both network & precached SPA shell are unavailable
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (req.mode !== 'navigate') return;
-  const url = new URL(req.url);
-  if (url.pathname.startsWith('/api')) return;
-
-  event.respondWith(
-    fetch(req).catch(async () => {
-      const cachedIndex = await caches.match('/index.html');
-      if (cachedIndex) return cachedIndex;
-      const offlinePage = await caches.match('/offline.html');
-      return offlinePage || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
-    })
-  );
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.delete('api-cache'));
 });
 
 // Web Push notification display hook (Module 25 integration point)
@@ -66,7 +53,11 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const rawTarget = event.notification?.data?.url || '/dashboard';
-  const targetUrl = typeof rawTarget === 'string' && rawTarget.startsWith('/') ? rawTarget : '/dashboard';
+  let targetUrl = '/dashboard';
+  try {
+    const url = new URL(rawTarget, self.location.origin);
+    if (url.origin === self.location.origin) targetUrl = url.href;
+  } catch { /* keep the dashboard fallback */ }
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {

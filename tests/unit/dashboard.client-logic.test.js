@@ -172,8 +172,9 @@ describe('PWA: the service worker never stores a dashboard', () => {
     }
   });
 
-  test('it is registered BEFORE the generic API cache (the first matching rule wins)', () => {
-    assert.ok(rule && rule.index < config.indexOf("cacheName: 'api-cache'"));
+  test('there is no generic API cache that could store a private response', () => {
+    assert.ok(rule);
+    assert.doesNotMatch(config, /api-cache|handler:\s*'NetworkFirst'/);
   });
 
   test('nothing the service worker precaches or caches can be a dashboard: the glob is static assets only', () => {
