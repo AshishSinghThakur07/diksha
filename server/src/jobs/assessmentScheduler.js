@@ -15,7 +15,7 @@ const reconcileAssessments = async ({ instituteId = null, now = new Date(), logg
   try {
     const scopeOpt = instituteId
       ? (q) => q.byTenant(instituteId)
-      : (q) => q.setOptions({ skipTenantCheck: true });
+      : (q) => q.unscoped();
 
     // 1. Transition SCHEDULED -> ACTIVE / PUBLISHED when scheduledPublishAt <= now
     const duePublish = await scopeOpt(

@@ -19,7 +19,7 @@ const reconcileStudyMaterials = async ({ instituteId = null, now = new Date(), l
   try {
     const scopeOpt = instituteId
       ? (q) => q.byTenant(instituteId)
-      : (q) => q.setOptions({ skipTenantCheck: true });
+      : (q) => q.unscoped();
 
     const due = await scopeOpt(
       StudyMaterial.find({

@@ -9,6 +9,8 @@ const { isString, isNonEmptyString } = require('../utils/validation');
 const { registerInstituteWithOwner } = require('../services/onboarding.service');
 const { checkInstituteAccess } = require('../middleware/auth.middleware');
 const AppError = require('../utils/AppError');
+const recoveryEmail = require('../services/passwordRecoveryEmail');
+const { event } = require('../utils/operationalLog');
 
 // Generic error messages to prevent user enumeration
 const GENERIC_AUTH_ERROR = 'Invalid credentials. Please check your email and password.';
@@ -59,6 +61,7 @@ const signup = async (req, res, next) => {
         message: 'Password must be at least 8 characters long.',
       });
     }
+    if (Buffer.byteLength(password) > 72) throw AppError.badRequest('Use a password of at most 72 UTF-8 bytes.');
 
     if (phone !== undefined && !isString(phone)) {
       return res.status(400).json({ success: false, message: 'Phone must be a string.' });
@@ -105,6 +108,7 @@ const signup = async (req, res, next) => {
  */
 const login = async (req, res, next) => {
   try {
+    const startedAt = Date.now();
     const { email, password } = req.body || {};
 
     if (!isNonEmptyString(email) || !isNonEmptyString(password)) {
@@ -136,7 +140,7 @@ const login = async (req, res, next) => {
 
     await checkInstituteAccess(req, user);
     // Generate token and set cookie
-    const token = generateToken(user._id.toString());
+    const token = generateToken(user._id.toString(), startedAt);
     setTokenCookie(res, token);
 
     res.status(200).json({
@@ -186,6 +190,10 @@ const forgotPassword = async (req, res, next) => {
     if (!isNonEmptyString(email)) {
       return res.status(400).json({ success: false, message: 'Email is required.' });
     }
+    const emailConfigured = recoveryEmail.configured();
+    if (process.env.NODE_ENV === 'production' && !emailConfigured) {
+      throw new AppError(503, 'Password recovery is unavailable. Contact your institute administrator.', { code: 'RECOVERY_UNAVAILABLE' });
+    }
 
     // Anti-enumeration: always return the same message
     const user = req.customDomain && !req.customDomain.ready
@@ -202,9 +210,14 @@ const forgotPassword = async (req, res, next) => {
       user.passwordResetExpires = expiresAt;
       await user.save({ validateBeforeSave: false });
 
-      // TODO: In production, send email with rawToken
-      // For now, log it in development only
-      if (process.env.NODE_ENV === 'development') {
+      if (emailConfigured) {
+        const origin = req.customDomain?.ready ? `https://${req.customDomain.hostname}` : process.env.CLIENT_URL;
+        try {
+          await recoveryEmail.deliver({ email: user.email, origin, token: rawToken });
+        } catch {
+          event('warn', 'auth.recovery_delivery_failed');
+        }
+      } else if (process.env.NODE_ENV === 'development') {
         console.log(`[DEV] Password reset token for ${email}: ${rawToken}`);
       }
     }
@@ -231,26 +244,21 @@ const resetPassword = async (req, res, next) => {
     if (password.length < 8) {
       return res.status(400).json({ success: false, message: 'Password must be at least 8 characters long.' });
     }
+    if (Buffer.byteLength(password) > 72) throw AppError.badRequest('Use a password of at most 72 UTF-8 bytes.');
 
-    // Look the user up by the token's digest (indexed) and consume the token in the same atomic
-    // step: concurrent requests with one token cannot both succeed, and no user is ever scanned.
-    const matchedUser = req.customDomain && !req.customDomain.ready ? null : await User.findOneAndUpdate(
-      {
-        ...workspaceFilter(req),
-        passwordResetToken: hashResetToken(token),
-        passwordResetExpires: { $gt: new Date() },
-      },
-      { $unset: { passwordResetToken: 1, passwordResetExpires: 1 } },
-      { new: true }
-    );
+    const matchedUser = req.customDomain && !req.customDomain.ready ? null : await User.db.transactionForCollection('users', async () => {
+      const user = await User.findOneAndUpdate({
+        ...workspaceFilter(req), passwordResetToken: hashResetToken(token), passwordResetExpires: { $gt: new Date() },
+      }, { $unset: { passwordResetToken: 1, passwordResetExpires: 1 } }, { new: true });
+      if (!user) return null;
+      user.password = password;
+      await user.save();
+      return user;
+    });
 
     if (!matchedUser) {
       return res.status(400).json({ success: false, message: 'Invalid or expired reset token.' });
     }
-
-    // Update password (hashed by the User model's pre-save hook)
-    matchedUser.password = password;
-    await matchedUser.save();
 
     // Clear any existing auth cookie
     clearTokenCookie(res);

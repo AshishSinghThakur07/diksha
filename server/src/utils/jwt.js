@@ -8,8 +8,9 @@ const jwt = require('jsonwebtoken');
  * @param {string} userId - MongoDB ObjectId as string
  * @returns {string} Signed JWT
  */
-const generateToken = (userId) => {
-  return jwt.sign({ id: userId, issuedAtMs: Date.now() }, process.env.JWT_SECRET, {
+const generateToken = (userId, issuedAtMs = Date.now()) => {
+  return jwt.sign({ id: userId, issuedAtMs }, process.env.JWT_SECRET, {
+    algorithm: 'HS256',
     expiresIn: '7d',
   });
 };

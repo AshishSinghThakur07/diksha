@@ -4,6 +4,7 @@
 const User = require('../models/User');
 const { serializeUser } = require('../utils/serializers');
 const { isString } = require('../utils/validation');
+const { generateToken, setTokenCookie } = require('../utils/jwt');
 
 /**
  * GET /api/account/profile
@@ -86,7 +87,7 @@ const changePassword = async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body;
 
-    if (!currentPassword || !newPassword) {
+    if (!isString(currentPassword) || !currentPassword || !isString(newPassword) || !newPassword) {
       return res.status(400).json({
         success: false,
         message: 'Current password and new password are required.',
@@ -98,6 +99,10 @@ const changePassword = async (req, res, next) => {
         success: false,
         message: 'New password must be at least 8 characters long.',
       });
+    }
+
+    if (Buffer.byteLength(newPassword) > 72) {
+      return res.status(400).json({ success: false, message: 'Use a password of at most 72 UTF-8 bytes.' });
     }
 
     // Load user with password
@@ -113,6 +118,7 @@ const changePassword = async (req, res, next) => {
 
     user.password = newPassword;
     await user.save();
+    setTokenCookie(res, generateToken(String(user._id)));
 
     res.status(200).json({ success: true, message: 'Password changed successfully.' });
   } catch (error) {

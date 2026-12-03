@@ -11,6 +11,7 @@ const branding = require('../services/platform/branding');
 const { listEvents } = require('../services/platform/audit');
 const { getAnalytics, analyticsCsv } = require('../services/platform/analytics');
 const configuration = require('../services/platform/configuration');
+const { metrics } = require('../services/operationsStatus');
 const { toCanonicalRole } = require('../authorization/roles');
 
 const id = z.string().regex(/^[a-f0-9]{24}$/i).transform((value) => value.toLowerCase());
@@ -44,6 +45,7 @@ const ownerOnly = authorize(ROLES.INSTITUTE_ADMIN);
 
 const platform = express.Router();
 platform.use(noStore, protect, authorize(ROLES.SUPER_ADMIN));
+platform.get('/operations', (_req, res) => ok(res, metrics()));
 platform.get('/institutes', handle(async (req, res) => ok(res, await directory.listInstitutes(parse(directoryQuery, req.query)))));
 platform.get('/institutes/:id', handle(async (req, res) => ok(res, await directory.instituteDetail(target(req)))));
 platform.patch('/institutes/:id/status', handle(async (req, res) => ok(res, await directory.changeStatus(target(req), parse(statusChange, req.body), actor(req)))));

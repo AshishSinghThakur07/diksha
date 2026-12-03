@@ -31,7 +31,7 @@ const reconcilePendingEvaluations = async ({ instituteId = null, batchSize = 25,
   try {
     const scopeOpt = instituteId
       ? (q) => q.byTenant(instituteId)
-      : (q) => q.setOptions({ skipTenantCheck: true });
+      : (q) => q.unscoped();
 
     const submittedAttempts = await scopeOpt(
       AssessmentAttempt.find({

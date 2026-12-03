@@ -26,23 +26,24 @@ const runOverdueLateFeeSweep = async ({ now = new Date(), batchSize = 100 } = {}
     const instituteId = instDoc._id;
 
     // 1. Mark newly past-due pending/partial installments as overdue
-    const newlyOverdue = await FeeInstallment.find({
+    const isOverdueCandidate = {
       archivedAt: null,
       dueDate: { $lt: now },
       outstandingAmountMinor: { $gt: 0 },
       status: { $in: [INSTALLMENT_STATUSES.PENDING, INSTALLMENT_STATUSES.PARTIALLY_PAID] },
-    })
+    };
+    const newlyOverdue = await FeeInstallment.find(isOverdueCandidate)
       .byTenant(instituteId)
       .select('_id studentFeeId')
       .limit(batchSize)
       .lean();
 
     if (newlyOverdue.length > 0) {
-      await FeeInstallment.updateMany(
-        { _id: { $in: newlyOverdue.map((x) => x._id) } },
+      const update = await FeeInstallment.updateMany(
+        { ...isOverdueCandidate, _id: { $in: newlyOverdue.map((x) => x._id) } },
         { $set: { status: INSTALLMENT_STATUSES.OVERDUE } }
       ).byTenant(instituteId);
-      stats.installmentsMarkedOverdue += newlyOverdue.length;
+      stats.installmentsMarkedOverdue += update.modifiedCount;
 
       const touchedFeeIds = [...new Set(newlyOverdue.map((x) => String(x.studentFeeId)))];
       for (const sfId of touchedFeeIds) {

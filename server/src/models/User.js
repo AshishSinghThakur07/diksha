@@ -75,6 +75,7 @@ const userSchema = new mongoose.Schema(
     isPhoneVerified: { type: Boolean, default: false },
     passwordResetToken:   { type: String, select: false, default: undefined },
     passwordResetExpires: { type: Date,   select: false, default: undefined },
+    passwordChangedAt: { type: Date, default: undefined },
     lastLoginAt: { type: Date, default: null },
 
     // ── Status & Profile ──────────────────────────────────────────────────────
@@ -129,6 +130,7 @@ userSchema.index(
 // ─── Pre-save: hash password ───────────────────────────────────────────────────
 userSchema.pre('save', async function (next) {
   if (!this.isModified('password') || !this.password) return next();
+  if (!this.isNew) this.passwordChangedAt = new Date();
   const salt = await bcrypt.genSalt(12);
   this.password = await bcrypt.hash(this.password, salt);
   next();
@@ -146,6 +148,7 @@ userSchema.methods.toSafeObject = function () {
   delete obj.password;
   delete obj.passwordResetToken;
   delete obj.passwordResetExpires;
+  delete obj.passwordChangedAt;
   return obj;
 };
 

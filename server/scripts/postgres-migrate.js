@@ -1,12 +1,14 @@
 const { readdir, readFile } = require('node:fs/promises');
 const path = require('node:path');
+const { databaseOptions } = require('../src/config/runtime');
 
 const migrationsDirectory = path.join(__dirname, '../migrations/postgresql');
+async function migrationNames() {
+  return (await readdir(migrationsDirectory)).filter((name) => /^\d+_[a-z0-9_]+\.sql$/.test(name)).sort();
+}
 
 async function migrate(client) {
-  const migrations = (await readdir(migrationsDirectory))
-    .filter((name) => /^\d+_[a-z0-9_]+\.sql$/.test(name))
-    .sort();
+  const migrations = await migrationNames();
   await client.query('BEGIN');
   try {
     await client.query(
@@ -32,29 +34,40 @@ async function migrate(client) {
   }
 }
 
+async function verifyApplied(client) {
+  const migrations = await migrationNames();
+  const { rows } = await client.query('SELECT name FROM schema_migrations');
+  const applied = new Set(rows.map(({ name }) => name));
+  if (migrations.some((name) => !applied.has(name))) {
+    throw new Error('Pending PostgreSQL migrations. Run the release migration before starting the application.');
+  }
+}
+
 if (require.main === module) {
   require('dotenv').config();
   const { Client } = require('pg');
 
   async function run() {
-    if (!process.env.DATABASE_URL) throw new Error('Set DATABASE_URL to the PostgreSQL database.');
-    const connection = new Client({ connectionString: process.env.DATABASE_URL });
+    const target = process.env.DIRECT_DATABASE_URL || process.env.DATABASE_URL;
+    const options = databaseOptions(target);
+    const connection = new Client({ ...options, statement_timeout: 0, lock_timeout: 30000 });
     try {
       await connection.connect();
-      await migrate({
+      const operation = process.argv.includes('--check') ? verifyApplied : migrate;
+      await operation({
         query: connection.query.bind(connection),
         exec: (sql) => connection.query(sql),
       });
-      console.log('PostgreSQL migrations applied.');
+      console.log('PostgreSQL schema is current.');
     } finally {
       await connection.end();
     }
   }
 
   run().catch((error) => {
-    console.error(error.message);
+    console.error(error.code ? `PostgreSQL migration failed (${error.code}).` : error.message);
     process.exitCode = 1;
   });
 }
 
-module.exports = { migrate };
+module.exports = { migrate, verifyApplied };

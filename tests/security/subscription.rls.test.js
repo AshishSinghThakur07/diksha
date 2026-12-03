@@ -207,11 +207,18 @@ describe('where the guard may be bypassed or the model is global (static inspect
   test('.unscoped() on subscription data exists only in documented platform paths', () => {
     const uses = lines((l) => l.includes('.unscoped()') || l.includes('skipTenantScope'));
     // Platform dashboard (Module 08) & anonymized platform batch summary (Module 35) are the other deliberate platform-only readers.
+    // Runtime scheduler sweeps read only due work. Candidate writes use the row's tenant.
     const outside = uses.filter((u) => ![
       'services/subscription.service.js',
       'services/plan.service.js',
       'services/dashboard.service.js',
       'services/analytics/batchOverviewAnalytics.service.js',
+      'jobs/announcementScheduler.js',
+      'jobs/assessmentScheduler.js',
+      'jobs/assignmentScheduler.js',
+      'jobs/attemptExpiryScheduler.js',
+      'jobs/evaluationScheduler.js',
+      'jobs/studyMaterialScheduler.js',
       'utils/schema/tenantScope.js',
     ].includes(u.rel));
     assert.deepEqual(outside.map((u) => `${u.rel}:${u.n}`), [], 'a new unscoped call needs a documented reason and an entry here');

@@ -3,7 +3,6 @@
 
 require('dotenv').config();
 
-const app = require('./app');
 const { startAnalyticsCacheExpiry } = require('./jobs/analyticsCacheExpiry');
 const { startDomainChecks } = require('./services/platform/domains');
 const { startUsageRetention } = require('./services/platform/usage');
@@ -17,68 +16,74 @@ const { startEvaluationScheduler, stopEvaluationScheduler } = require('./jobs/ev
 const { startFeeLateFeeScheduler, stopFeeLateFeeScheduler } = require('./jobs/feeLateFeeScheduler');
 const { initNotificationHooks } = require('./services/notificationDispatcher.service');
 
-const PORT = process.env.PORT || 5000;
-const NODE_ENV = process.env.NODE_ENV || 'development';
+const { startAuthThrottleRetention, startDrain } = require('./services/operationsStatus');
+const { validateRuntime } = require('./config/runtime');
+const { event } = require('./utils/operationalLog');
 
-const startServer = async () => {
-  try {
-    // 1. Connect to PostgreSQL and apply the schema
-    const connection = await connectDB();
-    const stopAnalyticsCacheExpiry = startAnalyticsCacheExpiry(connection.pool);
-    const stopDomainChecks = startDomainChecks();
-    const stopUsageRetention = startUsageRetention();
+const schedulers = [
+  [startAnnouncementScheduler, stopAnnouncementScheduler],
+  [startStudyMaterialScheduler, stopStudyMaterialScheduler],
+  [startAssignmentScheduler, stopAssignmentScheduler],
+  [startAssessmentScheduler, stopAssessmentScheduler],
+  [startAttemptExpiryScheduler, stopAttemptExpiryScheduler],
+  [startEvaluationScheduler, stopEvaluationScheduler],
+  [startFeeLateFeeScheduler, stopFeeLateFeeScheduler],
+];
 
-    // 2. Start idempotent scheduled announcement, study material, assignment, assessment, attempt-expiry & evaluation workers
-    startAnnouncementScheduler();
-    startStudyMaterialScheduler();
-    startAssignmentScheduler();
-    startAssessmentScheduler();
-    startAttemptExpiryScheduler();
-    startEvaluationScheduler();
-    startFeeLateFeeScheduler();
-    initNotificationHooks();
-
-    // 3. Start HTTP server
-    const server = app.listen(PORT, () => {
-      console.log('');
-      console.log('========================================');
-      console.log('  DIKSHA API Server');
-      console.log('========================================');
-      console.log(`  Environment : ${NODE_ENV}`);
-      console.log(`  Port        : ${PORT}`);
-      console.log(`  URL         : http://localhost:${PORT}`);
-      console.log(`  Health      : http://localhost:${PORT}/api/health`);
-      console.log('========================================');
-      console.log('');
-    });
-
-    // 4. Graceful shutdown handlers
-    const shutdown = async (signal) => {
-      console.log(`\n[Server] ${signal} received — shutting down gracefully...`);
-      stopAnalyticsCacheExpiry();
-      stopDomainChecks();
-      stopUsageRetention();
-      stopAnnouncementScheduler();
-      stopStudyMaterialScheduler();
-      stopAssignmentScheduler();
-      stopAssessmentScheduler();
-      stopAttemptExpiryScheduler();
-      stopEvaluationScheduler();
-      stopFeeLateFeeScheduler();
-      server.close(async () => {
-        await disconnectDB();
-        console.log('[Server] HTTP server closed.');
-        process.exit(0);
-      });
-    };
-
-    process.on('SIGTERM', () => shutdown('SIGTERM'));
-    process.on('SIGINT',  () => shutdown('SIGINT'));
-
-  } catch (error) {
-    console.error('[Server] Failed to start:', error.message);
-    process.exit(1);
+async function startServer() {
+  const config = validateRuntime();
+  const app = require('./app');
+  const connection = await connectDB();
+  const stopWorkers = [];
+  if (process.env.DIKSHA_WORKERS !== 'false') {
+    for (const [start, stop] of schedulers) {
+      start();
+      stopWorkers.push(stop);
+    }
+    stopWorkers.push(startAnalyticsCacheExpiry(connection.pool), startDomainChecks(), startUsageRetention(), startAuthThrottleRetention());
   }
-};
+  initNotificationHooks();
 
-startServer();
+  const server = app.listen(config.port, () => event('info', 'server.listening', { port: config.port, environment: config.environment }));
+  server.headersTimeout = 15000;
+  server.requestTimeout = 120000;
+  let stopping = false;
+  const shutdown = (signal, exitCode = 0) => {
+    if (stopping) return;
+    stopping = true;
+    startDrain();
+    event('info', 'server.draining', { signal });
+    for (const stop of stopWorkers) stop?.();
+    const deadline = setTimeout(() => {
+      event('error', 'server.shutdown_timeout');
+      server.closeAllConnections();
+      process.exit(1);
+    }, 25000);
+    deadline.unref();
+    server.close(async () => {
+      try {
+        await disconnectDB();
+        clearTimeout(deadline);
+        event('info', 'server.stopped');
+        process.exitCode = exitCode;
+      } catch {
+        clearTimeout(deadline);
+        event('error', 'server.database_shutdown_failed');
+        process.exit(1);
+      }
+    });
+    server.closeIdleConnections();
+  };
+
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
+  server.on('error', (error) => {
+    event('error', 'server.listen_failed', { code: error.code || 'UNKNOWN' });
+    shutdown('listen_error', 1);
+  });
+}
+
+startServer().catch((error) => {
+  event('error', 'server.start_failed', { code: error.code || 'INVALID_STARTUP_CONFIGURATION' });
+  process.exit(1);
+});

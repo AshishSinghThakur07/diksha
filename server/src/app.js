@@ -54,17 +54,26 @@ const { recordUsage } = require('./services/platform/usage');
 const noStore = require('./middleware/noStore');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 const AppError = require('./utils/AppError');
+const releaseSecurity = require('./middleware/releaseSecurity.middleware');
+const operationsStatus = require('./services/operationsStatus');
+const { proxyAddresses, canonicalOrigin } = require('./config/runtime');
+const { mountClient } = require('./config/clientHosting');
 
 const app = express();
 
 // Do not advertise the framework (X-Powered-By: Express)
 app.disable('x-powered-by');
+app.set('trust proxy', proxyAddresses(process.env.TRUST_PROXY));
+app.use('/api', noStore, operationsStatus.track);
+app.use(releaseSecurity);
+app.get('/api/live', operationsStatus.live);
+app.get('/api/ready', operationsStatus.ready);
 
 // ─── CORS ─────────────────────────────────────────────────────────────────────
 const allowedOrigins = [
-  process.env.CLIENT_URL || 'http://localhost:5173',
-  'http://localhost:5173',
-];
+  canonicalOrigin(process.env.CLIENT_URL) || process.env.CLIENT_URL,
+  process.env.NODE_ENV !== 'production' ? 'http://localhost:5173' : null,
+].filter(Boolean);
 
 app.use('/api', customDomain);
 app.use(cors((req, configure) => configure(null, {
@@ -137,6 +146,10 @@ app.get('/api/health', (req, res) => {
 // ─── API ROUTES ────────────────────────────────────────────────────────────────
 app.use('/api/auth',       authRoutes);
 app.get('/api/public/branding', platformOperations.publicBranding);
+app.get('/api/public/support', (_req, res) => {
+  const email = process.env.DIKSHA_SUPPORT_EMAIL || '';
+  res.json({ success: true, data: { email: /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email) ? email : null } });
+});
 app.get('/api/public/branding-assets/:id', platformOperations.brandingAsset);
 app.use('/api/platform', platformOperations.platform);
 app.use('/api/workspace', platformOperations.workspace);
@@ -184,6 +197,8 @@ app.use('/api/student-analytics', studentAnalyticsRoutes);
 app.use('/api/batch-analytics', batchAnalyticsRoutes);
 app.use('/api/fees', recordUsage, feeRoutes);
 app.use('/api/payments', paymentRoutes);
+
+if (process.env.DIKSHA_SERVE_CLIENT === 'true') mountClient(app);
 
 // ─── ERROR HANDLING ────────────────────────────────────────────────────────────
 app.use(notFound);

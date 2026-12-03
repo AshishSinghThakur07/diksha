@@ -18,7 +18,7 @@ const reconcileExpiredAttempts = async ({ instituteId = null, now = new Date(), 
   try {
     const scopeOpt = instituteId
       ? (q) => q.byTenant(instituteId)
-      : (q) => q.setOptions({ skipTenantCheck: true });
+      : (q) => q.unscoped();
 
     const candidates = await scopeOpt(
       AssessmentAttempt.find({

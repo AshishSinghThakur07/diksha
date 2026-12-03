@@ -1,7 +1,9 @@
 const { AsyncLocalStorage } = require('node:async_hooks');
 const mongoose = require('mongoose');
 const { Pool } = require('pg');
-const { migrate } = require('../../scripts/postgres-migrate');
+const { migrate, verifyApplied } = require('../../scripts/postgres-migrate');
+const { databaseOptions } = require('../config/runtime');
+const { event } = require('../utils/operationalLog');
 
 class PostgresConnection extends mongoose.Connection {
   constructor(base) {
@@ -22,15 +24,20 @@ class PostgresConnection extends mongoose.Connection {
     if (!/^[a-z][a-z0-9_]*$/.test(schema)) throw new Error('Invalid PostgreSQL schema');
     this.schema = schema;
     this.connectionPool = new Pool({
-      connectionString,
+      ...databaseOptions(connectionString),
       allowExitOnIdle: process.env.NODE_ENV === 'test',
       options: '-c search_path=' + schema,
     });
+    this.connectionPool.on('error', (error) => event('error', 'postgres.idle_error', { code: error.code || 'UNKNOWN' }));
     let client;
     try {
       client = await this.connectionPool.connect();
-      if (schema !== 'public') await client.query('CREATE SCHEMA IF NOT EXISTS "' + schema + '"');
-      await migrate({ query: client.query.bind(client), exec: client.query.bind(client) });
+      if (process.env.NODE_ENV === 'production') {
+        await verifyApplied(client);
+      } else {
+        if (schema !== 'public') await client.query('CREATE SCHEMA IF NOT EXISTS "' + schema + '"');
+        await migrate({ query: client.query.bind(client), exec: client.query.bind(client) });
+      }
       this.onOpen();
     } catch (error) {
       client?.release();

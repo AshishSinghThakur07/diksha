@@ -15,7 +15,7 @@ const reconcileAssignments = async ({ instituteId = null, now = new Date(), logg
   try {
     const scopeOpt = instituteId
       ? (q) => q.byTenant(instituteId)
-      : (q) => q.setOptions({ skipTenantCheck: true });
+      : (q) => q.unscoped();
 
     const due = await scopeOpt(
       Assignment.find({

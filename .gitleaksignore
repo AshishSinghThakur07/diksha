@@ -1,0 +1,6 @@
+# Exact historical fingerprints reviewed as non-secrets. Covers one fixture sentinel,
+# a public application server key, a mock subscription auth string, and a comment.
+251daf884fc857642c97064ecdc700870c9f811f:tests/security/evaluation.security.test.js:generic-api-key:42
+26e43b7e84728d04e4484f1e6264450033418e7a:client/src/components/notifications/NotificationPreferencesModal.jsx:generic-api-key:105
+cafc928a1314553303f3be4d72c0250cdd35b0c2:tests/api/notification.crud.test.js:generic-api-key:163
+314288273150a8ee2e103f5accdd9b04677e5c20:server/src/services/studyMaterialLearning.service.js:generic-api-key:2

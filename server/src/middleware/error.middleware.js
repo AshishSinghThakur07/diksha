@@ -1,5 +1,7 @@
 ﻿// server/src/middleware/error.middleware.js
-// Global error handling middleware — handles Mongoose + application errors cleanly
+// Global error handling middleware — handles application and database errors cleanly
+
+const { event } = require('../utils/operationalLog');
 
 /**
  * Handle 404 — route not found
@@ -17,8 +19,8 @@ const notFound = (req, res, next) => {
  * Never exposes stack traces or sensitive DB details to clients in production.
  */
 // Express identifies error handlers by their 4-argument signature, so `next` must stay.
-// eslint-disable-next-line no-unused-vars
 const errorHandler = (err, req, res, next) => {
+  if (res.headersSent) return next(err);
   let statusCode = err.statusCode || err.status || 500;
   let message    = err.message || 'Internal Server Error';
   let errors     = null; // field-level validation errors
@@ -106,7 +108,9 @@ const errorHandler = (err, req, res, next) => {
   else if (
     err.name === 'MongoNetworkError' ||
     err.name === 'MongoServerError' ||
-    err.name === 'MongoServerSelectionError'
+    err.name === 'MongoServerSelectionError' ||
+    /^(08|53|57P)/.test(String(err.code)) ||
+    ['55P03', '57014', '40001', '40P01', 'ECONNREFUSED', 'ETIMEDOUT'].includes(err.code)
   ) {
     statusCode = 503;
     code = 'DATABASE_UNAVAILABLE';
@@ -130,10 +134,7 @@ const errorHandler = (err, req, res, next) => {
       stack:   err.stack,
     });
   } else {
-    // Production: minimal logging, no stack traces
-    if (statusCode === 500) {
-      console.error('[ERROR] Internal:', err.message);
-    }
+    if (statusCode >= 500) event('error', 'http.request_failed', { requestId: req.requestId, status: statusCode });
   }
 
   // ── Response ──────────────────────────────────────────────────────────────

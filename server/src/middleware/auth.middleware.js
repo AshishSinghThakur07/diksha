@@ -47,7 +47,7 @@ const requireSession = (allowLogout) => async (req, res, next) => {
     }
 
     // Verify token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
 
     // The subject must be a 24-hex ObjectId string. Anything else — above all an object such as { "$ne": null },
     // which Mongoose would read as a query operator and match the first user — is refused before the lookup.
@@ -72,11 +72,14 @@ const requireSession = (allowLogout) => async (req, res, next) => {
       if (cutoff && (!Number.isFinite(issuedAt) || issuedAt <= cutoff.getTime())) {
         throw new AppError(401, 'This session was revoked. Please sign in again.', { code: 'SESSION_REVOKED' });
       }
+      if (user.passwordChangedAt && (!Number.isFinite(issuedAt) || issuedAt < user.passwordChangedAt.getTime())) {
+        throw new AppError(401, 'Your password changed. Please sign in again.', { code: 'SESSION_REVOKED' });
+      }
     }
     req.user = user;
     next();
   } catch (error) {
-    if (error.name === 'JsonWebTokenError') {
+    if (error.name === 'JsonWebTokenError' || error.name === 'NotBeforeError') {
       return res.status(401).json({ success: false, message: 'Invalid token.' });
     }
     if (error.name === 'TokenExpiredError') {

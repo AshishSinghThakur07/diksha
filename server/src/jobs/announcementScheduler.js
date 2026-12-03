@@ -19,7 +19,7 @@ const reconcileAnnouncements = async ({ instituteId = null, now = new Date(), lo
   const stats = { publishedCount: 0, expiredCount: 0, errors: 0 };
 
   try {
-    const scopeOpt = instituteId ? (q) => q.byTenant(instituteId) : (q) => q.setOptions({ skipTenantCheck: true });
+    const scopeOpt = instituteId ? (q) => q.byTenant(instituteId) : (q) => q.unscoped();
 
     // 1. Find candidate due scheduled items whose expiry hasn't already passed
     const dueScheduled = await scopeOpt(
