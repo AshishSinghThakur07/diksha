@@ -9,7 +9,7 @@
 // cancellation scheduled, forbidden (not an administrator).
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { DashboardLayout } from '../../layouts';
 import { Button, Card, PageTitle } from '../../components/ui';
 import { Alert, ConfirmationDialog, useToast } from '../../components/feedback';
@@ -23,6 +23,8 @@ import { SaasBillingPanel } from '../../components/billing/SaasBillingPanel';
 import { describeError, getSubscription, startTrial } from '../../services/subscriptionService';
 import { listPlans } from '../../services/planService';
 import { trialText } from '../../utils/subscriptionPresentation';
+
+const planActionClass = 'inline-flex min-h-10 items-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 focus-ring';
 
 const SectionHeading = ({ id, children, subtitle }) => (
   <div className="mb-4">
@@ -103,6 +105,7 @@ export const SubscriptionPage = () => {
   const numeric = entitlementsContext.entitlements.filter((e) => e.type === 'number');
   const features = entitlementsContext.entitlements.filter((e) => e.type === 'boolean');
   const planChoices = plans;
+  const canStartTrial = view?.trialEligible && plans.some((plan) => plan.trialDays > 0);
 
   return (
     <DashboardLayout>
@@ -144,14 +147,17 @@ export const SubscriptionPage = () => {
               ) : (
                 <EmptyState
                   title="You don’t have a subscription yet"
-                  description={view.trialEligible
-                    ? 'Start a free trial on one of the plans below to try DIKSHA with your institute.'
-                    : 'Ask the DIKSHA team to set up a plan for your institute.'}
+                  description={canStartTrial
+                    ? 'Compare plans and choose a free trial for your institute.'
+                    : 'Contact DIKSHA support to ask about setting up a subscription for your institute.'}
+                  action={plans.length > 0
+                    ? <a href="#plans-heading" className={planActionClass}>View available plans</a>
+                    : <Link to="/support" className={planActionClass}>Contact support</Link>}
                 />
               )}
               {subscription && !current && (
                 <p className="mt-3 text-sm text-slate-600">
-                  {view.trialEligible ? 'You can start a free trial below.' : 'To continue, ask the DIKSHA team to set up a plan for your institute.'}
+                  {canStartTrial ? 'You can start a free trial below.' : 'Contact DIKSHA support to set up a plan for your institute.'}
                 </p>
               )}
             </section>
@@ -183,30 +189,41 @@ export const SubscriptionPage = () => {
 
             {/* ── plans ── */}
             <section aria-labelledby="plans-heading">
-              <SectionHeading id="plans-heading" subtitle="To change plans, send a request to the DIKSHA team.">
+              <SectionHeading id="plans-heading" subtitle={current ? 'To change plans, send a request to the DIKSHA team.' : undefined}>
                 Plans
               </SectionHeading>
               {plans.length === 0 ? (
-                <EmptyState title="No plans are on offer right now" description="Please check back later or contact the DIKSHA team." />
+                <EmptyState
+                  title="No plans are available right now"
+                  description="Contact the DIKSHA team to ask about plan availability."
+                  action={<Link to="/support" className={planActionClass}>Contact support</Link>}
+                />
               ) : (
-                <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Available plans">
-                  {plans.map((plan) => {
-                    const isCurrent = Boolean(current && current.plan && current.plan.id === plan.id);
-                    const canTrial = view.trialEligible && plan.trialDays > 0;
-                    return (
-                      <li key={plan.id}>
-                        <PlanCard plan={plan} current={isCurrent} headingLevel={3}>
-                          {canTrial && (
-                            <Button onClick={() => setTrialPlan(plan)}>
-                              Start free trial
-                              <span className="sr-only"> on {plan.name} ({trialText(plan)})</span>
-                            </Button>
-                          )}
-                        </PlanCard>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <>
+                  {!current && !canStartTrial && (
+                    <p className="mb-4 text-sm text-slate-600">
+                      To get a plan for your institute, <Link to="/support" className="font-semibold text-primary-700 hover:underline focus-ring">contact support</Link>.
+                    </p>
+                  )}
+                  <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Available plans">
+                    {plans.map((plan) => {
+                      const isCurrent = Boolean(current && current.plan && current.plan.id === plan.id);
+                      const canTrial = view.trialEligible && plan.trialDays > 0;
+                      return (
+                        <li key={plan.id}>
+                          <PlanCard plan={plan} current={isCurrent} headingLevel={3}>
+                            {canTrial && (
+                              <Button onClick={() => setTrialPlan(plan)}>
+                                Start free trial
+                                <span className="sr-only"> on {plan.name} ({trialText(plan)})</span>
+                              </Button>
+                            )}
+                          </PlanCard>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
               )}
             </section>
 

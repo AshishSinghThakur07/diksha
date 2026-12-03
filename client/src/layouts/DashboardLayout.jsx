@@ -59,7 +59,7 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
   ];
 
   return (
-    <div className="flex min-h-screen bg-canvas">
+    <div className="flex min-h-screen bg-canvas lg:h-dvh lg:min-h-0 lg:overflow-hidden">
       {/* First stop for keyboard users: jump past the sidebar and header (WCAG 2.4.1). It moves focus in code, so the URL stays clean. */}
       <a
         href="#main-content"
@@ -73,9 +73,9 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
       </a>
 
       {/* Desktop Sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 select-none flex-col border-r border-line bg-white lg:flex">
+      <aside className="hidden h-full w-64 shrink-0 select-none flex-col border-r border-line bg-white lg:flex">
         {/* Brand & Institute Header */}
-        <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+        <div className="p-4 border-b border-slate-100 flex shrink-0 items-center justify-between">
           <Link to="/dashboard" className="flex items-center gap-2.5">
             <WorkspaceMark brand={brand} className="h-9 w-9 text-sm" />
             <div className="min-w-0">
@@ -86,12 +86,12 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
         </div>
 
         {/* Navigation List via Modular Component */}
-        <div className="custom-scrollbar flex-1 overflow-y-auto overscroll-y-contain px-3 py-4">
+        <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 py-4">
           <SidebarNav role={userRole} />
         </div>
 
         {/* Sidebar Footer / User Profile summary */}
-        <div className="space-y-3 border-t border-line p-3">
+        <div className="shrink-0 space-y-3 border-t border-line p-3">
           <div className="flex items-center gap-3 p-2 rounded-lg bg-slate-50 border border-slate-200/60">
             <Avatar name={user?.fullName || 'User'} size="sm" />
             <div className="flex-1 min-w-0">
@@ -106,7 +106,7 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Navbar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-line bg-white/95 px-3 backdrop-blur-sm sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-line bg-white/95 px-3 backdrop-blur-sm sm:px-6 lg:px-8">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -163,7 +163,7 @@ export const DashboardLayout = ({ children, role = 'owner', instituteName: insti
         </header>
 
         {/* Content Area */}
-        <main id="main-content" ref={mainRef} tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto p-4 focus:outline-none motion-safe:animate-fadeIn sm:p-6 lg:p-8">
+        <main id="main-content" ref={mainRef} tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto p-4 focus:outline-none motion-safe:animate-fadeIn sm:p-6 lg:min-h-0 lg:p-8">
           {children}
         </main>
       </div>
