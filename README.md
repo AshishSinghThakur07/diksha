@@ -43,7 +43,7 @@ diksha/
 ## Getting Started
 
 ### Prerequisites
-- Node.js >= 18
+- Node.js >= 24
 - PostgreSQL 15+ with a fresh database for DIKSHA
 
 ### Installation
@@ -64,9 +64,13 @@ cp server/.env.example server/.env
 # Edit server/.env with DATABASE_URL and your JWT secret. For tests, set TEST_DATABASE_URL to a dedicated PostgreSQL database.
 ```
 
-From the server directory, run `npm run migrate` to install the schema on a fresh PostgreSQL database. The API also checks for pending migrations at startup. Run `npm run seed` on a dedicated development database to create the demo institutes and accounts. Run `npm run verify:postgres` for an isolated schema check, or set `TEST_DATABASE_URL` and run `npm test` to exercise the backend against PostgreSQL.
+From the server directory, run `npm run migrate` to install the schema on a fresh PostgreSQL database. Production startup uses the runtime database role to verify that migrations are already applied. Development and isolated tests apply migrations at startup. Run `npm run seed` on a dedicated development database to create demo institutes and accounts.
+
+The [production release runbook](docs/deployment/production-release.md) covers the same-origin container, migration and runtime database roles, staging verification, backups and rollback.
 
 See [Modules 41–45](docs/modules/platform-41-45.md) for institute operations, workspace branding, custom-domain deployment, subscription analytics, and audit logs.
+
+See [Modules 46–50](docs/modules/release-46-50.md) for security, performance, reliability, QA, and launch verification.
 
 ### Development
 
